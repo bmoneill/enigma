@@ -9,17 +9,30 @@
 #include "unity.h"
 
 #include <math.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 /* Internal helpers, only visible (non-static) in TEST builds. */
 typedef struct {
-    float score;
-    int   rotors[ENIGMA_MAX_ROTOR_COUNT];
-    int   positions[ENIGMA_MAX_ROTOR_COUNT];
-    int   reflector;
+    float         score;
+    int           rotors[ENIGMA_MAX_ROTOR_COUNT];
+    int           positions[ENIGMA_MAX_ROTOR_COUNT];
+    int           reflector;
+    unsigned char plugs[ENIGMA_ALPHA_SIZE];
 } EnigmaCandidate;
+typedef struct {
+    unsigned char* perm;
+    int*           next;
+    int*           states;
+    int16_t*       hist;
+} EnigmaCoarseScratch;
+void enigma_all_tables(const EnigmaCrackParams*, const EnigmaCandidate*, int, unsigned char*, int*);
+int  enigma_all_state(const int*, int);
+float enigma_all_select(float*, int, int);
+float enigma_all_coarse_score(
+    const EnigmaCrackParams*, EnigmaCoarseScratch*, int, int, unsigned char*);
 int   enigma_all_rotor_tuples(int, int (*)[ENIGMA_MAX_ROTOR_COUNT]);
 float enigma_all_refine(const EnigmaCrackParams*,
                         float (*)(const EnigmaCrackParams*, const char*),
@@ -1171,15 +1184,26 @@ void test_enigma_crack_set_known_plaintext_WithInvalidArguments(void) {
 
 void test_enigma_crack_all_WithInvalidArguments(void) {
     TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
-                          enigma_crack_all(NULL, 10, mock_score_function, mock_score_function));
-    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_crack_all(&cfg, 10, NULL, mock_score_function));
-    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_crack_all(&cfg, 10, mock_score_function, NULL));
+                          enigma_crack_all(NULL, 10, 13, 1.0f, mock_score_function));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_crack_all(&cfg, 10, 13, 1.0f, NULL));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_crack_all(&cfg, 0, 13, 1.0f, mock_score_function));
     TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
-                          enigma_crack_all(&cfg, 0, mock_score_function, mock_score_function));
+                          enigma_crack_all(&cfg, 10, -1, 1.0f, mock_score_function));
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
+                          enigma_crack_all(&cfg, 10, 13, 0.0f, mock_score_function));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
+                          enigma_crack_all(&cfg, 10, 13, 1.5f, mock_score_function));
 
     /* The default ciphertext is only 2 characters long */
     TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
-                          enigma_crack_all(&cfg, 10, mock_score_function, mock_score_function));
+                          enigma_crack_all(&cfg, 10, 13, 1.0f, mock_score_function));
+
+    /* Non-letters are rejected */
+    cfg.ciphertext        = "HELLO WORLD";
+    cfg.ciphertext_length = strlen(cfg.ciphertext);
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
+                          enigma_crack_all(&cfg, 10, 13, 1.0f, mock_score_function));
 }
 
 void test_enigma_all_rotor_tuples(void) {
@@ -1236,6 +1260,9 @@ void test_enigma_all_refine_RecoversPlugboard(void) {
 
     EnigmaCandidate cand;
     memset(&cand, 0, sizeof(cand));
+    for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
+        cand.plugs[i] = (unsigned char) i;
+    }
     for (int i = 0; i < truth.rotor_count; i++) {
         for (int r = 0; r < ENIGMA_ROTOR_COUNT; r++) {
             if (!strcmp(enigma_rotors[r]->name, truth.rotors[i]->name)) {
@@ -1268,4 +1295,119 @@ void test_enigma_all_refine_RecoversPlugboard(void) {
     free(in);
     free(table);
     cfg.ngrams = NULL;
+}
+
+/* Encrypt `plaintext` with the default machine at the given positions and plugboard. */
+static void
+encrypt_default(const char* plaintext, const int* positions, const char* plugboard, char* out) {
+    Enigma e;
+    enigma_init_default_config(&e);
+    for (int i = 0; i < 3; i++) {
+        e.rotor_indices[i] = positions[i];
+    }
+    strcpy(e.plugboard, plugboard);
+    enigma_encode_string(&e, plaintext, out, (int) strlen(plaintext));
+}
+
+void test_enigma_all_coarse_score_ClimbFindsHeavilyPluggedSetting(void) {
+    const char* plaintext
+        = "THEQUICKBROWNFOXJUMPSOVERTHELAZYDOGWHILETHEENEMYADVANCESTOWARDTHEBRIDGEATDAWN"
+          "WEHOLDTHENORTHERNPOSITIONANDREQUESTMOREFUELANDAMMUNITIONBEFORENIGHTFALLTHEWEATHER"
+          "ISCLEARANDTHEROADSAREOPENREPORTBACKASSOONASTHEPATROLRETURNSFROMTHEVILLAGE";
+    const int    truth[3] = { 3, 17, 9 };
+    const size_t length   = strlen(plaintext);
+    char         ciphertext[512];
+    encrypt_default(plaintext, truth, "ABCDEFGHIJKLMNOPQRST", ciphertext);
+
+    cfg.ciphertext        = ciphertext;
+    cfg.ciphertext_length = length;
+
+    EnigmaCandidate cand;
+    memset(&cand, 0, sizeof(cand));
+    for (int i = 0; i < 3; i++) {
+        for (int r = 0; r < ENIGMA_ROTOR_COUNT; r++) {
+            if (!strcmp(enigma_rotors[r]->name, cfg.enigma.rotors[i]->name)) {
+                cand.rotors[i] = r;
+            }
+        }
+    }
+    for (int r = 0; r < ENIGMA_REFLECTOR_COUNT; r++) {
+        if (!strcmp(enigma_reflectors[r]->name, cfg.enigma.reflector->name)) {
+            cand.reflector = r;
+        }
+    }
+
+    EnigmaCoarseScratch sc;
+    sc.perm   = malloc(17576 * ENIGMA_ALPHA_SIZE);
+    sc.next   = malloc(17576 * sizeof(int));
+    sc.states = malloc(length * sizeof(int));
+    sc.hist   = malloc(ENIGMA_ALPHA_SIZE * ENIGMA_ALPHA_SIZE * 32 * sizeof(int16_t));
+    enigma_all_tables(&cfg, &cand, 17576, sc.perm, sc.next);
+
+    /* The incremental IOC with no climb must match a direct computation */
+    unsigned char plugs[ENIGMA_ALPHA_SIZE];
+    for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
+        plugs[i] = (unsigned char) i;
+    }
+    int    start = enigma_all_state(truth, 3);
+    float  plain = enigma_all_coarse_score(&cfg, &sc, start, 0, plugs);
+    Enigma direct;
+    enigma_init_default_config(&direct);
+    for (int i = 0; i < 3; i++) {
+        direct.rotor_indices[i] = truth[i];
+    }
+    direct.plugboard[0] = '\0';
+    char decrypted[512];
+    enigma_encode_string(&direct, ciphertext, decrypted, (int) length);
+    int counts[26] = { 0 };
+    for (size_t i = 0; i < length; i++) {
+        counts[decrypted[i] - 'A']++;
+    }
+    long total = 0;
+    for (int i = 0; i < 26; i++) {
+        total += (long) counts[i] * (counts[i] - 1);
+    }
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, (float) total / (float) (length * (length - 1)), plain);
+
+    /* 10 plug pairs: compare the truth's rank among every 7th start, with and without the climb */
+    float truthScore = enigma_all_coarse_score(&cfg, &sc, start, 13, plugs);
+    int   better     = 0;
+    for (int s = 0; s < 17576; s += 7) {
+        unsigned char p[ENIGMA_ALPHA_SIZE];
+        for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
+            p[i] = (unsigned char) i;
+        }
+        if (s != start && enigma_all_coarse_score(&cfg, &sc, s, 13, p) >= truthScore) {
+            better++;
+        }
+    }
+    int baseBetter = 0;
+    for (int s = 0; s < 17576; s += 7) {
+        unsigned char p[ENIGMA_ALPHA_SIZE];
+        for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
+            p[i] = (unsigned char) i;
+        }
+        if (s != start && enigma_all_coarse_score(&cfg, &sc, s, 0, p) >= plain) {
+            baseBetter++;
+        }
+    }
+    /* Without the climb the truth is lost in noise; with it, it is at the very top */
+    TEST_ASSERT_GREATER_THAN_INT(500, baseBetter);
+    TEST_ASSERT_LESS_OR_EQUAL_INT(3, better);
+
+    free(sc.perm);
+    free(sc.next);
+    free(sc.states);
+    free(sc.hist);
+}
+
+void test_enigma_all_select(void) {
+    float v[] = { 0.3f, 0.9f, 0.1f, 0.7f, 0.5f, 0.2f, 0.8f };
+    TEST_ASSERT_EQUAL_FLOAT(0.9f, enigma_all_select(v, 7, 0));
+    float w[] = { 0.3f, 0.9f, 0.1f, 0.7f, 0.5f, 0.2f, 0.8f };
+    TEST_ASSERT_EQUAL_FLOAT(0.5f, enigma_all_select(w, 7, 3));
+    float x[] = { 0.3f, 0.9f, 0.1f, 0.7f, 0.5f, 0.2f, 0.8f };
+    TEST_ASSERT_EQUAL_FLOAT(0.1f, enigma_all_select(x, 7, 6));
+    float y[] = { 0.4f, 0.4f, 0.4f, 0.4f };
+    TEST_ASSERT_EQUAL_FLOAT(0.4f, enigma_all_select(y, 4, 2));
 }

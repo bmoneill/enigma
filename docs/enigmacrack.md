@@ -47,11 +47,13 @@ cryptanalysis methods and managing settings.
 | `-c plaintext` | Set the known plaintext.                                                                                                              |
 | `-C position`  | Set the position of known plaintext.                                                                                                  |
 | `-d path`      | Load dictionary words from the given file. Dictionary must contain one word per line, be sorted alphabetically, and be all uppercase. |
-| `-k count`     | Number of coarse-stage candidates to refine for the `all` target (default 20000). Larger values tolerate heavier plugboards but take longer. |
+| `-F percent`   | Share of start positions to plugboard-climb in the `all` coarse stage (default 100). See [Joint search](#joint-search). |
+| `-k count`     | Number of coarse-stage candidates to refine for the `all` target (default 20000). |
 | `-l language`  | Set the language ('english' or 'german', for IOC method).                                                                             |
 | `-m float`     | (**REQUIRED**) Set the minimum score threshold.                                                                                       |
 | `-M float`     | (**REQUIRED**) Set the maximum score threshold.                                                                                       |
 | `-n file`      | Load n-grams from the given file.                                                                                                     |
+| `-P moves`     | Plugboard moves per setting in the `all` coarse stage (default 13; 0 disables). See [Joint search](#joint-search). |
 | `-x`           | Assume X-separated words in plaintext.                                                                                                |
 
 ## Methods
@@ -91,24 +93,52 @@ cannot be used when more than one component is unknown. The `all` target
 searches rotor order, reflector, initial positions and plugboard together:
 
 ```shell
-enigmacrack ngram all -w 'I II III' -n trigrams.txt -k 300000 CIPHERTEXT
+enigmacrack ngram all -w 'I II III' -n trigrams.txt CIPHERTEXT
 ```
 
 It works in two stages:
 
 1. **Coarse stage.** Every rotor order, reflector and initial position is
-   decrypted with an empty plugboard and ranked by Index of Coincidence. The
-   best `-k` are kept. This runs on all cores when built with OpenMP.
-2. **Refinement stage.** The plugboard of each survivor is recovered by
-   hill-climbing on the n-gram score, trying every move that makes two letters
-   partners or splits them. The rotor-dependent part of decryption is
-   tabulated once per candidate, so each plugboard trial costs only lookups.
+   scored by the Index of Coincidence reached after hill-climbing the
+   plugboard for up to `-P` moves (default 13), and the best `-k` are kept
+   along with their plugboard estimates.
+2. **Refinement stage.** The plugboard of each survivor is refined by
+   hill-climbing on the n-gram score, starting from the coarse estimate.
 
-The number of rotors (3 or 4) comes from `-w` (default 3). Results are sorted
-best first; a correct solution scores far above the rest. A heavy plugboard
-blurs the coarse statistic, so use a larger `-k` the more plugs you suspect
-(roughly: `-k 300000` for up to ~6 pairs on ~250 letters). A 4-rotor search is
-about 26 times slower in the coarse stage.
+Results are sorted best first; a correct solution scores far above the rest.
+The number of rotors (3 or 4) comes from `-w` (default 3).
+
+### Why the coarse stage climbs the plugboard
+
+Without a plugboard estimate, the correct rotor setting decrypts to text whose
+Index of Coincidence is barely above noise once about 7 plug pairs are in use.
+On ~250 letters with 10 pairs it typically ranks somewhere in the middle of
+the 17,576 start positions of its own rotor order. Climbing the plugboard for
+every setting fixes that (the correct setting then ranks first or second with
+10 pairs), and it is affordable because:
+
+- **Only the input side matters.** The plaintext is `S(E(S(c)))` for plugboard
+  `S` and rotor core `E`. Relabelling letters does not change the Index of
+  Coincidence, so the outer `S` can be ignored.
+- **Each move costs the same however long the message is.** For each
+  ciphertext letter `u` and possible plug partner `v`, a histogram records
+  the rotor core's outputs. Letter counts for any plugboard are sums of those
+  histograms, and a move changes at most four of them, so its effect on the
+  Index of Coincidence is `sum(d * (2c + d))` over 32 vectorizable lanes.
+- **The rotor core is tabulated once per rotor order and reflector.** There are
+  only 26^rotors rotor states, and every start position walks through them.
+
+### Cost and tuning
+
+| Option | Effect |
+| ------ | ------ |
+| `-P moves` | Plugboard moves per setting in the coarse stage. `-P 0` disables the climb: about 50x faster, but only reliable up to ~6 pairs. |
+| `-F percent` | Only climb this share of each rotor order's start positions, picked by plain IOC. Faster, but plain IOC ranks heavily plugged settings poorly, so this can drop the correct setting; leave at 100 unless the plugboard is known to be light. |
+| `-k count` | Candidates passed to the refinement stage (default 20000). |
+
+On a 4-core machine, a 3-rotor search with the default settings takes about
+5.5 minutes for ~250 letters. A 4-rotor search covers 130 times as many
+settings (about 12 hours with the climb, about 10 minutes with `-P 0`).
 
 Build n-gram files with [genngrams](genngrams.md) from text with the spaces
 removed if your ciphertext has none. Scores are mean log10 probabilities, so

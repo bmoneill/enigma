@@ -124,19 +124,17 @@ typedef struct {
 
 EnigmaCrackParams* enigma_crack_params_new(void);
 int                enigma_crack_params_validate(const EnigmaCrackParams*);
-int   enigma_crack_rotor(EnigmaCrackParams*, int, float (*)(const EnigmaCrackParams*, const char*));
-int   enigma_crack_rotors(EnigmaCrackParams*, float (*)(const EnigmaCrackParams*, const char*));
-int   enigma_crack_rotor_position(EnigmaCrackParams*,
-                                  int,
-                                  float (*scoreFunc)(const EnigmaCrackParams*, const char*));
-int   enigma_crack_rotor_positions(EnigmaCrackParams*,
-                                   float (*)(const EnigmaCrackParams*, const char*));
-int   enigma_crack_reflector(EnigmaCrackParams*, float (*)(const EnigmaCrackParams*, const char*));
-int   enigma_crack_plugboard(EnigmaCrackParams*, float (*)(const EnigmaCrackParams*, const char*));
-int   enigma_crack_all(EnigmaCrackParams*,
-                       int,
-                       float (*)(const EnigmaCrackParams*, const char*),
-                       float (*)(const EnigmaCrackParams*, const char*));
+int enigma_crack_rotor(EnigmaCrackParams*, int, float (*)(const EnigmaCrackParams*, const char*));
+int enigma_crack_rotors(EnigmaCrackParams*, float (*)(const EnigmaCrackParams*, const char*));
+int enigma_crack_rotor_position(EnigmaCrackParams*,
+                                int,
+                                float (*scoreFunc)(const EnigmaCrackParams*, const char*));
+int enigma_crack_rotor_positions(EnigmaCrackParams*,
+                                 float (*)(const EnigmaCrackParams*, const char*));
+int enigma_crack_reflector(EnigmaCrackParams*, float (*)(const EnigmaCrackParams*, const char*));
+int enigma_crack_plugboard(EnigmaCrackParams*, float (*)(const EnigmaCrackParams*, const char*));
+int enigma_crack_all(
+    EnigmaCrackParams*, int, int, float, float (*)(const EnigmaCrackParams*, const char*));
 int   enigma_dict_match(const EnigmaCrackParams*, const char*);
 int   enigma_find_potential_indices(const char*, const char*, int*);
 int   enigma_free_dict(EnigmaCrackParams*);

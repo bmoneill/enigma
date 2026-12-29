@@ -34,8 +34,11 @@ Set the position of known plaintext\.
 .B -d path
 Load dictionary words from the given file\. Dictionary must contain one word per line, be sorted alphabetically, and be all uppercase\.
 .TP
+.B -F percent
+Only plugboard-climb this share of each rotor order's start positions in the 'all' coarse stage, picked by plain Index of Coincidence (default 100)\. Faster, but may drop the correct setting when the plugboard is heavy\.
+.TP
 .B -k count
-Number of coarse-stage candidates to refine for the 'all' target (default 20000)\. Larger values tolerate heavier plugboards but take longer\.
+Number of coarse-stage candidates to refine for the 'all' target (default 20000)\.
 .TP
 .B -l language
 Set the language ('english' or 'german', for IOC method)\.
@@ -48,6 +51,9 @@ Set the maximum score threshold (REQUIRED)\.
 .TP
 .B -n file
 Load n-grams from the given file\.
+.TP
+.B -P moves
+Plugboard hill-climbing moves per setting in the 'all' coarse stage (default 13)\. 0 disables the climb, which is much faster but only copes with a light plugboard\.
 .TP
 .B -x
 Assume X-separated words in plaintext\.
@@ -83,7 +89,7 @@ Crack a plugboard (Steckerbrett) setting\.
 .B all
 Crack rotors, positions, reflector and plugboard jointly (ngram method only; see JOINT SEARCH)\.
 .SH JOINT SEARCH
-The 'all' target searches every component at once in two stages\. The coarse stage decrypts every rotor order, reflector and initial position with an empty plugboard and ranks them by Index of Coincidence, keeping the best -k\. The refinement stage recovers the plugboard of each survivor by hill-climbing on the n-gram score\. Results are printed best first\. The number of rotors (3 or 4) is taken from -w (default 3)\. A 4-rotor search is about 26 times slower than a 3-rotor one\. The coarse stage uses all cores when built with OpenMP\.
+The 'all' target searches every component at once in two stages\. The coarse stage scores every rotor order, reflector and initial position by the Index of Coincidence reached after hill-climbing the plugboard (see -P), keeping the best -k with their plugboard estimates\. Only the input side of the plugboard affects the Index of Coincidence, which makes each climbing move cheap\. The refinement stage then refines each survivor's plugboard by hill-climbing on the n-gram score\. Results are printed best first\. The number of rotors (3 or 4) is taken from -w (default 3)\. A 4-rotor search covers 130 times as many settings as a 3-rotor one\. The coarse stage uses all cores when built with OpenMP\.
 .SH AUTHOR
 Written by Ben O'Neill <ben@oneill.sh>.
 .SH BUGS

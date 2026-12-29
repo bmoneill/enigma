@@ -37,11 +37,15 @@
       Cryptanalysis Settings:\n\
         -c plaintext   Set the known plaintext\n\
         -d file        Set the dictionary file to use\n\
+        -F percent     Climb only this share of start positions per rotor order in the\n\
+                       'all' coarse stage, picked by plain IOC (default 100)\n\
         -k count       Candidates to refine for the 'all' target (default 20000)\n\
         -l language    Language ('english' or 'german', for IOC method)\n\
         -m float       Minimum score threshold\n\
         -M float       Maximum score threshold\n\
         -n file        n-gram bank to load\n\
+        -P moves       Plugboard moves per setting in the 'all' coarse stage\n\
+                       (default 13; 0 is much faster but only handles light plugboards)\n\
         -x             Assume X-separated words in plaintext\n\n\
     A file can be provided as the last argument to read the ciphertext from a file.\n\
     If no file is provided, the ciphertext will be read from standard input.\n\n\
@@ -93,10 +97,12 @@ int main(int argc, char* argv[]) {
     cfg->ciphertext          = argv[argc - 1];
     cfg->ciphertext_length   = strlen(cfg->ciphertext);
     cfg->enigma.plugboard[0] = '\0';
-    int method               = 0;
-    int target               = 0;
-    int param                = 0;
-    int candidates           = 20000;
+    int   method             = 0;
+    int   target             = 0;
+    int   param              = 0;
+    int   candidates         = 20000;
+    int   plugMoves          = 13;
+    float climbPercent       = 100.0f;
 
     // Convert ciphertext to uppercase
     for (size_t i = 0; i < cfg->ciphertext_length; i++) {
@@ -166,7 +172,7 @@ int main(int argc, char* argv[]) {
 
     optind += 2;
     int opt;
-    while ((opt = getopt(argc, argv, "w:p:u:s:c:d:k:l:m:M:n:f:x")) != -1) {
+    while ((opt = getopt(argc, argv, "w:p:u:s:c:d:F:k:l:m:M:n:P:f:x")) != -1) {
         switch (opt) {
         case 'w':
             enigma_load_rotor_config(&cfg->enigma, optarg);
@@ -190,6 +196,9 @@ int main(int argc, char* argv[]) {
                 clean_exit(NULL, argv[0], cfg, 1);
             }
             break;
+        case 'F':
+            climbPercent = atof(optarg);
+            break;
         case 'k':
             candidates = atoi(optarg);
             break;
@@ -207,6 +216,9 @@ int main(int argc, char* argv[]) {
             break;
         case 'n':
             enigma_load_ngrams(cfg, optarg);
+            break;
+        case 'P':
+            plugMoves = atoi(optarg);
             break;
         case 'f':
             load_frequencies(cfg, optarg);
@@ -281,7 +293,13 @@ int main(int argc, char* argv[]) {
             if (candidates < 1) {
                 clean_exit("-k must be a positive number\n", argv[0], cfg, 1);
             }
-            if (enigma_crack_all(cfg, candidates, enigma_ioc_score, scoreFunc)) {
+            if (plugMoves < 0) {
+                clean_exit("-P must not be negative\n", argv[0], cfg, 1);
+            }
+            if (!(climbPercent > 0.0f && climbPercent <= 100.0f)) {
+                clean_exit("-F must be above 0 and at most 100\n", argv[0], cfg, 1);
+            }
+            if (enigma_crack_all(cfg, candidates, plugMoves, climbPercent / 100.0f, scoreFunc)) {
                 clean_exit("Joint search failed\n", argv[0], cfg, 1);
             }
             enigma_score_list_sort(cfg->score_list);
