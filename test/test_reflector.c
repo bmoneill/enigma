@@ -101,3 +101,28 @@ void test_enigma_reflector_set_indices_WithInvalidArguments(void) {
     TEST_ASSERT_EQUAL_INT(-1, enigma_reflector_set_indices(NULL, indices));
     TEST_ASSERT_EQUAL_INT(-1, enigma_reflector_set_indices(&reflector, NULL));
 }
+
+void test_enigma_reflectors_AreFixedPointFreeInvolutions(void) {
+    /* Encryption is only reversible if every reflector swaps letters in pairs */
+    for (int r = 0; r < ENIGMA_REFLECTOR_COUNT; r++) {
+        const int* idx = enigma_reflectors[r]->indices;
+        for (int i = 0; i < 26; i++) {
+            TEST_ASSERT_TRUE_MESSAGE(idx[i] >= 0 && idx[i] < 26, enigma_reflectors[r]->name);
+            TEST_ASSERT_NOT_EQUAL_MESSAGE(i, idx[i], enigma_reflectors[r]->name);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(i, idx[idx[i]], enigma_reflectors[r]->name);
+        }
+    }
+}
+
+void test_enigma_reflectors_MatchDocumentedWiring(void) {
+    const char* wiring[] = { "EJMZALYXVBWFCRQUONTSPIKHGD",
+                             "YRUHQSLDPXNGOKMIEBFZCWVJAT",
+                             "FVPJIAOYEDRZXWGCTKUQSBNMHL" };
+    for (int r = 0; r < ENIGMA_REFLECTOR_COUNT; r++) {
+        for (int i = 0; i < 26; i++) {
+            TEST_ASSERT_EQUAL_INT_MESSAGE(wiring[r][i] - 'A',
+                                          enigma_reflectors[r]->indices[i],
+                                          enigma_reflectors[r]->name);
+        }
+    }
+}

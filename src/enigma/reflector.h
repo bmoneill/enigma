@@ -30,9 +30,9 @@ typedef struct {
  * Alphabet: "EJMZALYXVBWFCRQUONTSPIKHGD"
  */
 static const EnigmaReflector enigma_UKW_A = {
-    .name = "A",
-    .indices
-    = { 4, 9, 12, 25, 0, 1, 11, 23, 14, 19, 18, 17, 16, 15, 13, 10, 3, 2, 5, 6, 7, 8, 20, 21, 22 },
+    .name    = "A",
+    .indices = { 4,  9,  12, 25, 0,  11, 24, 23, 21, 1,  22, 5, 2,
+                 17, 16, 20, 14, 13, 19, 18, 15, 8,  10, 7,  6, 3 },
 };
 
 /**

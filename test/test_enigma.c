@@ -1,5 +1,7 @@
 #include "enigma/common.h"
 #include "enigma/enigma.h"
+#include "enigma/reflector.h"
+#include "enigma/rotor.h"
 #include "unity.h"
 
 #include <string.h>
@@ -341,4 +343,31 @@ void test_enigma_set_rotor_index(void) {
     int ret            = enigma_set_rotor_index(&enigma, 2, 15);
     TEST_ASSERT_EQUAL_INT(0, ret);
     TEST_ASSERT_EQUAL_INT(15, enigma.rotor_indices[2]);
+}
+
+void test_enigma_encode_string_IsReversibleForEveryReflector(void) {
+    const char* plaintext = "THEQUICKBROWNFOXJUMPSOVERTHELAZYDOGANDKEEPSONRUNNINGPASTTHERIVER";
+    const int   length    = (int) strlen(plaintext);
+    char        ciphertext[128];
+    char        decrypted[128];
+
+    for (int rotorCount = 3; rotorCount <= 4; rotorCount++) {
+        for (int r = 0; r < ENIGMA_REFLECTOR_COUNT; r++) {
+            Enigma e;
+            enigma_init_default_config(&e);
+            e.rotor_count = rotorCount;
+            for (int i = 0; i < rotorCount; i++) {
+                e.rotors[i]        = enigma_rotors[(i * 3 + r) % ENIGMA_ROTOR_COUNT];
+                e.rotor_indices[i] = (7 * i + 5 * r) % 26;
+            }
+            e.reflector = enigma_reflectors[r];
+            strcpy(e.plugboard, "AZBYCXDWEVFU");
+
+            Enigma encoder = e;
+            Enigma decoder = e;
+            enigma_encode_string(&encoder, plaintext, ciphertext, length);
+            enigma_encode_string(&decoder, ciphertext, decrypted, length);
+            TEST_ASSERT_EQUAL_STRING_MESSAGE(plaintext, decrypted, e.reflector->name);
+        }
+    }
 }
