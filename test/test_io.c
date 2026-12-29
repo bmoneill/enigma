@@ -266,6 +266,29 @@ void test_enigma_load_ngrams_UnseenNgramsScoreBelowSeenOnes(void) {
     free(cfg.ngrams);
 }
 
+void test_enigma_load_ngrams_SkipsInvalidLines(void) {
+    // test/data/trigrams_with_bad_lines.txt holds THE, CHA and ART, with a zero count, a
+    // bigram, a non-ASCII trigram and an over-long line between them.
+    EnigmaCrackParams cfg;
+    memset(&cfg, 0, sizeof(cfg));
+
+    int result = enigma_load_ngrams(&cfg, get_path("trigrams_with_bad_lines.txt"));
+    TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS, result, success);
+
+    float unseen = log10f(0.01f / 500.0f);
+    TEST_ASSERT_EQUAL_FLOAT(log10f(10.0f / 500.0f),
+                            cfg.ngrams[ENIGMA_TRIIDX('T' - 'A', 'H' - 'A', 'E' - 'A')]);
+    TEST_ASSERT_EQUAL_FLOAT_MESSAGE(log10f(5.0f / 500.0f),
+                                    cfg.ngrams[ENIGMA_TRIIDX('C' - 'A', 'H' - 'A', 'A' - 'A')],
+                                    "Expected loading to continue past the invalid lines");
+    TEST_ASSERT_EQUAL_FLOAT(log10f(20.0f / 500.0f),
+                            cfg.ngrams[ENIGMA_TRIIDX('A' - 'A', 'R' - 'A', 'T' - 'A')]);
+    TEST_ASSERT_EQUAL_FLOAT(unseen, cfg.ngrams[ENIGMA_TRIIDX('Q' - 'A', 'Q' - 'A', 'Q' - 'A')]);
+    TEST_ASSERT_EQUAL_FLOAT(unseen, cfg.ngrams[ENIGMA_TRIIDX('X' - 'A', 'Y' - 'A', 'Z' - 'A')]);
+
+    free(cfg.ngrams);
+}
+
 void test_enigma_load_ngrams_WherePathIsInvalid(void) {
     EnigmaCrackParams cfg;
     int               result = enigma_load_ngrams(&cfg, "foo.txt");
@@ -378,4 +401,25 @@ void test_enigma_print_config(void) {
     TEST_ASSERT_EQUAL_STRING_MESSAGE("I II III|ABC|B|ABCDEF",
                                      buf,
                                      "Expected configuration string to be printed properly");
+}
+
+void test_enigma_print_config_WithFourRotors(void) {
+    char buf[128];
+
+    enigma.rotor_count      = 4;
+    enigma.rotors[0]        = enigma_rotors[0];
+    enigma.rotor_indices[0] = 0;
+    enigma.rotors[1]        = enigma_rotors[1];
+    enigma.rotor_indices[1] = 1;
+    enigma.rotors[2]        = enigma_rotors[2];
+    enigma.rotor_indices[2] = 2;
+    enigma.rotors[3]        = enigma_rotors[7];
+    enigma.rotor_indices[3] = 25;
+    enigma.reflector        = enigma_reflectors[1];
+    enigma.plugboard[0]     = '\0';
+
+    enigma_print_config(&enigma, buf);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("I II III VIII|ABCZ|B|None",
+                                     buf,
+                                     "Expected the fourth rotor and position to be printed");
 }

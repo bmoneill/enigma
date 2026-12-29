@@ -238,7 +238,7 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_dict_s(EnigmaCrackParams* cfg, const char* 
  * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
  */
 EMSCRIPTEN_KEEPALIVE int enigma_load_ngrams(EnigmaCrackParams* cfg, const char* path) {
-    char  line[16];
+    char  line[256];
     int   n         = 0;
     int   charCount = 0;
     FILE* f         = fopen(path, "r");
@@ -292,17 +292,31 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_ngrams(EnigmaCrackParams* cfg, const char* 
     cfg->n             = n;
     cfg->ngrams_length = tableSize;
 
-    char s[5];
+    /*
+     * Lines that do not hold a valid n-gram (wrong length, letters outside A-Z such as
+     * umlauts, a zero count) are skipped rather than ending the load, so one odd entry
+     * does not leave every n-gram after it at the unseen floor. Lines longer than the
+     * buffer are read to their end and skipped as well.
+     */
+    char s[64];
     int  count = 0;
     while (fgets(line, sizeof(line), f)) {
-        if (sscanf(line, "%d %4s", &count, s) != 2 || (int) strlen(s) != n || count <= 0) {
-            break;
+        if (!strchr(line, '\n') && !feof(f)) {
+            int c;
+            while ((c = fgetc(f)) != EOF && c != '\n') {
+            }
+            continue;
         }
 
+        if (sscanf(line, "%d %63s", &count, s) != 2 || (int) strlen(s) != n || count <= 0) {
+            continue;
+        }
+
+        int idx[4];
         int valid = 1;
         for (int i = 0; i < n; i++) {
-            s[i] = (char) (toupper((unsigned char) s[i]) - 'A');
-            if (s[i] < 0 || s[i] >= ENIGMA_ALPHA_SIZE) {
+            idx[i] = toupper((unsigned char) s[i]) - 'A';
+            if (idx[i] < 0 || idx[i] >= ENIGMA_ALPHA_SIZE) {
                 valid = 0;
             }
         }
@@ -313,13 +327,13 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_ngrams(EnigmaCrackParams* cfg, const char* 
         float score = log10f((float) count / (float) charCount);
         switch (n) {
         case 2:
-            cfg->ngrams[ENIGMA_BIIDX(s[0], s[1])] = score;
+            cfg->ngrams[ENIGMA_BIIDX(idx[0], idx[1])] = score;
             break;
         case 3:
-            cfg->ngrams[ENIGMA_TRIIDX(s[0], s[1], s[2])] = score;
+            cfg->ngrams[ENIGMA_TRIIDX(idx[0], idx[1], idx[2])] = score;
             break;
         case 4:
-            cfg->ngrams[ENIGMA_QUADIDX(s[0], s[1], s[2], s[3])] = score;
+            cfg->ngrams[ENIGMA_QUADIDX(idx[0], idx[1], idx[2], idx[3])] = score;
             break;
         }
     }
@@ -430,14 +444,18 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_rotor_positions(Enigma* enigma, const char*
  * @param out    Buffer to store the configuration string.
  */
 EMSCRIPTEN_KEEPALIVE void enigma_print_config(const Enigma* enigma, char* out) {
-    sprintf(out,
-            "%s %s %s|%c%c%c|%s|%s",
-            enigma->rotors[0]->name,
-            enigma->rotors[1]->name,
-            enigma->rotors[2]->name,
-            enigma->rotor_indices[0] + 'A',
-            enigma->rotor_indices[1] + 'A',
-            enigma->rotor_indices[2] + 'A',
+    int rotorCount = enigma->rotor_count == 4 ? 4 : 3;
+    int len        = 0;
+
+    for (int i = 0; i < rotorCount; i++) {
+        len += sprintf(out + len, i ? " %s" : "%s", enigma->rotors[i]->name);
+    }
+    out[len++] = '|';
+    for (int i = 0; i < rotorCount; i++) {
+        out[len++] = (char) (enigma->rotor_indices[i] + 'A');
+    }
+    sprintf(out + len,
+            "|%s|%s",
             enigma->reflector->name,
             enigma->plugboard[0] == '\0' ? "None" : enigma->plugboard);
 }
