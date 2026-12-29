@@ -462,6 +462,7 @@ enigma_all_tables(const EnigmaCrackParams*, const EnigmaCandidate*, int, unsigne
 ENIGMA_STATIC void enigma_all_move(const unsigned char*, unsigned char*, int, int);
 ENIGMA_STATIC float
 enigma_all_coarse_score(const EnigmaCrackParams*, EnigmaCoarseScratch*, int, int, unsigned char*);
+ENIGMA_STATIC int   enigma_all_parse_plugs(const char*, unsigned char*);
 ENIGMA_STATIC float enigma_all_select(float*, int, int);
 ENIGMA_STATIC int   enigma_all_coarse(EnigmaCrackParams*, int, float, EnigmaCandidate*, int);
 ENIGMA_STATIC void
@@ -725,19 +726,29 @@ ENIGMA_STATIC float enigma_all_coarse_score(const EnigmaCrackParams* cfg,
     return (float) total / (float) (n * (n - 1));
 }
 
-/* Parse a plugboard string into an involution of 0..25. */
-static void enigma_all_parse_plugs(const char* plugboard, unsigned char* s) {
+/*
+ * Parse a plugboard string into an involution of 0..25. Fails (leaving `s` unspecified) if the
+ * string has an odd length, a non-letter, a letter plugged to itself or a letter used twice:
+ * the plugboard moves assume s[s[a]] == a for every a.
+ */
+ENIGMA_STATIC int enigma_all_parse_plugs(const char* plugboard, unsigned char* s) {
     for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
         s[i] = (unsigned char) i;
     }
-    for (size_t i = 0; plugboard[i] && plugboard[i + 1]; i += 2) {
+    for (size_t i = 0; plugboard[i]; i += 2) {
+        if (!plugboard[i + 1]) {
+            return ENIGMA_FAILURE;
+        }
         int a = toupper((unsigned char) plugboard[i]) - 'A';
         int b = toupper((unsigned char) plugboard[i + 1]) - 'A';
-        if (a >= 0 && a < ENIGMA_ALPHA_SIZE && b >= 0 && b < ENIGMA_ALPHA_SIZE && a != b) {
-            s[a] = (unsigned char) b;
-            s[b] = (unsigned char) a;
+        if (a < 0 || a >= ENIGMA_ALPHA_SIZE || b < 0 || b >= ENIGMA_ALPHA_SIZE || a == b
+            || s[a] != a || s[b] != b) {
+            return ENIGMA_FAILURE;
         }
+        s[a] = (unsigned char) b;
+        s[b] = (unsigned char) a;
     }
+    return ENIGMA_SUCCESS;
 }
 
 /* Return the k-th largest value (k counted from 0) of v[0..n-1], reordering v (quickselect). */
@@ -774,7 +785,9 @@ ENIGMA_STATIC float enigma_all_select(float* v, int n, int k) {
  * Stage 1: score every (rotor order, reflector, position), estimating the plugboard for each
  * with up to `maxMoves` hill-climbing moves, and keep the best `capacity`. If `climbShare` is
  * below 1, each rotor order and reflector first scores its start positions without the climb
- * and only climbs that share of them. Returns the number of candidates kept.
+ * and only climbs that share of them. Returns the number of candidates kept, or -1 if a
+ * buffer could not be allocated (no partial result is returned then: a thread that could not
+ * allocate would otherwise skip the jobs it was handed and silently drop those settings).
  */
 ENIGMA_STATIC int enigma_all_coarse(
     EnigmaCrackParams* cfg, int maxMoves, float climbShare, EnigmaCandidate* best, int capacity) {
@@ -786,7 +799,7 @@ ENIGMA_STATIC int enigma_all_coarse(
 
     int(*tuples)[ENIGMA_MAX_ROTOR_COUNT] = malloc(ENIGMA_ALL_TUPLE_MAX * sizeof(*tuples));
     if (!tuples) {
-        return 0;
+        return -1;
     }
     int tupleCount = enigma_all_rotor_tuples(rotorCount, tuples);
     int jobs       = tupleCount * ENIGMA_REFLECTOR_COUNT;
@@ -798,7 +811,11 @@ ENIGMA_STATIC int enigma_all_coarse(
     }
 
     unsigned char initial[ENIGMA_ALPHA_SIZE];
-    enigma_all_parse_plugs(cfg->enigma.plugboard, initial);
+    if (enigma_all_parse_plugs(cfg->enigma.plugboard, initial)) {
+        free(tuples);
+        return -1;
+    }
+    int failed = 0;
 
 #ifdef _OPENMP
 #pragma omp parallel
@@ -816,6 +833,12 @@ ENIGMA_STATIC int enigma_all_coarse(
         float* sorted = prefilter ? malloc((size_t) stateCount * sizeof(float)) : NULL;
         int    ok     = heap && sc.perm && sc.next && sc.states && sc.hist
                  && (!prefilter || (base && sorted));
+        if (!ok) {
+#ifdef _OPENMP
+#pragma omp atomic write
+#endif
+            failed = 1;
+        }
 
 #ifdef _OPENMP
 #pragma omp for schedule(dynamic)
@@ -876,7 +899,7 @@ ENIGMA_STATIC int enigma_all_coarse(
     }
 
     free(tuples);
-    return kept;
+    return failed ? -1 : kept;
 }
 
 /* Apply the plugboard `s` (a permutation of 0..25) to an already-computed rotor core. */
@@ -1020,12 +1043,20 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_all(EnigmaCrackParams* cfg,
             return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
         }
     }
+    unsigned char plugs[ENIGMA_ALPHA_SIZE];
+    if (enigma_all_parse_plugs(cfg->enigma.plugboard, plugs)) {
+        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+    }
 
     EnigmaCandidate* best = malloc((size_t) candidates * sizeof(EnigmaCandidate));
     if (!best) {
         return ENIGMA_FAILURE;
     }
-    int          kept    = enigma_all_coarse(cfg, plugMoves, climbShare, best, candidates);
+    int kept = enigma_all_coarse(cfg, plugMoves, climbShare, best, candidates);
+    if (kept < 0) {
+        free(best);
+        return ENIGMA_ERROR("%s", "Joint search: out of memory");
+    }
 
     EnigmaScore* refined = malloc((size_t) (kept ? kept : 1) * sizeof(EnigmaScore));
     if (!refined) {
@@ -1033,7 +1064,8 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_all(EnigmaCrackParams* cfg,
         return ENIGMA_FAILURE;
     }
 
-    const size_t n = cfg->ciphertext_length;
+    const size_t n      = cfg->ciphertext_length;
+    int          failed = 0;
 #ifdef _OPENMP
 #pragma omp parallel
 #endif
@@ -1042,14 +1074,17 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_all(EnigmaCrackParams* cfg,
         char*          buf  = malloc(n + 1);
         char*          in   = malloc(n + 1);
         int            ok   = core && buf && in;
+        if (!ok) {
+#ifdef _OPENMP
+#pragma omp atomic write
+#endif
+            failed = 1;
+        }
 #ifdef _OPENMP
 #pragma omp for schedule(dynamic)
 #endif
         for (int i = 0; i < kept; i++) {
             if (!ok) {
-                refined[i].score  = -FLT_MAX;
-                refined[i].enigma = cfg->enigma;
-                refined[i].flags  = 0;
                 continue;
             }
             refined[i].score
@@ -1061,10 +1096,16 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_all(EnigmaCrackParams* cfg,
         free(in);
     }
 
+    char* plaintext = failed ? NULL : malloc(n + 1);
+    if (!plaintext) {
+        free(refined);
+        free(best);
+        return ENIGMA_ERROR("%s", "Joint search: out of memory");
+    }
+
     qsort(refined, (size_t) kept, sizeof(EnigmaScore), enigma_all_score_compare);
 
-    char* plaintext = malloc(n + 1);
-    for (int i = 0; plaintext && i < kept && i < ENIGMA_ALL_MAX_RESULTS; i++) {
+    for (int i = 0; i < kept && i < ENIGMA_ALL_MAX_RESULTS; i++) {
         Enigma e = refined[i].enigma;
         enigma_encode_string(&e, cfg->ciphertext, plaintext, (int) n);
         enigma_score_append(cfg, &refined[i].enigma, plaintext, refined[i].score);

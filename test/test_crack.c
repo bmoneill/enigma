@@ -31,6 +31,7 @@ typedef struct {
 void enigma_all_tables(const EnigmaCrackParams*, const EnigmaCandidate*, int, unsigned char*, int*);
 int  enigma_all_state(const int*, int);
 float enigma_all_select(float*, int, int);
+int   enigma_all_parse_plugs(const char*, unsigned char*);
 float enigma_all_coarse_score(
     const EnigmaCrackParams*, EnigmaCoarseScratch*, int, int, unsigned char*);
 int   enigma_all_rotor_tuples(int, int (*)[ENIGMA_MAX_ROTOR_COUNT]);
@@ -1204,6 +1205,37 @@ void test_enigma_crack_all_WithInvalidArguments(void) {
     cfg.ciphertext_length = strlen(cfg.ciphertext);
     TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
                           enigma_crack_all(&cfg, 10, 13, 1.0f, mock_score_function));
+
+    /* A starting plugboard that uses a letter twice is rejected */
+    cfg.ciphertext        = "HELLOWORLD";
+    cfg.ciphertext_length = strlen(cfg.ciphertext);
+    strcpy(cfg.enigma.plugboard, "ABAC");
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
+                          enigma_crack_all(&cfg, 10, 13, 1.0f, mock_score_function));
+}
+
+void test_enigma_all_parse_plugs(void) {
+    unsigned char s[ENIGMA_ALPHA_SIZE];
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_all_parse_plugs("", s));
+    for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
+        TEST_ASSERT_EQUAL_INT(i, s[i]);
+    }
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_all_parse_plugs("AZbY", s));
+    TEST_ASSERT_EQUAL_INT('Z' - 'A', s[0]);
+    TEST_ASSERT_EQUAL_INT(0, s['Z' - 'A']);
+    TEST_ASSERT_EQUAL_INT('Y' - 'A', s[1]);
+    TEST_ASSERT_EQUAL_INT(1, s['Y' - 'A']);
+    for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
+        TEST_ASSERT_EQUAL_INT(i, s[s[i]]);
+    }
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_all_parse_plugs("ABAC", s));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_all_parse_plugs("ABCB", s));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_all_parse_plugs("AA", s));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_all_parse_plugs("ABC", s));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_all_parse_plugs("A1", s));
 }
 
 void test_enigma_all_rotor_tuples(void) {
