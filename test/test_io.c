@@ -5,6 +5,7 @@
 
 #include "util.c"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -148,24 +149,24 @@ void test_enigma_load_ngrams(void) {
     TEST_ASSERT_EQUAL_INT_MESSAGE(2, cfg.n, "Expected n to be 2");
     TEST_ASSERT_NOT_NULL_MESSAGE(cfg.ngrams, "Expected ngrams to be not null");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        10.0 / charCount,
-        cfg.ngrams[ENIGMA_BIIDX('T', 'H')],
+        log10f(10.0f / charCount),
+        cfg.ngrams[ENIGMA_BIIDX('T' - 'A', 'H' - 'A')],
         "Expected TH bigram to equal value set in test/data/bigrams.txt");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        5.0 / charCount,
-        cfg.ngrams[ENIGMA_BIIDX('C', 'H')],
+        log10f(5.0f / charCount),
+        cfg.ngrams[ENIGMA_BIIDX('C' - 'A', 'H' - 'A')],
         "Expected CH bigram to equal value set in test/data/bigrams.txt");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        1.0 / charCount,
-        cfg.ngrams[ENIGMA_BIIDX('E', 'A')],
+        log10f(1.0f / charCount),
+        cfg.ngrams[ENIGMA_BIIDX('E' - 'A', 'A' - 'A')],
         "Expected EA bigram to equal value set in test/data/bigrams.txt");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        50.0 / charCount,
-        cfg.ngrams[ENIGMA_BIIDX('H', 'E')],
+        log10f(50.0f / charCount),
+        cfg.ngrams[ENIGMA_BIIDX('H' - 'A', 'E' - 'A')],
         "Expected HE bigram to equal value set in test/data/bigrams.txt");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        20.0 / charCount,
-        cfg.ngrams[ENIGMA_BIIDX('A', 'R')],
+        log10f(20.0f / charCount),
+        cfg.ngrams[ENIGMA_BIIDX('A' - 'A', 'R' - 'A')],
         "Expected AR bigram to equal value set in test/data/bigrams.txt");
 
     free(cfg.ngrams);
@@ -188,24 +189,24 @@ void test_enigma_load_ngrams_WithTrigrams(void) {
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, cfg.n, "Expected n to be 3");
     TEST_ASSERT_NOT_NULL_MESSAGE(cfg.ngrams, "Expected ngrams to be not null");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        10.0 / charCount,
-        cfg.ngrams[ENIGMA_TRIIDX('T', 'H', 'E')],
+        log10f(10.0f / charCount),
+        cfg.ngrams[ENIGMA_TRIIDX('T' - 'A', 'H' - 'A', 'E' - 'A')],
         "Expected THE trigram to equal value set in test/data/trigrams.txt");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        5.0 / charCount,
-        cfg.ngrams[ENIGMA_TRIIDX('C', 'H', 'A')],
+        log10f(5.0f / charCount),
+        cfg.ngrams[ENIGMA_TRIIDX('C' - 'A', 'H' - 'A', 'A' - 'A')],
         "Expected CHA trigram to equal value set in test/data/trigrams.txt");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        1.0 / charCount,
-        cfg.ngrams[ENIGMA_TRIIDX('E', 'A', 'C')],
+        log10f(1.0f / charCount),
+        cfg.ngrams[ENIGMA_TRIIDX('E' - 'A', 'A' - 'A', 'C' - 'A')],
         "Expected EAC trigram to equal value set in test/data/trigrams.txt");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        50.0 / charCount,
-        cfg.ngrams[ENIGMA_TRIIDX('H', 'E', 'R')],
+        log10f(50.0f / charCount),
+        cfg.ngrams[ENIGMA_TRIIDX('H' - 'A', 'E' - 'A', 'R' - 'A')],
         "Expected HER trigram to equal value set in test/data/trigrams.txt");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        20.0 / charCount,
-        cfg.ngrams[ENIGMA_TRIIDX('A', 'R', 'T')],
+        log10f(20.0f / charCount),
+        cfg.ngrams[ENIGMA_TRIIDX('A' - 'A', 'R' - 'A', 'T' - 'A')],
         "Expected ART trigram to equal value set in test/data/trigrams.txt");
 
     free(cfg.ngrams);
@@ -228,25 +229,39 @@ void test_enigma_load_ngrams_WithQuadgrams(void) {
     TEST_ASSERT_EQUAL_INT_MESSAGE(4, cfg.n, "Expected n to be 4");
     TEST_ASSERT_NOT_NULL_MESSAGE(cfg.ngrams, "Expected ngrams to be not null");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        10.0 / charCount,
-        cfg.ngrams[ENIGMA_QUADIDX('T', 'H', 'E', 'R')],
+        log10f(10.0f / charCount),
+        cfg.ngrams[ENIGMA_QUADIDX('T' - 'A', 'H' - 'A', 'E' - 'A', 'R' - 'A')],
         "Expected THER trigram to equal value set in test/data/quadgrams.txt");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        5.0 / charCount,
-        cfg.ngrams[ENIGMA_QUADIDX('C', 'H', 'A', 'N')],
+        log10f(5.0f / charCount),
+        cfg.ngrams[ENIGMA_QUADIDX('C' - 'A', 'H' - 'A', 'A' - 'A', 'N' - 'A')],
         "Expected CHAN trigram to equal value set in test/data/quadgrams.txt");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        1.0 / charCount,
-        cfg.ngrams[ENIGMA_QUADIDX('E', 'A', 'C', 'H')],
+        log10f(1.0f / charCount),
+        cfg.ngrams[ENIGMA_QUADIDX('E' - 'A', 'A' - 'A', 'C' - 'A', 'H' - 'A')],
         "Expected EACH trigram to equal value set in test/data/quadgrams.txt");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        50.0 / charCount,
-        cfg.ngrams[ENIGMA_QUADIDX('H', 'E', 'R', 'A')],
+        log10f(50.0f / charCount),
+        cfg.ngrams[ENIGMA_QUADIDX('H' - 'A', 'E' - 'A', 'R' - 'A', 'A' - 'A')],
         "Expected HERA trigram to equal value set in test/data/quadgrams.txt");
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(
-        20.0 / charCount,
-        cfg.ngrams[ENIGMA_QUADIDX('A', 'R', 'T', 'I')],
+        log10f(20.0f / charCount),
+        cfg.ngrams[ENIGMA_QUADIDX('A' - 'A', 'R' - 'A', 'T' - 'A', 'I' - 'A')],
         "Expected ARTI trigram to equal value set in test/data/quadgrams.txt");
+
+    free(cfg.ngrams);
+}
+
+void test_enigma_load_ngrams_UnseenNgramsScoreBelowSeenOnes(void) {
+    EnigmaCrackParams cfg;
+    memset(&cfg, 0, sizeof(cfg));
+
+    int result = enigma_load_ngrams(&cfg, get_path("trigrams.txt"));
+    TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS, result, success);
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(1u << 15, cfg.ngrams_length, "Expected a 32^3 entry table");
+    TEST_ASSERT_TRUE_MESSAGE(cfg.ngrams[ENIGMA_TRIIDX('Z' - 'A', 'Z' - 'A', 'Z' - 'A')]
+                                 < cfg.ngrams[ENIGMA_TRIIDX('E' - 'A', 'A' - 'A', 'C' - 'A')],
+                             "Expected unseen trigram to score below the rarest seen trigram");
 
     free(cfg.ngrams);
 }

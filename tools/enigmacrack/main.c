@@ -25,7 +25,9 @@
       position[1-3]    Crack an initial rotor position\n\
       positions        Crack all initial rotor positions\n\
       reflector        Crack the reflector (Umkehrwalze) configuration\n\
-      plugboard        Crack a plugboard (Steckerbrett) setting\n\n\
+      plugboard        Crack a plugboard (Steckerbrett) setting\n\
+      all              Crack rotors, positions, reflector and plugboard jointly\n\
+                       (ngram method only; 3 or 4 rotors per -w, default 3)\n\n\
     Options:\n\
       Enigma Settings:\n\
         -w rotors      Set the rotor (Walzen) configuration (e.g. 'I II III')\n\
@@ -35,6 +37,7 @@
       Cryptanalysis Settings:\n\
         -c plaintext   Set the known plaintext\n\
         -d file        Set the dictionary file to use\n\
+        -k count       Candidates to refine for the 'all' target (default 20000)\n\
         -l language    Language ('english' or 'german', for IOC method)\n\
         -m float       Minimum score threshold\n\
         -M float       Maximum score threshold\n\
@@ -69,6 +72,8 @@ static void load_target(EnigmaCrackParams*, const char*);
 #define TARGET_REFLECTOR_S "reflector"
 #define TARGET_PLUGBOARD   6
 #define TARGET_PLUGBOARD_S "plugboard"
+#define TARGET_ALL         7
+#define TARGET_ALL_S       "all"
 
 #define IS_TARGET(s) (!strncmp(argv[2], s, strlen(s)))
 
@@ -91,6 +96,7 @@ int main(int argc, char* argv[]) {
     int method               = 0;
     int target               = 0;
     int param                = 0;
+    int candidates           = 20000;
 
     // Convert ciphertext to uppercase
     for (size_t i = 0; i < cfg->ciphertext_length; i++) {
@@ -115,7 +121,9 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    if (IS_TARGET(TARGET_ROTORS_S)) {
+    if (IS_TARGET(TARGET_ALL_S)) {
+        target = TARGET_ALL;
+    } else if (IS_TARGET(TARGET_ROTORS_S)) {
         target = TARGET_ROTORS;
     } else if (IS_TARGET(TARGET_ROTOR_S)) {
         target = TARGET_ROTOR;
@@ -158,7 +166,7 @@ int main(int argc, char* argv[]) {
 
     optind += 2;
     int opt;
-    while ((opt = getopt(argc, argv, "w:p:u:s:c:d:l:m:M:n:f:x")) != -1) {
+    while ((opt = getopt(argc, argv, "w:p:u:s:c:d:k:l:m:M:n:f:x")) != -1) {
         switch (opt) {
         case 'w':
             enigma_load_rotor_config(&cfg->enigma, optarg);
@@ -181,6 +189,9 @@ int main(int argc, char* argv[]) {
                 fprintf(stderr, "Failed to load dictionary from path: %s\n", optarg);
                 clean_exit(NULL, argv[0], cfg, 1);
             }
+            break;
+        case 'k':
+            candidates = atoi(optarg);
             break;
         case 'l':
             if (load_language(cfg, optarg)) {
@@ -212,6 +223,10 @@ int main(int argc, char* argv[]) {
     cfg->score_list->scores      = malloc(100 * sizeof(EnigmaScore));
     cfg->score_list->score_count = 0;
     cfg->score_list->max_scores  = 100;
+
+    if (target == TARGET_ALL && method != METHOD_NGRAM) {
+        clean_exit("The 'all' target requires the ngram method (and -n)\n", argv[0], cfg, 1);
+    }
 
     if (method == METHOD_IOC) {
         if (!cfg->min_score || !cfg->max_score) {
@@ -260,6 +275,19 @@ int main(int argc, char* argv[]) {
             break;
         default:
             clean_exit("Invalid n-gram length. Must be between 2 and 4.\n", argv[0], cfg, 1);
+        }
+
+        if (target == TARGET_ALL) {
+            if (candidates < 1) {
+                clean_exit("-k must be a positive number\n", argv[0], cfg, 1);
+            }
+            if (enigma_crack_all(cfg, candidates, enigma_ioc_score, scoreFunc)) {
+                clean_exit("Joint search failed\n", argv[0], cfg, 1);
+            }
+            enigma_score_list_sort(cfg->score_list);
+            enigma_score_print(cfg->score_list);
+            free(cfg);
+            return 0;
         }
 
         switch (target) {
