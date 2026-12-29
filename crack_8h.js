@@ -13,6 +13,7 @@ var crack_8h =
     [ "ENIGMA_ROTORS_DEFINED", "crack_8h.html#a5417684b5f50813db8abce129eca0824", null ],
     [ "ENIGMA_SCORE_BOUNDS_EXIST", "crack_8h.html#abc1f9bc0863d63b537dd94b2749f813d", null ],
     [ "EnigmaTrie", "crack_8h.html#a4fd814b61764f27acd9fcdf807c8d5d1", null ],
+    [ "enigma_crack_all", "crack_8h.html#af0a9a9215fb4fe5bf0d4f769af940135", null ],
     [ "enigma_crack_get_ciphertext", "crack_8h.html#ab496a07ea609efc12d031c16e0f01d93", null ],
     [ "enigma_crack_get_ciphertext_length", "crack_8h.html#a97e25f76bbb4d535838708b698f9f1a3", null ],
     [ "enigma_crack_get_dictionary", "crack_8h.html#aea8d0b56f52f871c7979fa3944907070", null ],

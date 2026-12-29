@@ -91,6 +91,7 @@ $(document).ready(function(){initNavTree('crack_8c.html',''); initResizable(); }
 
 <div class="header">
   <div class="summary">
+<a href="#nested-classes">Data Structures</a> &#124;
 <a href="#define-members">Macros</a> &#124;
 <a href="#func-members">Functions</a>  </div>
   <div class="headertitle"><div class="title">crack.c File Reference</div></div>
@@ -100,16 +101,41 @@ $(document).ready(function(){initNavTree('crack_8c.html',''); initResizable(); }
 <code>#include &quot;<a class="el" href="common_8h_source.html">common.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="enigma_8h_source.html">enigma.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="io_8h_source.html">io.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="reflector_8h_source.html">reflector.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="rotor_8h_source.html">rotor.h</a>&quot;</code><br />
 <code>#include &lt;ctype.h&gt;</code><br />
+<code>#include &lt;float.h&gt;</code><br />
+<code>#include &lt;math.h&gt;</code><br />
+<code>#include &lt;stdint.h&gt;</code><br />
 <code>#include &lt;stdio.h&gt;</code><br />
 <code>#include &lt;stdlib.h&gt;</code><br />
 <code>#include &lt;string.h&gt;</code><br />
 </div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Data Structures</h2></td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigmaCandidate.html">EnigmaCandidate</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A coarse-stage candidate: rotor settings plus a plugboard estimate.  <a href="structEnigmaCandidate.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigmaCoarseScratch.html">EnigmaCoarseScratch</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Per-thread scratch space for the coarse stage.  <a href="structEnigmaCoarseScratch.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="define-members" name="define-members"></a>
 Macros</h2></td></tr>
 <tr class="memitem:a3024ccd4a9af5109d24e6c57565d74a1"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a3024ccd4a9af5109d24e6c57565d74a1">_POSIX_C_SOURCE</a>&#160;&#160;&#160;200809L</td></tr>
 <tr class="separator:a3024ccd4a9af5109d24e6c57565d74a1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1d43076e4e89542603bd7501c702b3f8"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a1d43076e4e89542603bd7501c702b3f8">ENIGMA_ALL_MAX_RESULTS</a>&#160;&#160;&#160;100</td></tr>
+<tr class="memdesc:a1d43076e4e89542603bd7501c702b3f8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Maximum number of results appended to the score list.  <br /></td></tr>
+<tr class="separator:a1d43076e4e89542603bd7501c702b3f8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acc752d297709088b951e7fa383c674a7"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#acc752d297709088b951e7fa383c674a7">ENIGMA_ALL_MAX_CLIMB</a>&#160;&#160;&#160;64</td></tr>
+<tr class="memdesc:acc752d297709088b951e7fa383c674a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Maximum number of hill-climbing moves in the refinement stage.  <br /></td></tr>
+<tr class="separator:acc752d297709088b951e7fa383c674a7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a70b72fa94da7be279b2bd2302bd83624"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a70b72fa94da7be279b2bd2302bd83624">ENIGMA_ALL_TUPLE_MAX</a>&#160;&#160;&#160;1680</td></tr>
+<tr class="memdesc:a70b72fa94da7be279b2bd2302bd83624"><td class="mdescLeft">&#160;</td><td class="mdescRight">8*7*6*5, the most 4-rotor orderings there can be  <br /></td></tr>
+<tr class="separator:a70b72fa94da7be279b2bd2302bd83624"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aff2121d51e88003c67dd6f9543fc8d6b"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#aff2121d51e88003c67dd6f9543fc8d6b">ENIGMA_ALL_LANES</a>&#160;&#160;&#160;32</td></tr>
+<tr class="memdesc:aff2121d51e88003c67dd6f9543fc8d6b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Letter histograms are padded to 32 lanes for vectorization.  <br /></td></tr>
+<tr class="separator:aff2121d51e88003c67dd6f9543fc8d6b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
@@ -137,6 +163,9 @@ Functions</h2></td></tr>
 <tr class="memitem:ab5b5c276ed2b4bf166ca058c89ccdf5d"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#ab5b5c276ed2b4bf166ca058c89ccdf5d">enigma_crack_rotor_positions</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg, float(*scoreFunc)(const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, const char *))</td></tr>
 <tr class="memdesc:ab5b5c276ed2b4bf166ca058c89ccdf5d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Crack the rotor positions using a scoring function.  <br /></td></tr>
 <tr class="separator:ab5b5c276ed2b4bf166ca058c89ccdf5d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3781f43b13336c90e99087d2628ce810"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a3781f43b13336c90e99087d2628ce810">enigma_crack_all</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg, int candidates, int plugMoves, float climbShare, float(*fineFunc)(const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, const char *))</td></tr>
+<tr class="memdesc:a3781f43b13336c90e99087d2628ce810"><td class="mdescLeft">&#160;</td><td class="mdescRight">Search rotor order, reflector, rotor positions and plugboard together.  <br /></td></tr>
+<tr class="separator:a3781f43b13336c90e99087d2628ce810"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a23758da213b560207bf2e06855015024"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a23758da213b560207bf2e06855015024">enigma_dict_match</a> (const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg, const char *plaintext)</td></tr>
 <tr class="memdesc:a23758da213b560207bf2e06855015024"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks if multiple words from the dictionary are present in the plaintext.  <br /></td></tr>
 <tr class="separator:a23758da213b560207bf2e06855015024"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -257,7 +286,136 @@ Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="aff2121d51e88003c67dd6f9543fc8d6b" name="aff2121d51e88003c67dd6f9543fc8d6b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aff2121d51e88003c67dd6f9543fc8d6b">&#9670;&#160;</a></span>ENIGMA_ALL_LANES</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define ENIGMA_ALL_LANES&#160;&#160;&#160;32</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Letter histograms are padded to 32 lanes for vectorization. </p>
+
+</div>
+</div>
+<a id="acc752d297709088b951e7fa383c674a7" name="acc752d297709088b951e7fa383c674a7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acc752d297709088b951e7fa383c674a7">&#9670;&#160;</a></span>ENIGMA_ALL_MAX_CLIMB</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define ENIGMA_ALL_MAX_CLIMB&#160;&#160;&#160;64</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Maximum number of hill-climbing moves in the refinement stage. </p>
+
+</div>
+</div>
+<a id="a1d43076e4e89542603bd7501c702b3f8" name="a1d43076e4e89542603bd7501c702b3f8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1d43076e4e89542603bd7501c702b3f8">&#9670;&#160;</a></span>ENIGMA_ALL_MAX_RESULTS</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define ENIGMA_ALL_MAX_RESULTS&#160;&#160;&#160;100</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Maximum number of results appended to the score list. </p>
+
+</div>
+</div>
+<a id="a70b72fa94da7be279b2bd2302bd83624" name="a70b72fa94da7be279b2bd2302bd83624"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a70b72fa94da7be279b2bd2302bd83624">&#9670;&#160;</a></span>ENIGMA_ALL_TUPLE_MAX</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define ENIGMA_ALL_TUPLE_MAX&#160;&#160;&#160;1680</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>8*7*6*5, the most 4-rotor orderings there can be </p>
+
+</div>
+</div>
 <h2 class="groupheader">Function Documentation</h2>
+<a id="a3781f43b13336c90e99087d2628ce810" name="a3781f43b13336c90e99087d2628ce810"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3781f43b13336c90e99087d2628ce810">&#9670;&#160;</a></span>enigma_crack_all()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int enigma_crack_all </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *&#160;</td>
+          <td class="paramname"><em>cfg</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>candidates</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>plugMoves</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float&#160;</td>
+          <td class="paramname"><em>climbShare</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float(*)(const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, const char *)&#160;</td>
+          <td class="paramname"><em>fineFunc</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Search rotor order, reflector, rotor positions and plugboard together. </p>
+<p>Searching every component jointly is infeasible (there are about 10^23 settings), so this uses a two-stage search:</p>
+<ol type="1">
+<li>Coarse stage: every rotor order, reflector and initial position is scored by the Index of Coincidence reached after hill-climbing the plugboard for up to <code>plugMoves</code> moves. Index of Coincidence ignores the plugboard on the output side, so only the input side has to be estimated, and each move is evaluated in constant time from per-letter histograms (see enigma_all_coarse_score()). The rotor core is tabulated once per rotor order and reflector. Without the climb (<code>plugMoves</code> = 0) the correct setting is lost in noise once about 7 plug pairs are in use; with it, it ranks at or near the top even with 10. The best <code>candidates</code> are kept, with their plugboard estimates. This stage runs in parallel when built with OpenMP.</li>
+<li>Refinement stage: each surviving candidate's plugboard is refined by hill-climbing with <code>fineFunc</code> (an n-gram score), starting from the coarse estimate.</li>
+</ol>
+<p>The number of rotors searched (3 or 4) is taken from <code>cfg-&gt;enigma.rotor_count</code>. A plugboard already set in <code>cfg-&gt;enigma</code> is used as the starting point. Results are appended to the score list, best first, up to ENIGMA_ALL_MAX_RESULTS.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. The ciphertext must be uppercase letters only. </td></tr>
+    <tr><td class="paramname">candidates</td><td>Number of coarse-stage candidates to refine. </td></tr>
+    <tr><td class="paramname">plugMoves</td><td>Plugboard hill-climbing moves per setting in the coarse stage (0 disables the climb, which is much faster but only copes with a light plugboard; 13 is enough for any plugboard). </td></tr>
+    <tr><td class="paramname">climbShare</td><td>Share (0 to 1] of each rotor order and reflector's start positions to climb, chosen by plain Index of Coincidence. 1 climbs every setting; smaller values are faster (useful for 4-rotor searches) but may drop the correct setting when the plugboard is heavy. </td></tr>
+    <tr><td class="paramname">fineFunc</td><td>Scoring function for the refinement stage (higher is better).</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd><code>ENIGMA_SUCCESS</code> on success, <code>ENIGMA_FAILURE</code> on failure. </dd></dl>
+
+</div>
+</div>
 <a id="a22e60a3aba14b91be1aa04f8c024cd2e" name="a22e60a3aba14b91be1aa04f8c024cd2e"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a22e60a3aba14b91be1aa04f8c024cd2e">&#9670;&#160;</a></span>enigma_crack_get_ciphertext()</h2>
 

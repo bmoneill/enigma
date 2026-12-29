@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['indices_0',['indices',['../structEnigmaReflector.html#a2f1f905ab53d12a0e1c1e8442b377368',1,'EnigmaReflector']]]
+  ['hist_0',['hist',['../structEnigmaCoarseScratch.html#a36c49d6ba91496a989aaf50e0603d37e',1,'EnigmaCoarseScratch']]]
 ];

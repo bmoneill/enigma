@@ -95,7 +95,7 @@ $(document).ready(function(){initNavTree('index.html',''); initResizable(); });
 <div class="contents">
 <div class="textblock"><p><a class="anchor" id="md_README"></a> </p><div align="center"> <h1><b>enigma</b></h1>
 </div><div align="center"> <h4>An <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine simulator and toolset for cryptanalysis</h4>
-</div><div align="center"> <a href="https://github.com/bmoneill/enigma/actions/workflows/ci-linux.yml"><img src="https://github.com/bmoneill/enigma/actions/workflows/ci-linux.yml/badge.svg?branch=main" alt="Linux CI status" style="pointer-events: none;" class="inline"/></a> <a href="https://github.com/bmoneill/enigma/actions/workflows/ci-macos.yml"><img src="https://github.com/bmoneill/enigma/actions/workflows/ci-macos.yml/badge.svg?branch=main" alt="macOS CI status" style="pointer-events: none;" class="inline"/></a> <a href="https://github.com/bmoneill/enigma/actions/workflows/ci-windows.yml"><img src="https://github.com/bmoneill/enigma/actions/workflows/ci-windows.yml/badge.svg?branch=main" alt="Windows CI status" style="pointer-events: none;" class="inline"/></a> <a href="https://bmoneill.github.io/enigma"><img src="https://github.com/bmoneill/enigma/actions/workflows/doxygen.yml/badge.svg?branch=main" alt="Doxygen status" style="pointer-events: none;" class="inline"/></a> <a href="https://github.com/bmoneill/enigma/actions/workflows/clang-format.yml"><img src="https://github.com/bmoneill/enigma/actions/workflows/clang-format.yml/badge.svg?branch=main" alt="clang-format status" style="pointer-events: none;" class="inline"/></a> <a href="https://github.com/bmoneill/enigma/actions/workflows/demo.yml"><img src="https://github.com/bmoneill/enigma/actions/workflows/demo.yml/badge.svg?branch=main" alt="Demo status" style="pointer-events: none;" class="inline"/></a> <a href="https://oneill.sh/coverage/enigma"><img src="https://oneill.sh/coverage/enigma" alt="Coverage" class="inline"/></a> </div><h2><a class="anchor" id="autotoc_md14"></a>
+</div><div align="center"> <a href="https://github.com/bmoneill/enigma/actions/workflows/ci-linux.yml"><img src="https://github.com/bmoneill/enigma/actions/workflows/ci-linux.yml/badge.svg?branch=main" alt="Linux CI status" style="pointer-events: none;" class="inline"/></a> <a href="https://github.com/bmoneill/enigma/actions/workflows/ci-macos.yml"><img src="https://github.com/bmoneill/enigma/actions/workflows/ci-macos.yml/badge.svg?branch=main" alt="macOS CI status" style="pointer-events: none;" class="inline"/></a> <a href="https://github.com/bmoneill/enigma/actions/workflows/ci-windows.yml"><img src="https://github.com/bmoneill/enigma/actions/workflows/ci-windows.yml/badge.svg?branch=main" alt="Windows CI status" style="pointer-events: none;" class="inline"/></a> <a href="https://bmoneill.github.io/enigma"><img src="https://github.com/bmoneill/enigma/actions/workflows/doxygen.yml/badge.svg?branch=main" alt="Doxygen status" style="pointer-events: none;" class="inline"/></a> <a href="https://github.com/bmoneill/enigma/actions/workflows/clang-format.yml"><img src="https://github.com/bmoneill/enigma/actions/workflows/clang-format.yml/badge.svg?branch=main" alt="clang-format status" style="pointer-events: none;" class="inline"/></a> <a href="https://github.com/bmoneill/enigma/actions/workflows/demo.yml"><img src="https://github.com/bmoneill/enigma/actions/workflows/demo.yml/badge.svg?branch=main" alt="Demo status" style="pointer-events: none;" class="inline"/></a> <a href="https://oneill.sh/coverage/enigma"><img src="https://oneill.sh/coverage/enigma" alt="Coverage" class="inline"/></a> </div><h2><a class="anchor" id="autotoc_md17"></a>
 Table of Contents</h2>
 <ul>
 <li>Overview</li>
@@ -107,17 +107,18 @@ Table of Contents</h2>
 <li>Building the Web Demo</li>
 </ul>
 </li>
+<li>Tutorial: Cracking a Key</li>
 <li>Testing</li>
 <li>Tool Documentation</li>
 <li>Further Reading</li>
 <li>License</li>
 </ul>
-<h2><a class="anchor" id="autotoc_md15"></a>
+<h2><a class="anchor" id="autotoc_md18"></a>
 Overview</h2>
 <p>This is a full-featured C99 library and toolset (with WebAssembly support) for simulating and cracking the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a>.</p>
 <p>The library and toolset currently supports simulating all common 4-rotor military <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> configurations used in World War II. It also supports cracking ciphertext utilizing Index of Coincidence and n-gram analysis.</p>
 <p>An online <a href="https://oneill.sh/apps/enigma">demo</a> is available.</p>
-<h2><a class="anchor" id="autotoc_md16"></a>
+<h2><a class="anchor" id="autotoc_md19"></a>
 Features</h2>
 <ul>
 <li>[x] Simulate all common 4-rotor military <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> configurations</li>
@@ -127,20 +128,20 @@ Features</h2>
 <li>[x] Interactive shell for cracking <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> ciphertext</li>
 <li>[x] C99 library for building your own <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> tools</li>
 </ul>
-<h2><a class="anchor" id="autotoc_md17"></a>
+<h2><a class="anchor" id="autotoc_md20"></a>
 About the Enigma</h2>
 <p>The <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> was a cipher device used by the Germans during World War II to encrypt military communication. It uses a very complex wiring system to scramble the input.</p>
 <p>When a key is pressed, the signal first passes through the plugboard, which swaps the letter with another according to its configuration. It then travels through three rotors, each further scrambling the signal. Next, the signal reaches the reflector, which further scrambles the signal. Then, the signal passes through the rotors again in reverse. Finally, the signal passes through the plugboard again, and the resulting encoded letter lights up on the lampboard. The <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a>'s encryption was symmetric &mdash; ciphertext is decrypted using the same key as was used to create it.</p>
-<h2><a class="anchor" id="autotoc_md18"></a>
+<h2><a class="anchor" id="autotoc_md21"></a>
 Building</h2>
-<h3><a class="anchor" id="autotoc_md19"></a>
+<h3><a class="anchor" id="autotoc_md22"></a>
 Prerequisites</h3>
 <ul>
 <li>A C99 compiler</li>
 <li><a href="https://cmake.org">CMake</a> 3.31.6 or later</li>
 <li>WSL or <a href="https://www.mingw-w64.org">MinGW</a> (Windows only)</li>
 </ul>
-<h3><a class="anchor" id="autotoc_md20"></a>
+<h3><a class="anchor" id="autotoc_md23"></a>
 Building and Installing</h3>
 <div class="fragment"><div class="line"># build library and tools</div>
 <div class="line">cmake -S . -B build</div>
@@ -148,19 +149,48 @@ Building and Installing</h3>
 <div class="line"> </div>
 <div class="line"># install library and tools</div>
 <div class="line">cmake --install build</div>
-</div><!-- fragment --><h3><a class="anchor" id="autotoc_md21"></a>
+</div><!-- fragment --><h3><a class="anchor" id="autotoc_md24"></a>
 Building the Web Demo</h3>
 <p>This only works on Linux and macOS.</p>
 <div class="fragment"><div class="line"># build the library first!</div>
 <div class="line">./build_webdemo.sh</div>
-</div><!-- fragment --><h2><a class="anchor" id="autotoc_md22"></a>
+</div><!-- fragment --><h2><a class="anchor" id="autotoc_md25"></a>
+Tutorial: Cracking a Key</h2>
+<p>This walkthrough encrypts a message and then recovers its key from the ciphertext alone. Run the commands from the repository root after building.</p>
+<h3><a class="anchor" id="autotoc_md26"></a>
+1. Encrypt a message</h3>
+<p>Pick a key: rotors II IV I, start positions QEV, reflector B and nine plugboard pairs. <code>enigmacli</code> prints the key on the first line and the ciphertext after it.</p>
+<div class="fragment"><div class="line">echo WEATHERREPORTFORTHENORTHERNSECTORSTRONGWINDSFROMTHEWESTWITHHEAVYRAINEXPECTEDTHROUGHOUTTHENIGHTVISIBILITYISPOORNEARTHECOASTANDALLSHIPSSHOULDREMAININHARBOURUNTILFURTHERNOTICETHENEXTREPORTWILLBESENTATSIXTOMORROWMORNING |</div>
+<div class="line">  ./build/tools/enigmacli -w &#39;II IV I&#39; -p QEV -u B -s AVBSCGDLFUHZINKMOW |</div>
+<div class="line">  tail -n 1 &gt; ciphertext.txt</div>
+</div><!-- fragment --><h3><a class="anchor" id="autotoc_md27"></a>
+2. Build a trigram table</h3>
+<p>The cracker needs to know what the target language looks like. Any large sample of it will do; this one uses the Bash manual. The message has no spaces, so strip them from the sample too.</p>
+<div class="fragment"><div class="line">man bash | col -b | tr -cd &#39;[:alpha:]&#39; &gt; corpus.txt</div>
+<div class="line">./tools/genngrams.sh 3 corpus.txt &gt; trigrams.txt</div>
+</div><!-- fragment --><h3><a class="anchor" id="autotoc_md28"></a>
+3. Search for the key</h3>
+<div class="fragment"><div class="line">./build/tools/enigmacrack ngram all -w &#39;I II III&#39; -n trigrams.txt &quot;$(cat ciphertext.txt)&quot;</div>
+</div><!-- fragment --><p>The <code>all</code> target searches every rotor order, reflector, start position and plugboard. Here <code>-w</code> only says that the machine has three rotors. The search takes a while: this example ran for about 9 minutes on one core. It runs on several cores when the build finds OpenMP.</p>
+<p>Results are listed best first, as <code>score rotors|positions|reflector|plugboard</code>:</p>
+<div class="fragment"><div class="line">-3.481992       II IV I|QEV|B|AVBSCGDLFUHZINKMOW</div>
+<div class="line">-5.086587       II VIII IV|LTZ|C|AIBGCFDXHYJZLTOVPRSW</div>
+<div class="line">-5.088853       I II IV|CLV|A|APBHDNERFGOUQS</div>
+<div class="line">...</div>
+</div><!-- fragment --><p>The first line is the key from step 1. Its score stands well clear of the rest, which is how you can tell the search succeeded. Your scores will differ slightly if your copy of the manual does.</p>
+<h3><a class="anchor" id="autotoc_md29"></a>
+4. Decrypt</h3>
+<p>The <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> is symmetric, so run the ciphertext back through with the recovered key:</p>
+<div class="fragment"><div class="line">./build/tools/enigmacli -w &#39;II IV I&#39; -p QEV -u B -s AVBSCGDLFUHZINKMOW &lt; ciphertext.txt</div>
+</div><!-- fragment --><p>See the <a class="el" href="md_docs_enigmacrack.html">cracking documentation</a> for the other targets and the options that trade accuracy for speed.</p>
+<h2><a class="anchor" id="autotoc_md30"></a>
 Testing</h2>
 <div class="fragment"><div class="line">git submodule update</div>
 <div class="line">cmake -S . -B build -DTEST=ON</div>
 <div class="line">cmake --build build</div>
 <div class="line">cd build</div>
 <div class="line">ctest --verbose</div>
-</div><!-- fragment --><h2><a class="anchor" id="autotoc_md23"></a>
+</div><!-- fragment --><h2><a class="anchor" id="autotoc_md31"></a>
 Tool Documentation</h2>
 <ul>
 <li><a class="el" href="md_docs_enigmacli.html">Enigma Simulator Documentation</a></li>
@@ -169,7 +199,7 @@ Tool Documentation</h2>
 <li><a class="el" href="md_docs_indexgen.html">Rotor Index Generator Documentation</a></li>
 <li><a href="https://bmoneill.github.io/enigma/">Library Documentation</a></li>
 </ul>
-<h2><a class="anchor" id="autotoc_md24"></a>
+<h2><a class="anchor" id="autotoc_md32"></a>
 Further Reading</h2>
 <ul>
 <li><a href="https://www.nsa.gov/portals/75/documents/about/cryptologic-heritage/historical-figures-publications/publications/wwii/CryptoMathEnigma_Miller.pdf">The Cryptographic Mathematics of Enigma</a></li>
@@ -177,7 +207,7 @@ Further Reading</h2>
 <li><a href="https://www.tnmoc.org/bombe">The Turing-Welchman Bombe (National Museum of Computing)</a></li>
 <li><a href="https://youtu.be/RzWB5jL5RX0">Cracking Enigma in 2021 (Computerphile on YouTube)</a></li>
 </ul>
-<h2><a class="anchor" id="autotoc_md25"></a>
+<h2><a class="anchor" id="autotoc_md33"></a>
 License</h2>
 <p>Copyright (c) 2025-2026 Ben O'Neill <a href="#" onclick="location.href='mai'+'lto:'+'ben'+'@o'+'nei'+'ll'+'.sh'; return false;">ben@o<span class="obfuscator">.nosp@m.</span>neil<span class="obfuscator">.nosp@m.</span>l.sh</a>. This work is released under the terms of the MIT License. See [LICENSE](LICENSE) for the license terms. </p>
 </div></div><!-- PageDoc -->

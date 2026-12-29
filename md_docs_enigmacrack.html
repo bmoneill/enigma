@@ -145,6 +145,10 @@ Cryptanalysis Settings</h3>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>-d path</code>   </td><td class="markdownTableBodyNone">Load dictionary words from the given file. Dictionary must contain one word per line, be sorted alphabetically, and be all uppercase.    </td></tr>
 <tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>-F percent</code>   </td><td class="markdownTableBodyNone">Share of start positions to plugboard-climb in the <code>all</code> coarse stage (default 100). See Joint search.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>-k count</code>   </td><td class="markdownTableBodyNone">Number of coarse-stage candidates to refine for the <code>all</code> target (default 20000).    </td></tr>
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>-l language</code>   </td><td class="markdownTableBodyNone">Set the language ('english' or 'german', for IOC method).    </td></tr>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>-m float</code>   </td><td class="markdownTableBodyNone">(<b>REQUIRED</b>) Set the minimum score threshold.    </td></tr>
@@ -153,6 +157,8 @@ Cryptanalysis Settings</h3>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>-n file</code>   </td><td class="markdownTableBodyNone">Load n-grams from the given file.    </td></tr>
 <tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>-P moves</code>   </td><td class="markdownTableBodyNone">Plugboard moves per setting in the <code>all</code> coarse stage (default 13; 0 disables). See Joint search.    </td></tr>
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>-x</code>   </td><td class="markdownTableBodyNone">Assume X-separated words in plaintext.   </td></tr>
 </table>
 <h2><a class="anchor" id="autotoc_md7"></a>
@@ -180,8 +186,53 @@ Targets</h2>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>reflector</code>   </td><td class="markdownTableBodyNone">Crack the reflector (Umkehrwalze).    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>plugboard</code>   </td><td class="markdownTableBodyNone">Crack a plugboard (Steckerbrett) setting.   </td></tr>
+<td class="markdownTableBodyNone"><code>plugboard</code>   </td><td class="markdownTableBodyNone">Crack a plugboard (Steckerbrett) setting.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>all</code>   </td><td class="markdownTableBodyNone">Crack everything at once (<code>ngram</code> method only). See Joint search.   </td></tr>
 </table>
+<h2><a class="anchor" id="autotoc_md11"></a>
+Joint search</h2>
+<p>The other targets crack one component while the rest are held fixed, so they cannot be used when more than one component is unknown. The <code>all</code> target searches rotor order, reflector, initial positions and plugboard together:</p>
+<div class="fragment"><div class="line">enigmacrack ngram all -w &#39;I II III&#39; -n trigrams.txt CIPHERTEXT</div>
+</div><!-- fragment --><p>It works in two stages:</p>
+<ol type="1">
+<li><b>Coarse stage.</b> Every rotor order, reflector and initial position is scored by the Index of Coincidence reached after hill-climbing the plugboard for up to <code>-P</code> moves (default 13), and the best <code>-k</code> are kept along with their plugboard estimates.</li>
+<li><b>Refinement stage.</b> The plugboard of each survivor is refined by hill-climbing on the n-gram score, starting from the coarse estimate.</li>
+</ol>
+<p>Results are sorted best first; a correct solution scores far above the rest. The number of rotors (3 or 4) comes from <code>-w</code> (default 3).</p>
+<h3><a class="anchor" id="autotoc_md12"></a>
+Why the coarse stage climbs the plugboard</h3>
+<p>Without a plugboard estimate, the correct rotor setting decrypts to text whose Index of Coincidence is barely above noise once about 7 plug pairs are in use. On ~250 letters with 10 pairs it typically ranks somewhere in the middle of the 17,576 start positions of its own rotor order. Climbing the plugboard for every setting fixes that (the correct setting then ranks first or second with 10 pairs), and it is affordable because:</p>
+<ul>
+<li><b>Only the input side matters.</b> The plaintext is <code>S(E(S(c)))</code> for plugboard <code>S</code> and rotor core <code>E</code>. Relabelling letters does not change the Index of Coincidence, so the outer <code>S</code> can be ignored.</li>
+<li><b>Each move costs the same however long the message is.</b> For each ciphertext letter <code>u</code> and possible plug partner <code>v</code>, a histogram records the rotor core's outputs. Letter counts for any plugboard are sums of those histograms, and a move changes at most four of them, so its effect on the Index of Coincidence is <code>sum(d * (2c + d))</code> over 32 vectorizable lanes.</li>
+<li><b>The rotor core is tabulated once per rotor order and reflector.</b> There are only 26^rotors rotor states, and every start position walks through them.</li>
+</ul>
+<h3><a class="anchor" id="autotoc_md13"></a>
+Cost and tuning</h3>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Option   </th><th class="markdownTableHeadNone">Effect    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>-P moves</code>   </td><td class="markdownTableBodyNone">Plugboard moves per setting in the coarse stage. <code>-P 0</code> disables the climb: about 50x faster, but only reliable up to ~6 pairs.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>-F percent</code>   </td><td class="markdownTableBodyNone">Only climb this share of each rotor order's start positions, picked by plain IOC. Faster, but plain IOC ranks heavily plugged settings poorly, so this can drop the correct setting; leave at 100 unless the plugboard is known to be light.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>-k count</code>   </td><td class="markdownTableBodyNone">Candidates passed to the refinement stage (default 20000).   </td></tr>
+</table>
+<p>Measured on a 4-core machine with ~250 letters:</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Search   </th><th class="markdownTableHeadNone">Time    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">3 rotors, defaults   </td><td class="markdownTableBodyNone">5.5 minutes    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">3 rotors, <code>-F 5</code>   </td><td class="markdownTableBodyNone">25 seconds    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">4 rotors, <code>-F 5</code>   </td><td class="markdownTableBodyNone">80 minutes   </td></tr>
+</table>
+<p>A 4-rotor search covers 130 times as many settings as a 3-rotor one, so with the defaults it would take roughly 12 hours.</p>
+<p>Build n-gram files with <a class="el" href="md_docs_genngrams.html">genngrams</a> from text with the spaces removed if your ciphertext has none. Scores are mean log10 probabilities, so they are negative and higher is better. </p>
 </div></div><!-- contents -->
 </div><!-- PageDoc -->
 </div><!-- doc-content -->

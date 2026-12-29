@@ -1,6 +1,13 @@
 var crack_8c =
 [
+    [ "EnigmaCandidate", "structEnigmaCandidate.html", "structEnigmaCandidate" ],
+    [ "EnigmaCoarseScratch", "structEnigmaCoarseScratch.html", "structEnigmaCoarseScratch" ],
     [ "_POSIX_C_SOURCE", "crack_8c.html#a3024ccd4a9af5109d24e6c57565d74a1", null ],
+    [ "ENIGMA_ALL_LANES", "crack_8c.html#aff2121d51e88003c67dd6f9543fc8d6b", null ],
+    [ "ENIGMA_ALL_MAX_CLIMB", "crack_8c.html#acc752d297709088b951e7fa383c674a7", null ],
+    [ "ENIGMA_ALL_MAX_RESULTS", "crack_8c.html#a1d43076e4e89542603bd7501c702b3f8", null ],
+    [ "ENIGMA_ALL_TUPLE_MAX", "crack_8c.html#a70b72fa94da7be279b2bd2302bd83624", null ],
+    [ "enigma_crack_all", "crack_8c.html#a3781f43b13336c90e99087d2628ce810", null ],
     [ "enigma_crack_get_ciphertext", "crack_8c.html#a22e60a3aba14b91be1aa04f8c024cd2e", null ],
     [ "enigma_crack_get_ciphertext_length", "crack_8c.html#ad88a916eac2e309a123be0310aa94bc5", null ],
     [ "enigma_crack_get_dictionary", "crack_8c.html#a3b09bf638d05290ccb7f39e86f6fd022", null ],

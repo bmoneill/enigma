@@ -177,6 +177,9 @@ Functions</h2></td></tr>
 <tr class="memitem:a55f850228481ae658e3fbd02cb6645a5"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8h.html#a55f850228481ae658e3fbd02cb6645a5">enigma_crack_plugboard</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, float(*)(const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, const char *))</td></tr>
 <tr class="memdesc:a55f850228481ae658e3fbd02cb6645a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Crack the plugboard using a scoring function.  <br /></td></tr>
 <tr class="separator:a55f850228481ae658e3fbd02cb6645a5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af0a9a9215fb4fe5bf0d4f769af940135"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8h.html#af0a9a9215fb4fe5bf0d4f769af940135">enigma_crack_all</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, int, int, float, float(*)(const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, const char *))</td></tr>
+<tr class="memdesc:af0a9a9215fb4fe5bf0d4f769af940135"><td class="mdescLeft">&#160;</td><td class="mdescRight">Search rotor order, reflector, rotor positions and plugboard together.  <br /></td></tr>
+<tr class="separator:af0a9a9215fb4fe5bf0d4f769af940135"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a79733caebcd565ac7320bb3ba728dbac"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8h.html#a79733caebcd565ac7320bb3ba728dbac">enigma_dict_match</a> (const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, const char *)</td></tr>
 <tr class="memdesc:a79733caebcd565ac7320bb3ba728dbac"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks if multiple words from the dictionary are present in the plaintext.  <br /></td></tr>
 <tr class="separator:a79733caebcd565ac7320bb3ba728dbac"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -459,6 +462,71 @@ Functions</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Function Documentation</h2>
+<a id="af0a9a9215fb4fe5bf0d4f769af940135" name="af0a9a9215fb4fe5bf0d4f769af940135"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af0a9a9215fb4fe5bf0d4f769af940135">&#9670;&#160;</a></span>enigma_crack_all()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int enigma_crack_all </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *&#160;</td>
+          <td class="paramname"><em>cfg</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>candidates</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>plugMoves</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float&#160;</td>
+          <td class="paramname"><em>climbShare</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float(*)(const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, const char *)&#160;</td>
+          <td class="paramname"><em>fineFunc</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Search rotor order, reflector, rotor positions and plugboard together. </p>
+<p>Searching every component jointly is infeasible (there are about 10^23 settings), so this uses a two-stage search:</p>
+<ol type="1">
+<li>Coarse stage: every rotor order, reflector and initial position is scored by the Index of Coincidence reached after hill-climbing the plugboard for up to <code>plugMoves</code> moves. Index of Coincidence ignores the plugboard on the output side, so only the input side has to be estimated, and each move is evaluated in constant time from per-letter histograms (see enigma_all_coarse_score()). The rotor core is tabulated once per rotor order and reflector. Without the climb (<code>plugMoves</code> = 0) the correct setting is lost in noise once about 7 plug pairs are in use; with it, it ranks at or near the top even with 10. The best <code>candidates</code> are kept, with their plugboard estimates. This stage runs in parallel when built with OpenMP.</li>
+<li>Refinement stage: each surviving candidate's plugboard is refined by hill-climbing with <code>fineFunc</code> (an n-gram score), starting from the coarse estimate.</li>
+</ol>
+<p>The number of rotors searched (3 or 4) is taken from <code>cfg-&gt;enigma.rotor_count</code>. A plugboard already set in <code>cfg-&gt;enigma</code> is used as the starting point. Results are appended to the score list, best first, up to ENIGMA_ALL_MAX_RESULTS.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. The ciphertext must be uppercase letters only. </td></tr>
+    <tr><td class="paramname">candidates</td><td>Number of coarse-stage candidates to refine. </td></tr>
+    <tr><td class="paramname">plugMoves</td><td>Plugboard hill-climbing moves per setting in the coarse stage (0 disables the climb, which is much faster but only copes with a light plugboard; 13 is enough for any plugboard). </td></tr>
+    <tr><td class="paramname">climbShare</td><td>Share (0 to 1] of each rotor order and reflector's start positions to climb, chosen by plain Index of Coincidence. 1 climbs every setting; smaller values are faster (useful for 4-rotor searches) but may drop the correct setting when the plugboard is heavy. </td></tr>
+    <tr><td class="paramname">fineFunc</td><td>Scoring function for the refinement stage (higher is better).</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd><code>ENIGMA_SUCCESS</code> on success, <code>ENIGMA_FAILURE</code> on failure. </dd></dl>
+
+</div>
+</div>
 <a id="ab496a07ea609efc12d031c16e0f01d93" name="ab496a07ea609efc12d031c16e0f01d93"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ab496a07ea609efc12d031c16e0f01d93">&#9670;&#160;</a></span>enigma_crack_get_ciphertext()</h2>
 

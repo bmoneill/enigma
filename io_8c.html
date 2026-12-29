@@ -101,6 +101,7 @@ $(document).ready(function(){initNavTree('io_8c.html',''); initResizable(); });
 <code>#include &quot;<a class="el" href="enigma_8h_source.html">enigma.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="ngram_8h_source.html">ngram.h</a>&quot;</code><br />
 <code>#include &lt;ctype.h&gt;</code><br />
+<code>#include &lt;math.h&gt;</code><br />
 <code>#include &lt;stdarg.h&gt;</code><br />
 <code>#include &lt;stdio.h&gt;</code><br />
 <code>#include &lt;stdlib.h&gt;</code><br />
@@ -436,6 +437,7 @@ Functions</h2></td></tr>
 
 <p>Load ngrams from a file. </p>
 <p>The file should have the following format: First line: n charCount Subsequent lines: count ngram</p>
+<p>N-grams are case-insensitive. Each is stored as log10(count / charCount), and n-grams absent from the file get a low floor value, so a higher total score means more language-like text.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. </td></tr>

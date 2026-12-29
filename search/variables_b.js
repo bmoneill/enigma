@@ -1,5 +1,8 @@
 var searchData=
 [
-  ['target_5ffrequency_0',['target_frequency',['../structEnigmaCrackParams.html#ad2e5853a2a78ece356747d30a10a6da3',1,'EnigmaCrackParams']]],
-  ['target_5fscore_1',['target_score',['../structEnigmaCrackParams.html#af2cdfacec81749daabee2053b96aacc3',1,'EnigmaCrackParams']]]
+  ['score_0',['score',['../structEnigmaCandidate.html#a8c5cd9b525ee73a24b1d9d8e34982d1c',1,'EnigmaCandidate::score()'],['../structEnigmaScore.html#a8c5cd9b525ee73a24b1d9d8e34982d1c',1,'EnigmaScore::score()']]],
+  ['score_5fcount_1',['score_count',['../structEnigmaScoreList.html#a65b9f467ca6a87f011b6d190aedbaf26',1,'EnigmaScoreList']]],
+  ['score_5flist_2',['score_list',['../structEnigmaCrackParams.html#a6cc6eaaf88ff3d94c666b014b5bc66e8',1,'EnigmaCrackParams']]],
+  ['scores_3',['scores',['../structEnigmaScoreList.html#a5b56661f983ee699723207f0d089c698',1,'EnigmaScoreList']]],
+  ['states_4',['states',['../structEnigmaCoarseScratch.html#ad31c171e47f491d01942fc4b1e54e204',1,'EnigmaCoarseScratch']]]
 ];
