@@ -2,14 +2,32 @@
 #include "enigma/crack.h"
 #include "enigma/enigma.h"
 #include "enigma/io.h"
+#include "enigma/ngram.h"
 #include "enigma/reflector.h"
 #include "enigma/rotor.h"
 #include "enigma/score.h"
 #include "unity.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+
+/* Internal helpers, only visible (non-static) in TEST builds. */
+typedef struct {
+    float score;
+    int   rotors[ENIGMA_MAX_ROTOR_COUNT];
+    int   positions[ENIGMA_MAX_ROTOR_COUNT];
+    int   reflector;
+} EnigmaCandidate;
+int   enigma_all_rotor_tuples(int, int (*)[ENIGMA_MAX_ROTOR_COUNT]);
+float enigma_all_refine(const EnigmaCrackParams*,
+                        float (*)(const EnigmaCrackParams*, const char*),
+                        const EnigmaCandidate*,
+                        Enigma*,
+                        unsigned char*,
+                        char*,
+                        char*);
 
 #define MAX_STORED_SCORES 10
 #define MAX_SCORES        100
@@ -1149,4 +1167,105 @@ void test_enigma_crack_set_known_plaintext_WithInvalidArguments(void) {
     const char* known = "HELLO";
     TEST_ASSERT_EQUAL_INT(-1, enigma_crack_set_known_plaintext(NULL, known, 5));
     TEST_ASSERT_EQUAL_INT(-1, enigma_crack_set_known_plaintext(&cfg, NULL, 5));
+}
+
+void test_enigma_crack_all_WithInvalidArguments(void) {
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
+                          enigma_crack_all(NULL, 10, mock_score_function, mock_score_function));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_crack_all(&cfg, 10, NULL, mock_score_function));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_crack_all(&cfg, 10, mock_score_function, NULL));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
+                          enigma_crack_all(&cfg, 0, mock_score_function, mock_score_function));
+
+    /* The default ciphertext is only 2 characters long */
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
+                          enigma_crack_all(&cfg, 10, mock_score_function, mock_score_function));
+}
+
+void test_enigma_all_rotor_tuples(void) {
+    int(*tuples)[ENIGMA_MAX_ROTOR_COUNT] = malloc(1680 * sizeof(*tuples));
+    TEST_ASSERT_EQUAL_INT(8 * 7 * 6, enigma_all_rotor_tuples(3, tuples));
+    TEST_ASSERT_EQUAL_INT(8 * 7 * 6 * 5, enigma_all_rotor_tuples(4, tuples));
+
+    /* Every ordering must use distinct rotors */
+    for (int i = 0; i < 1680; i++) {
+        for (int a = 0; a < 4; a++) {
+            for (int b = a + 1; b < 4; b++) {
+                TEST_ASSERT_NOT_EQUAL(tuples[i][a], tuples[i][b]);
+            }
+        }
+    }
+    free(tuples);
+}
+
+void test_enigma_all_refine_RecoversPlugboard(void) {
+    const char* plaintext
+        = "THEQUICKBROWNFOXJUMPSOVERTHELAZYDOGWHILETHEENEMYADVANCESTOWARDTHEBRIDGEATDAWN"
+          "WEHOLDTHENORTHERNPOSITIONANDREQUESTMOREFUELANDAMMUNITIONBEFORENIGHTFALLTHEWEATHER"
+          "ISCLEARANDTHEROADSAREOPENREPORTBACKASSOONASTHEPATROLRETURNSFROMTHEVILLAGE";
+    const size_t length = strlen(plaintext);
+
+    /* Truth: rotors/reflector/positions of the default machine, with a 6-pair plugboard */
+    Enigma truth;
+    enigma_init_default_config(&truth);
+    truth.rotor_indices[0] = 3;
+    truth.rotor_indices[1] = 17;
+    truth.rotor_indices[2] = 9;
+    strcpy(truth.plugboard, "ESCIDPOUMGVH");
+
+    char   ciphertext[512];
+    Enigma encoder = truth;
+    enigma_encode_string(&encoder, plaintext, ciphertext, (int) length);
+
+    /* Trigram table built from the plaintext itself, with a low floor for unseen trigrams */
+    float* table = malloc((1u << 15) * sizeof(float));
+    for (int i = 0; i < (1 << 15); i++) {
+        table[i] = -8.0f;
+    }
+    for (size_t i = 0; i + 2 < length; i++) {
+        table[ENIGMA_TRIIDX(plaintext[i] - 'A', plaintext[i + 1] - 'A', plaintext[i + 2] - 'A')]
+            = -1.0f;
+    }
+
+    cfg.ciphertext          = ciphertext;
+    cfg.ciphertext_length   = length;
+    cfg.ngrams              = table;
+    cfg.ngrams_length       = 1u << 15;
+    cfg.n                   = 3;
+    cfg.enigma.plugboard[0] = '\0';
+
+    EnigmaCandidate cand;
+    memset(&cand, 0, sizeof(cand));
+    for (int i = 0; i < truth.rotor_count; i++) {
+        for (int r = 0; r < ENIGMA_ROTOR_COUNT; r++) {
+            if (!strcmp(enigma_rotors[r]->name, truth.rotors[i]->name)) {
+                cand.rotors[i] = r;
+            }
+        }
+        cand.positions[i] = truth.rotor_indices[i];
+    }
+    for (int r = 0; r < ENIGMA_REFLECTOR_COUNT; r++) {
+        if (!strcmp(enigma_reflectors[r]->name, truth.reflector->name)) {
+            cand.reflector = r;
+        }
+    }
+
+    unsigned char* core = malloc(length * ENIGMA_ALPHA_SIZE);
+    char*          buf  = malloc(length + 1);
+    char*          in   = malloc(length + 1);
+    Enigma         recovered;
+    float score = enigma_all_refine(&cfg, enigma_trigram_score, &cand, &recovered, core, buf, in);
+
+    char  decrypted[512];
+    enigma_encode_string(&recovered, ciphertext, decrypted, (int) length);
+    decrypted[length] = '\0';
+    TEST_ASSERT_EQUAL_STRING(plaintext, decrypted);
+    TEST_ASSERT_EQUAL_INT(strlen(truth.plugboard), strlen(recovered.plugboard));
+    TEST_ASSERT_TRUE(score < 0.0f);
+
+    free(core);
+    free(buf);
+    free(in);
+    free(table);
+    cfg.ngrams = NULL;
 }

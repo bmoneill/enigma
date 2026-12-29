@@ -133,6 +133,10 @@ int   enigma_crack_rotor_positions(EnigmaCrackParams*,
                                    float (*)(const EnigmaCrackParams*, const char*));
 int   enigma_crack_reflector(EnigmaCrackParams*, float (*)(const EnigmaCrackParams*, const char*));
 int   enigma_crack_plugboard(EnigmaCrackParams*, float (*)(const EnigmaCrackParams*, const char*));
+int   enigma_crack_all(EnigmaCrackParams*,
+                       int,
+                       float (*)(const EnigmaCrackParams*, const char*),
+                       float (*)(const EnigmaCrackParams*, const char*));
 int   enigma_dict_match(const EnigmaCrackParams*, const char*);
 int   enigma_find_potential_indices(const char*, const char*, int*);
 int   enigma_free_dict(EnigmaCrackParams*);

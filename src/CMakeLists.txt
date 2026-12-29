@@ -55,6 +55,20 @@ add_library (
  ${LIBRARY_NAME}_static STATIC ${LIBRARY_PUBLIC_SRC}
 )
 
+# The n-gram loader uses log10f()
+find_library(MATH_LIBRARY m)
+if(MATH_LIBRARY)
+    target_link_libraries(${LIBRARY_NAME} PUBLIC ${MATH_LIBRARY})
+    target_link_libraries(${LIBRARY_NAME}_static PUBLIC ${MATH_LIBRARY})
+endif()
+
+# OpenMP is optional. When available, enigma_crack_all() runs on all cores.
+find_package(OpenMP COMPONENTS C)
+if(OpenMP_C_FOUND)
+    target_link_libraries(${LIBRARY_NAME} PUBLIC OpenMP::OpenMP_C)
+    target_link_libraries(${LIBRARY_NAME}_static PUBLIC OpenMP::OpenMP_C)
+endif()
+
 # Compiler definitions
 if(TEST)
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DTEST")

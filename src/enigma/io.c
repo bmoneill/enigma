@@ -11,6 +11,7 @@
 #include "ngram.h"
 
 #include <ctype.h>
+#include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -228,16 +229,19 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_dict_s(EnigmaCrackParams* cfg, const char* 
  * First line: n charCount
  * Subsequent lines: count ngram
  *
+ * N-grams are case-insensitive. Each is stored as log10(count / charCount), and
+ * n-grams absent from the file get a low floor value, so a higher total score
+ * means more language-like text.
+ *
  * @param cfg Pointer to the cracking configuration structure.
  * @param path Path to the ngram file.
  * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
  */
 EMSCRIPTEN_KEEPALIVE int enigma_load_ngrams(EnigmaCrackParams* cfg, const char* path) {
     char  line[16];
-    int   n            = 0;
-    int   charCount    = 0;
-    int   reallocCount = 0;
-    FILE* f            = fopen(path, "r");
+    int   n         = 0;
+    int   charCount = 0;
+    FILE* f         = fopen(path, "r");
     if (!f) {
         return ENIGMA_ERROR("Failed to open ngram file: %s", path);
     }
@@ -255,43 +259,67 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_ngrams(EnigmaCrackParams* cfg, const char* 
         return ENIGMA_FAILURE;
     }
 
-    if (n > 4 || n < 1) {
+    if (n > 4 || n < 2) {
         ENIGMA_ERROR("N-grams must be of size 2-4. Unsupported size: %d", n);
         fclose(f);
         return ENIGMA_FAILURE;
     }
 
-    switch (n) {
-    case 2:
-        cfg->ngrams = calloc('Z' << 5 | 'Z', sizeof(float));
-        break;
-    case 3:
-        cfg->ngrams = calloc('Z' << 10 | 'Z' << 5 | 'Z', sizeof(float));
-        break;
-    case 4:
-        cfg->ngrams = calloc('Z' << 15 | 'Z' << 10 | 'Z' << 5 | 'Z', sizeof(float));
-        break;
+    if (charCount <= 0) {
+        ENIGMA_ERROR("Invalid ngram file format: %s", path);
+        fclose(f);
+        return ENIGMA_FAILURE;
     }
 
-    cfg->n = n;
+    /*
+     * The scoring functions index the table with letter indices (A=0 ... Z=25)
+     * packed 5 bits per letter, so the table must hold 32^n entries. Every
+     * entry starts at the log-probability of an unseen n-gram so that missing
+     * n-grams are penalized instead of scoring better than rare ones.
+     */
+    size_t tableSize = (size_t) 1 << (5 * n);
+    float  unseen    = log10f(0.01f / (float) charCount);
+
+    cfg->ngrams      = malloc(tableSize * sizeof(float));
+    if (!cfg->ngrams) {
+        fclose(f);
+        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+    }
+    for (size_t i = 0; i < tableSize; i++) {
+        cfg->ngrams[i] = unseen;
+    }
+
+    cfg->n             = n;
+    cfg->ngrams_length = tableSize;
 
     char s[5];
     int  count = 0;
     while (fgets(line, sizeof(line), f)) {
-        if (sscanf(line, "%d %4s", &count, s) == 2) {
-            switch (n) {
-            case 2:
-                cfg->ngrams[ENIGMA_BIIDX(s[0], s[1])] = (float) count / charCount;
-                break;
-            case 3:
-                printf("%d %d\n", enigma_ipow(26, 3), ENIGMA_TRIIDX(s[0], s[1], s[2]));
-                cfg->ngrams[ENIGMA_TRIIDX(s[0], s[1], s[2])] = (float) count / charCount;
-                break;
-            case 4:
-                cfg->ngrams[ENIGMA_QUADIDX(s[0], s[1], s[2], s[3])] = (float) count / charCount;
-                break;
+        if (sscanf(line, "%d %4s", &count, s) != 2 || (int) strlen(s) != n || count <= 0) {
+            break;
+        }
+
+        int valid = 1;
+        for (int i = 0; i < n; i++) {
+            s[i] = (char) (toupper((unsigned char) s[i]) - 'A');
+            if (s[i] < 0 || s[i] >= ENIGMA_ALPHA_SIZE) {
+                valid = 0;
             }
-        } else {
+        }
+        if (!valid) {
+            continue;
+        }
+
+        float score = log10f((float) count / (float) charCount);
+        switch (n) {
+        case 2:
+            cfg->ngrams[ENIGMA_BIIDX(s[0], s[1])] = score;
+            break;
+        case 3:
+            cfg->ngrams[ENIGMA_TRIIDX(s[0], s[1], s[2])] = score;
+            break;
+        case 4:
+            cfg->ngrams[ENIGMA_QUADIDX(s[0], s[1], s[2], s[3])] = score;
             break;
         }
     }
