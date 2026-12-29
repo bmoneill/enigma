@@ -21,6 +21,7 @@
 #include "rotor.h"
 
 #include <ctype.h>
+#include <float.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -829,7 +830,7 @@ ENIGMA_STATIC int enigma_all_coarse(
             enigma_all_tables(cfg, &c, stateCount, sc.perm, sc.next);
 
             /* Optional prefilter: only climb the starts with the best plain IOC */
-            float threshold = -INFINITY;
+            float threshold = -FLT_MAX;
             int   budget    = stateCount;
             if (prefilter) {
                 for (int start = 0; start < stateCount; start++) {
@@ -1046,7 +1047,7 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_all(EnigmaCrackParams* cfg,
 #endif
         for (int i = 0; i < kept; i++) {
             if (!ok) {
-                refined[i].score  = -INFINITY;
+                refined[i].score  = -FLT_MAX;
                 refined[i].enigma = cfg->enigma;
                 refined[i].flags  = 0;
                 continue;
