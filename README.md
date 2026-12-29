@@ -19,6 +19,7 @@
   - [Prerequisites](#prerequisites)
   - [Building and Installing](#building-and-installing)
   - [Building the Web Demo](#building-the-web-demo)
+- [Tutorial: Cracking a Key](#tutorial-cracking-a-key)
 - [Testing](#testing)
 - [Tool Documentation](#tool-documentation)
 - [Further Reading](#further-reading)
@@ -86,6 +87,70 @@ This only works on Linux and macOS.
 # build the library first!
 ./build_webdemo.sh
 ```
+
+## Tutorial: Cracking a Key
+
+This walkthrough encrypts a message and then recovers its key from the
+ciphertext alone. Run the commands from the repository root after
+[building](#building-and-installing).
+
+### 1. Encrypt a message
+
+Pick a key: rotors II IV I, start positions QEV, reflector B and nine plugboard
+pairs. `enigmacli` prints the key on the first line and the ciphertext after it.
+
+```shell
+echo WEATHERREPORTFORTHENORTHERNSECTORSTRONGWINDSFROMTHEWESTWITHHEAVYRAINEXPECTEDTHROUGHOUTTHENIGHTVISIBILITYISPOORNEARTHECOASTANDALLSHIPSSHOULDREMAININHARBOURUNTILFURTHERNOTICETHENEXTREPORTWILLBESENTATSIXTOMORROWMORNING |
+  ./build/tools/enigmacli -w 'II IV I' -p QEV -u B -s AVBSCGDLFUHZINKMOW |
+  tail -n 1 > ciphertext.txt
+```
+
+### 2. Build a trigram table
+
+The cracker needs to know what the target language looks like. Any large sample
+of it will do; this one uses the Bash manual. The message has no spaces, so
+strip them from the sample too.
+
+```shell
+man bash | col -b | tr -cd '[:alpha:]' > corpus.txt
+./tools/genngrams.sh 3 corpus.txt > trigrams.txt
+```
+
+### 3. Search for the key
+
+```shell
+./build/tools/enigmacrack ngram all -w 'I II III' -n trigrams.txt "$(cat ciphertext.txt)"
+```
+
+The `all` target searches every rotor order, reflector, start position and
+plugboard. Here `-w` only says that the machine has three rotors. The search
+takes a while: this example ran for about 9 minutes on one core. It runs on
+several cores when the build finds OpenMP.
+
+Results are listed best first, as `score  rotors|positions|reflector|plugboard`:
+
+```plaintext
+-3.481992		II IV I|QEV|B|AVBSCGDLFUHZINKMOW
+-5.086587		II VIII IV|LTZ|C|AIBGCFDXHYJZLTOVPRSW
+-5.088853		I II IV|CLV|A|APBHDNERFGOUQS
+...
+```
+
+The first line is the key from step 1. Its score stands well clear of the rest,
+which is how you can tell the search succeeded. Your scores will differ
+slightly if your copy of the manual does.
+
+### 4. Decrypt
+
+The Enigma is symmetric, so run the ciphertext back through with the recovered
+key:
+
+```shell
+./build/tools/enigmacli -w 'II IV I' -p QEV -u B -s AVBSCGDLFUHZINKMOW < ciphertext.txt
+```
+
+See the [cracking documentation](docs/enigmacrack.md) for the other targets and
+the options that trade accuracy for speed.
 
 ## Testing
 
