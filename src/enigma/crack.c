@@ -21,6 +21,8 @@
 #include "rotor.h"
 
 #include <ctype.h>
+#include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -423,29 +425,44 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_rotor_positions(EnigmaCrackParams* cfg,
 
 /* --- Joint search (enigma_crack_all) --- */
 
-#define ENIGMA_ALL_MAX_PLUGS   13 //!< Maximum number of plugboard pairs the refinement may use
 #define ENIGMA_ALL_MAX_RESULTS 100 //!< Maximum number of results appended to the score list
-#define ENIGMA_ALL_MAX_CLIMB   64 //!< Maximum number of hill-climbing moves per candidate
+#define ENIGMA_ALL_MAX_CLIMB   64 //!< Maximum number of hill-climbing moves in the refinement stage
 #define ENIGMA_ALL_TUPLE_MAX   1680 //!< 8*7*6*5, the most 4-rotor orderings there can be
+#define ENIGMA_ALL_LANES       32 //!< Letter histograms are padded to 32 lanes for vectorization
 
 /**
- * @brief A coarse-stage candidate: everything except the plugboard.
+ * @brief A coarse-stage candidate: rotor settings plus a plugboard estimate.
  */
 typedef struct {
-    float score; //!< Coarse (IOC) score
-    int   rotors[ENIGMA_MAX_ROTOR_COUNT]; //!< Indices into `enigma_rotors`
-    int   positions[ENIGMA_MAX_ROTOR_COUNT]; //!< Initial rotor positions
-    int   reflector; //!< Index into `enigma_reflectors`
+    float         score; //!< Coarse score (Index of Coincidence after the plugboard climb)
+    int           rotors[ENIGMA_MAX_ROTOR_COUNT]; //!< Indices into `enigma_rotors`
+    int           positions[ENIGMA_MAX_ROTOR_COUNT]; //!< Initial rotor positions
+    int           reflector; //!< Index into `enigma_reflectors`
+    unsigned char plugs[ENIGMA_ALPHA_SIZE]; //!< Plugboard estimate, as an involution of 0..25
 } EnigmaCandidate;
+
+/**
+ * @brief Per-thread scratch space for the coarse stage.
+ */
+typedef struct {
+    unsigned char* perm; //!< perm[state * 26 + x]: rotor core output for input x in that state
+    int*           next; //!< next[state]: the rotor state after one key press
+    int*           states; //!< The rotor state at each message position
+    int16_t*       hist; //!< hist[(u * 26 + v) * 32 + x], see enigma_all_coarse_score()
+} EnigmaCoarseScratch;
 
 ENIGMA_STATIC void   enigma_heap_sift_down(EnigmaCandidate*, int, int);
 ENIGMA_STATIC void   enigma_heap_offer(EnigmaCandidate*, int*, int, const EnigmaCandidate*);
 ENIGMA_STATIC int    enigma_all_rotor_tuples(int, int (*)[ENIGMA_MAX_ROTOR_COUNT]);
 ENIGMA_STATIC Enigma enigma_all_build(const EnigmaCrackParams*, const EnigmaCandidate*);
-ENIGMA_STATIC int    enigma_all_coarse(EnigmaCrackParams*,
-                                       float (*)(const EnigmaCrackParams*, const char*),
-                                       EnigmaCandidate*,
-                                       int);
+ENIGMA_STATIC int    enigma_all_state(const int*, int);
+ENIGMA_STATIC void
+enigma_all_tables(const EnigmaCrackParams*, const EnigmaCandidate*, int, unsigned char*, int*);
+ENIGMA_STATIC void enigma_all_move(const unsigned char*, unsigned char*, int, int);
+ENIGMA_STATIC float
+enigma_all_coarse_score(const EnigmaCrackParams*, EnigmaCoarseScratch*, int, int, unsigned char*);
+ENIGMA_STATIC float enigma_all_select(float*, int, int);
+ENIGMA_STATIC int   enigma_all_coarse(EnigmaCrackParams*, int, float, EnigmaCandidate*, int);
 ENIGMA_STATIC void
 enigma_all_decode(const unsigned char*, const char*, size_t, const unsigned char*, char*);
 ENIGMA_STATIC float enigma_all_refine(const EnigmaCrackParams*,
@@ -522,7 +539,7 @@ ENIGMA_STATIC int enigma_all_rotor_tuples(int count, int (*tuples)[ENIGMA_MAX_RO
     return total;
 }
 
-/* Build an Enigma from a candidate, keeping the user's plugboard. */
+/* Build an Enigma from a candidate's rotor settings (the plugboard is left as in cfg). */
 ENIGMA_STATIC Enigma enigma_all_build(const EnigmaCrackParams* cfg, const EnigmaCandidate* c) {
     Enigma e = cfg->enigma;
     for (int i = 0; i < e.rotor_count; i++) {
@@ -533,18 +550,237 @@ ENIGMA_STATIC Enigma enigma_all_build(const EnigmaCrackParams* cfg, const Enigma
     return e;
 }
 
-/*
- * Stage 1: score every (rotor order, reflector, position) with the plugboard held fixed
- * (normally empty) and keep the best `capacity`. Returns the number of candidates kept.
- */
-ENIGMA_STATIC int enigma_all_coarse(EnigmaCrackParams* cfg,
-                                    float (*coarse)(const EnigmaCrackParams*, const char*),
-                                    EnigmaCandidate* best,
-                                    int              capacity) {
-    const int rotorCount    = cfg->enigma.rotor_count;
-    int       positionCount = 1;
+/* Rotor positions to a state index (first rotor most significant). */
+ENIGMA_STATIC int enigma_all_state(const int* positions, int rotorCount) {
+    int state = 0;
     for (int i = 0; i < rotorCount; i++) {
-        positionCount *= ENIGMA_ALPHA_SIZE;
+        state = state * ENIGMA_ALPHA_SIZE + positions[i];
+    }
+    return state;
+}
+
+/*
+ * Tabulate the rotor core (rotors and reflector, no plugboard) for one rotor order and
+ * reflector. There are only 26^rotors rotor states, and every start position walks through
+ * them, so one table serves every start position: perm[] holds what a key press in each state
+ * does to each letter (including the step that happens first) and next[] the state after it.
+ */
+ENIGMA_STATIC void enigma_all_tables(const EnigmaCrackParams* cfg,
+                                     const EnigmaCandidate*   c,
+                                     int                      stateCount,
+                                     unsigned char*           perm,
+                                     int*                     next) {
+    EnigmaCandidate tmp = *c;
+    for (int state = 0; state < stateCount; state++) {
+        int rest = state;
+        for (int i = cfg->enigma.rotor_count - 1; i >= 0; i--) {
+            tmp.positions[i] = rest % ENIGMA_ALPHA_SIZE;
+            rest /= ENIGMA_ALPHA_SIZE;
+        }
+        Enigma e       = enigma_all_build(cfg, &tmp);
+        e.plugboard[0] = '\0';
+        for (int x = 0; x < ENIGMA_ALPHA_SIZE; x++) {
+            Enigma key = e;
+            perm[state * ENIGMA_ALPHA_SIZE + x]
+                = (unsigned char) (enigma_encode(&key, 'A' + x) - 'A');
+            if (x == 0) {
+                next[state] = enigma_all_state(key.rotor_indices, key.rotor_count);
+            }
+        }
+    }
+}
+
+/* Plugboard move: make a and b partners, or split them if they already are. */
+ENIGMA_STATIC void enigma_all_move(const unsigned char* s, unsigned char* t, int a, int b) {
+    memcpy(t, s, ENIGMA_ALPHA_SIZE);
+    if (t[a] == b) {
+        t[a] = (unsigned char) a;
+        t[b] = (unsigned char) b;
+        return;
+    }
+    if (t[a] != a) {
+        t[t[a]] = t[a];
+        t[a]    = (unsigned char) a;
+    }
+    if (t[b] != b) {
+        t[t[b]] = t[b];
+        t[b]    = (unsigned char) b;
+    }
+    t[a] = (unsigned char) b;
+    t[b] = (unsigned char) a;
+}
+
+/*
+ * Coarse score for one start state: the Index of Coincidence reachable by hill-climbing the
+ * plugboard, starting from `plugs` (updated in place).
+ *
+ * The plaintext is S(E_i(S(c_i))) for plugboard S and rotor core E_i. The outer S only relabels
+ * letters, which does not change the Index of Coincidence, so only the inner S(c_i) matters.
+ * That makes the plugboard cheap to climb: hist[u][v] counts the core's outputs at the positions
+ * where the ciphertext letter is u, if u is plugged to v. The letter counts for any plugboard are
+ * the sum of hist[u][S[u]] over u, and a move changes at most four of those rows, so its effect
+ * on sum(f * (f - 1)) is sum(d * (2c + d)) for the change d to the counts c: a fixed amount of
+ * work per move however long the message is.
+ */
+ENIGMA_STATIC float enigma_all_coarse_score(const EnigmaCrackParams* cfg,
+                                            EnigmaCoarseScratch*     sc,
+                                            int                      start,
+                                            int                      maxMoves,
+                                            unsigned char*           plugs) {
+    const size_t n = cfg->ciphertext_length;
+    int16_t      counts[ENIGMA_ALL_LANES];
+    memset(counts, 0, sizeof(counts));
+
+    int state = start;
+    for (size_t i = 0; i < n; i++) {
+        sc->states[i] = state;
+        state         = sc->next[state];
+    }
+
+    for (size_t i = 0; i < n; i++) {
+        int u = cfg->ciphertext[i] - 'A';
+        counts[sc->perm[sc->states[i] * ENIGMA_ALPHA_SIZE + plugs[u]]]++;
+    }
+
+    long total = 0;
+    for (int x = 0; x < ENIGMA_ALPHA_SIZE; x++) {
+        total += (long) counts[x] * (counts[x] - 1);
+    }
+
+    if (maxMoves > 0) {
+        const size_t rowSize = ENIGMA_ALL_LANES;
+        memset(sc->hist, 0, ENIGMA_ALPHA_SIZE * ENIGMA_ALPHA_SIZE * rowSize * sizeof(int16_t));
+        for (size_t i = 0; i < n; i++) {
+            int                  u   = cfg->ciphertext[i] - 'A';
+            const unsigned char* out = sc->perm + sc->states[i] * ENIGMA_ALPHA_SIZE;
+            int16_t*             h   = sc->hist + (size_t) u * ENIGMA_ALPHA_SIZE * rowSize;
+            for (int v = 0; v < ENIGMA_ALPHA_SIZE; v++) {
+                h[v * rowSize + out[v]]++;
+            }
+        }
+
+        for (int move = 0; move < maxMoves; move++) {
+            long          bestDelta = 0;
+            int           bestA     = -1;
+            int           bestB     = -1;
+            unsigned char t[ENIGMA_ALPHA_SIZE];
+
+            for (int a = 0; a < ENIGMA_ALPHA_SIZE; a++) {
+                for (int b = a + 1; b < ENIGMA_ALPHA_SIZE; b++) {
+                    enigma_all_move(plugs, t, a, b);
+
+                    int16_t d[ENIGMA_ALL_LANES];
+                    memset(d, 0, sizeof(d));
+                    const int letters[4] = { a, b, plugs[a], plugs[b] };
+                    for (int k = 0; k < 4; k++) {
+                        int u = letters[k];
+                        if (t[u] == plugs[u] || (k >= 1 && u == letters[0])
+                            || (k >= 2 && u == letters[1]) || (k == 3 && u == letters[2])) {
+                            continue;
+                        }
+                        const int16_t* add
+                            = sc->hist + ((size_t) u * ENIGMA_ALPHA_SIZE + t[u]) * rowSize;
+                        const int16_t* sub
+                            = sc->hist + ((size_t) u * ENIGMA_ALPHA_SIZE + plugs[u]) * rowSize;
+                        for (int x = 0; x < ENIGMA_ALL_LANES; x++) {
+                            d[x] = (int16_t) (d[x] + add[x] - sub[x]);
+                        }
+                    }
+
+                    int32_t delta = 0;
+                    for (int x = 0; x < ENIGMA_ALL_LANES; x++) {
+                        delta += (int32_t) d[x] * (2 * counts[x] + d[x]);
+                    }
+                    if (delta > bestDelta) {
+                        bestDelta = delta;
+                        bestA     = a;
+                        bestB     = b;
+                    }
+                }
+            }
+
+            if (bestA < 0) {
+                break;
+            }
+
+            /* Apply the best move to the counts and the plugboard */
+            enigma_all_move(plugs, t, bestA, bestB);
+            for (int u = 0; u < ENIGMA_ALPHA_SIZE; u++) {
+                if (t[u] != plugs[u]) {
+                    const int16_t* add
+                        = sc->hist + ((size_t) u * ENIGMA_ALPHA_SIZE + t[u]) * rowSize;
+                    const int16_t* sub
+                        = sc->hist + ((size_t) u * ENIGMA_ALPHA_SIZE + plugs[u]) * rowSize;
+                    for (int x = 0; x < ENIGMA_ALL_LANES; x++) {
+                        counts[x] = (int16_t) (counts[x] + add[x] - sub[x]);
+                    }
+                }
+            }
+            memcpy(plugs, t, ENIGMA_ALPHA_SIZE);
+            total += bestDelta;
+        }
+    }
+
+    return (float) total / (float) (n * (n - 1));
+}
+
+/* Parse a plugboard string into an involution of 0..25. */
+static void enigma_all_parse_plugs(const char* plugboard, unsigned char* s) {
+    for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
+        s[i] = (unsigned char) i;
+    }
+    for (size_t i = 0; plugboard[i] && plugboard[i + 1]; i += 2) {
+        int a = toupper((unsigned char) plugboard[i]) - 'A';
+        int b = toupper((unsigned char) plugboard[i + 1]) - 'A';
+        if (a >= 0 && a < ENIGMA_ALPHA_SIZE && b >= 0 && b < ENIGMA_ALPHA_SIZE && a != b) {
+            s[a] = (unsigned char) b;
+            s[b] = (unsigned char) a;
+        }
+    }
+}
+
+/* Return the k-th largest value (k counted from 0) of v[0..n-1], reordering v (quickselect). */
+ENIGMA_STATIC float enigma_all_select(float* v, int n, int k) {
+    int lo = 0, hi = n - 1;
+    while (lo < hi) {
+        float pivot = v[lo + (hi - lo) / 2];
+        int   i = lo, j = hi;
+        while (i <= j) {
+            while (v[i] > pivot)
+                i++;
+            while (v[j] < pivot)
+                j--;
+            if (i <= j) {
+                float t = v[i];
+                v[i]    = v[j];
+                v[j]    = t;
+                i++;
+                j--;
+            }
+        }
+        if (k <= j) {
+            hi = j;
+        } else if (k >= i) {
+            lo = i;
+        } else {
+            break;
+        }
+    }
+    return v[k];
+}
+
+/*
+ * Stage 1: score every (rotor order, reflector, position), estimating the plugboard for each
+ * with up to `maxMoves` hill-climbing moves, and keep the best `capacity`. If `climbShare` is
+ * below 1, each rotor order and reflector first scores its start positions without the climb
+ * and only climbs that share of them. Returns the number of candidates kept.
+ */
+ENIGMA_STATIC int enigma_all_coarse(
+    EnigmaCrackParams* cfg, int maxMoves, float climbShare, EnigmaCandidate* best, int capacity) {
+    const int rotorCount = cfg->enigma.rotor_count;
+    int       stateCount = 1;
+    for (int i = 0; i < rotorCount; i++) {
+        stateCount *= ENIGMA_ALPHA_SIZE;
     }
 
     int(*tuples)[ENIGMA_MAX_ROTOR_COUNT] = malloc(ENIGMA_ALL_TUPLE_MAX * sizeof(*tuples));
@@ -554,35 +790,70 @@ ENIGMA_STATIC int enigma_all_coarse(EnigmaCrackParams* cfg,
     int tupleCount = enigma_all_rotor_tuples(rotorCount, tuples);
     int jobs       = tupleCount * ENIGMA_REFLECTOR_COUNT;
     int kept       = 0;
+    int prefilter  = maxMoves > 0 && climbShare < 1.0f;
+    int climbCount = (int) ceilf(climbShare * (float) stateCount);
+    if (climbCount < 1) {
+        climbCount = 1;
+    }
+
+    unsigned char initial[ENIGMA_ALPHA_SIZE];
+    enigma_all_parse_plugs(cfg->enigma.plugboard, initial);
 
 #ifdef _OPENMP
 #pragma omp parallel
 #endif
     {
-        EnigmaCandidate* heap      = malloc((size_t) capacity * sizeof(EnigmaCandidate));
-        char*            plaintext = malloc(cfg->ciphertext_length + 1);
-        int              heapSize  = 0;
+        EnigmaCandidate*    heap     = malloc((size_t) capacity * sizeof(EnigmaCandidate));
+        int                 heapSize = 0;
+        EnigmaCoarseScratch sc;
+        sc.perm       = malloc((size_t) stateCount * ENIGMA_ALPHA_SIZE);
+        sc.next       = malloc((size_t) stateCount * sizeof(int));
+        sc.states     = malloc(cfg->ciphertext_length * sizeof(int));
+        sc.hist       = malloc((size_t) ENIGMA_ALPHA_SIZE * ENIGMA_ALPHA_SIZE * ENIGMA_ALL_LANES
+                         * sizeof(int16_t));
+        float* base   = prefilter ? malloc((size_t) stateCount * sizeof(float)) : NULL;
+        float* sorted = prefilter ? malloc((size_t) stateCount * sizeof(float)) : NULL;
+        int    ok     = heap && sc.perm && sc.next && sc.states && sc.hist
+                 && (!prefilter || (base && sorted));
 
-        if (heap && plaintext) {
 #ifdef _OPENMP
 #pragma omp for schedule(dynamic)
 #endif
-            for (int job = 0; job < jobs; job++) {
-                EnigmaCandidate c;
-                memcpy(c.rotors, tuples[job / ENIGMA_REFLECTOR_COUNT], sizeof(c.rotors));
-                c.reflector = job % ENIGMA_REFLECTOR_COUNT;
+        for (int job = 0; job < jobs; job++) {
+            if (!ok) {
+                continue;
+            }
+            EnigmaCandidate c;
+            memcpy(c.rotors, tuples[job / ENIGMA_REFLECTOR_COUNT], sizeof(c.rotors));
+            c.reflector = job % ENIGMA_REFLECTOR_COUNT;
+            enigma_all_tables(cfg, &c, stateCount, sc.perm, sc.next);
 
-                for (int p = 0; p < positionCount; p++) {
-                    int rest = p;
-                    for (int i = rotorCount - 1; i >= 0; i--) {
-                        c.positions[i] = rest % ENIGMA_ALPHA_SIZE;
-                        rest /= ENIGMA_ALPHA_SIZE;
-                    }
-                    Enigma e = enigma_all_build(cfg, &c);
-                    enigma_encode_string(&e, cfg->ciphertext, plaintext, cfg->ciphertext_length);
-                    c.score = coarse(cfg, plaintext);
-                    enigma_heap_offer(heap, &heapSize, capacity, &c);
+            /* Optional prefilter: only climb the starts with the best plain IOC */
+            float threshold = -INFINITY;
+            int   budget    = stateCount;
+            if (prefilter) {
+                for (int start = 0; start < stateCount; start++) {
+                    memcpy(c.plugs, initial, sizeof(c.plugs));
+                    base[start] = enigma_all_coarse_score(cfg, &sc, start, 0, c.plugs);
                 }
+                memcpy(sorted, base, (size_t) stateCount * sizeof(float));
+                threshold = enigma_all_select(sorted, stateCount, climbCount - 1);
+                budget    = climbCount;
+            }
+
+            for (int start = 0; start < stateCount && budget > 0; start++) {
+                if (prefilter && base[start] < threshold) {
+                    continue;
+                }
+                budget--;
+                int rest = start;
+                for (int i = rotorCount - 1; i >= 0; i--) {
+                    c.positions[i] = rest % ENIGMA_ALPHA_SIZE;
+                    rest /= ENIGMA_ALPHA_SIZE;
+                }
+                memcpy(c.plugs, initial, sizeof(c.plugs));
+                c.score = enigma_all_coarse_score(cfg, &sc, start, maxMoves, c.plugs);
+                enigma_heap_offer(heap, &heapSize, capacity, &c);
             }
         }
 
@@ -595,7 +866,12 @@ ENIGMA_STATIC int enigma_all_coarse(EnigmaCrackParams* cfg,
             }
         }
         free(heap);
-        free(plaintext);
+        free(sc.perm);
+        free(sc.next);
+        free(sc.states);
+        free(sc.hist);
+        free(base);
+        free(sorted);
     }
 
     free(tuples);
@@ -615,9 +891,10 @@ ENIGMA_STATIC void enigma_all_decode(const unsigned char* core,
 }
 
 /*
- * Stage 2: recover the plugboard for one candidate by hill-climbing. The rotors, reflector and
- * positions fix a substitution for every message position that does not depend on the plugboard
- * at all, so it is computed once as a table; each plugboard trial is then just table lookups.
+ * Stage 2: refine one candidate's plugboard by hill-climbing on the n-gram score, starting from
+ * the coarse stage's estimate. The rotors, reflector and positions fix a substitution for every
+ * message position that does not depend on the plugboard, so it is computed once as a table;
+ * each plugboard trial is then just table lookups.
  */
 ENIGMA_STATIC float enigma_all_refine(const EnigmaCrackParams* cfg,
                                       float (*fine)(const EnigmaCrackParams*, const char*),
@@ -628,19 +905,8 @@ ENIGMA_STATIC float enigma_all_refine(const EnigmaCrackParams* cfg,
                                       char*                  in) {
     const size_t  n = cfg->ciphertext_length;
     Enigma        e = enigma_all_build(cfg, cand);
-
     unsigned char s[ENIGMA_ALPHA_SIZE];
-    for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
-        s[i] = (unsigned char) i;
-    }
-    for (size_t i = 0; e.plugboard[i] && e.plugboard[i + 1]; i += 2) {
-        int a = toupper((unsigned char) e.plugboard[i]) - 'A';
-        int b = toupper((unsigned char) e.plugboard[i + 1]) - 'A';
-        if (a >= 0 && a < ENIGMA_ALPHA_SIZE && b >= 0 && b < ENIGMA_ALPHA_SIZE) {
-            s[a] = (unsigned char) b;
-            s[b] = (unsigned char) a;
-        }
-    }
+    memcpy(s, cand->plugs, sizeof(s));
 
     /* core[i][x] = what the rotors and reflector do to letter x at message position i */
     e.plugboard[0] = '\0';
@@ -665,33 +931,7 @@ ENIGMA_STATIC float enigma_all_refine(const EnigmaCrackParams* cfg,
         for (int x = 0; x < ENIGMA_ALPHA_SIZE; x++) {
             for (int y = x + 1; y < ENIGMA_ALPHA_SIZE; y++) {
                 unsigned char t[ENIGMA_ALPHA_SIZE];
-                memcpy(t, s, sizeof(t));
-
-                /* Move: make x and y partners (or split them if they already are). */
-                if (t[x] == y) {
-                    t[x] = (unsigned char) x;
-                    t[y] = (unsigned char) y;
-                } else {
-                    if (t[x] != x) {
-                        t[t[x]] = t[x];
-                        t[x]    = (unsigned char) x;
-                    }
-                    if (t[y] != y) {
-                        t[t[y]] = t[y];
-                        t[y]    = (unsigned char) y;
-                    }
-                    t[x] = (unsigned char) y;
-                    t[y] = (unsigned char) x;
-                }
-
-                int pairs = 0;
-                for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
-                    pairs += t[i] > i;
-                }
-                if (pairs > ENIGMA_ALL_MAX_PLUGS) {
-                    continue;
-                }
-
+                enigma_all_move(s, t, x, y);
                 enigma_all_decode(core, cfg->ciphertext, n, t, buf);
                 float score = fine(cfg, buf);
                 if (score > bestScore) {
@@ -730,48 +970,61 @@ ENIGMA_STATIC int enigma_all_score_compare(const void* a, const void* b) {
 /**
  * @brief Search rotor order, reflector, rotor positions and plugboard together.
  *
- * Searching every component jointly is infeasible (there are about 10^23 settings), but the
- * components differ in how well a cheap statistic can pin them down, which this exploits with
- * a two-stage search:
+ * Searching every component jointly is infeasible (there are about 10^23 settings), so this
+ * uses a two-stage search:
  *
- * 1. Coarse stage: every rotor order, reflector and initial position is decrypted with an
- *    empty plugboard and scored with `coarseFunc` (normally Index of Coincidence). Plugboard
- *    swaps only permute letters, so the correct rotor settings still produce text that is
- *    measurably closer to the language than noise. Only the best `candidates` settings are
- *    kept. This stage runs in parallel when built with OpenMP.
- * 2. Refinement stage: for each surviving candidate, the plugboard is recovered by hill-climbing
- *    with `fineFunc` (an n-gram score), trying every move that makes two letters partners or
- *    splits them. The rotor-dependent part of decryption is tabulated once per candidate, so a
- *    plugboard trial costs only table lookups.
+ * 1. Coarse stage: every rotor order, reflector and initial position is scored by the Index of
+ *    Coincidence reached after hill-climbing the plugboard for up to `plugMoves` moves. Index of
+ *    Coincidence ignores the plugboard on the output side, so only the input side has to be
+ *    estimated, and each move is evaluated in constant time from per-letter histograms (see
+ *    enigma_all_coarse_score()). The rotor core is tabulated once per rotor order and reflector.
+ *    Without the climb (`plugMoves` = 0) the correct setting is lost in noise once about 7 plug
+ *    pairs are in use; with it, it ranks at or near the top even with 10. The best `candidates`
+ *    are kept, with their plugboard estimates. This stage runs in parallel when built with
+ *    OpenMP.
+ * 2. Refinement stage: each surviving candidate's plugboard is refined by hill-climbing with
+ *    `fineFunc` (an n-gram score), starting from the coarse estimate.
  *
  * The number of rotors searched (3 or 4) is taken from `cfg->enigma.rotor_count`. A plugboard
- * already set in `cfg->enigma` is kept and extended. Results are appended to the score list,
- * best first, up to ENIGMA_ALL_MAX_RESULTS.
+ * already set in `cfg->enigma` is used as the starting point. Results are appended to the score
+ * list, best first, up to ENIGMA_ALL_MAX_RESULTS.
  *
- * @param cfg Pointer to the cracking configuration structure.
- * @param candidates Number of coarse-stage candidates to refine. Larger values tolerate a
- * heavier plugboard (which blurs the coarse statistic) at the cost of refinement time.
- * @param coarseFunc Scoring function for the coarse stage.
+ * @param cfg Pointer to the cracking configuration structure. The ciphertext must be uppercase
+ * letters only.
+ * @param candidates Number of coarse-stage candidates to refine.
+ * @param plugMoves Plugboard hill-climbing moves per setting in the coarse stage (0 disables the
+ * climb, which is much faster but only copes with a light plugboard; 13 is enough for any
+ * plugboard).
+ * @param climbShare Share (0 to 1] of each rotor order and reflector's start positions to climb,
+ * chosen by plain Index of Coincidence. 1 climbs every setting; smaller values are faster (useful
+ * for 4-rotor searches) but may drop the correct setting when the plugboard is heavy.
  * @param fineFunc Scoring function for the refinement stage (higher is better).
  *
  * @return `ENIGMA_SUCCESS` on success, `ENIGMA_FAILURE` on failure.
  */
-EMSCRIPTEN_KEEPALIVE int
-enigma_crack_all(EnigmaCrackParams* cfg,
-                 int                candidates,
-                 float (*coarseFunc)(const EnigmaCrackParams*, const char*),
-                 float (*fineFunc)(const EnigmaCrackParams*, const char*)) {
-    if (!cfg || !coarseFunc || !fineFunc || !cfg->ciphertext || candidates < 1
-        || cfg->ciphertext_length < 4 || cfg->enigma.rotor_count < 3
+EMSCRIPTEN_KEEPALIVE int enigma_crack_all(EnigmaCrackParams* cfg,
+                                          int                candidates,
+                                          int                plugMoves,
+                                          float              climbShare,
+                                          float (*fineFunc)(const EnigmaCrackParams*,
+                                                            const char*)) {
+    if (!cfg || !fineFunc || !cfg->ciphertext || candidates < 1 || plugMoves < 0
+        || !(climbShare > 0.0f && climbShare <= 1.0f) || cfg->ciphertext_length < 4
+        || cfg->ciphertext_length > INT16_MAX || cfg->enigma.rotor_count < 3
         || cfg->enigma.rotor_count > ENIGMA_MAX_ROTOR_COUNT) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+    }
+    for (size_t i = 0; i < cfg->ciphertext_length; i++) {
+        if (cfg->ciphertext[i] < 'A' || cfg->ciphertext[i] > 'Z') {
+            return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+        }
     }
 
     EnigmaCandidate* best = malloc((size_t) candidates * sizeof(EnigmaCandidate));
     if (!best) {
         return ENIGMA_FAILURE;
     }
-    int          kept    = enigma_all_coarse(cfg, coarseFunc, best, candidates);
+    int          kept    = enigma_all_coarse(cfg, plugMoves, climbShare, best, candidates);
 
     EnigmaScore* refined = malloc((size_t) (kept ? kept : 1) * sizeof(EnigmaScore));
     if (!refined) {
@@ -787,10 +1040,17 @@ enigma_crack_all(EnigmaCrackParams* cfg,
         unsigned char* core = malloc(n * ENIGMA_ALPHA_SIZE);
         char*          buf  = malloc(n + 1);
         char*          in   = malloc(n + 1);
+        int            ok   = core && buf && in;
 #ifdef _OPENMP
 #pragma omp for schedule(dynamic)
 #endif
         for (int i = 0; i < kept; i++) {
+            if (!ok) {
+                refined[i].score  = -INFINITY;
+                refined[i].enigma = cfg->enigma;
+                refined[i].flags  = 0;
+                continue;
+            }
             refined[i].score
                 = enigma_all_refine(cfg, fineFunc, &best[i], &refined[i].enigma, core, buf, in);
             refined[i].flags = 0;
@@ -803,7 +1063,7 @@ enigma_crack_all(EnigmaCrackParams* cfg,
     qsort(refined, (size_t) kept, sizeof(EnigmaScore), enigma_all_score_compare);
 
     char* plaintext = malloc(n + 1);
-    for (int i = 0; i < kept && i < ENIGMA_ALL_MAX_RESULTS; i++) {
+    for (int i = 0; plaintext && i < kept && i < ENIGMA_ALL_MAX_RESULTS; i++) {
         Enigma e = refined[i].enigma;
         enigma_encode_string(&e, cfg->ciphertext, plaintext, (int) n);
         enigma_score_append(cfg, &refined[i].enigma, plaintext, refined[i].score);
