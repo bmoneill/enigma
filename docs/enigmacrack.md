@@ -136,9 +136,16 @@ every setting fixes that (the correct setting then ranks first or second with
 | `-F percent` | Only climb this share of each rotor order's start positions, picked by plain IOC. Faster, but plain IOC ranks heavily plugged settings poorly, so this can drop the correct setting; leave at 100 unless the plugboard is known to be light. |
 | `-k count` | Candidates passed to the refinement stage (default 20000). |
 
-On a 4-core machine, a 3-rotor search with the default settings takes about
-5.5 minutes for ~250 letters. A 4-rotor search covers 130 times as many
-settings (about 12 hours with the climb, about 10 minutes with `-P 0`).
+Measured on a 4-core machine with ~250 letters:
+
+| Search | Time |
+| ------ | ---- |
+| 3 rotors, defaults | 5.5 minutes |
+| 3 rotors, `-F 5` | 25 seconds |
+| 4 rotors, `-F 5` | 80 minutes |
+
+A 4-rotor search covers 130 times as many settings as a 3-rotor one, so with
+the defaults it would take roughly 12 hours.
 
 Build n-gram files with [genngrams](genngrams.md) from text with the spaces
 removed if your ciphertext has none. Scores are mean log10 probabilities, so
