@@ -26,7 +26,7 @@ typedef struct {
         [ENIGMA_ALPHA_SIZE]; //!< Character code of each standard alphabetic character in the rotor's alphabet.
     int rev_indices
         [ENIGMA_ALPHA_SIZE]; //!< Character code of each rotor's alphabetic character in the standard alphabet.
-    int notches[2]; //!< Array of notch positions.
+    int notches[2]; //!< Positions (0-25) from which the next key press turns over the next rotor.
     int notches_count; //!< Number of notches.
 } EnigmaRotor;
 
@@ -87,7 +87,7 @@ static const EnigmaRotor enigma_rotor_III = {
  * @brief Wehrmacht/Kriegsmarine rotor IV
  *
  * Alphabet: "ESOVPZJAYQUIRHXLNFTGKDCMWB"
- * Notches: "R"
+ * Notches: "J"
  */
 static const EnigmaRotor enigma_rotor_IV = {
     .name          = "IV",
@@ -95,7 +95,7 @@ static const EnigmaRotor enigma_rotor_IV = {
                        7, 23, 11, 13, 5,  19, 6, 10, 3,  2,  12, 22, 1 },
     .rev_indices   = { 7,  25, 22, 21, 0,  17, 19, 13, 11, 6,  20, 15, 23,
                        16, 2,  4,  9,  12, 1,  18, 10, 3,  24, 14, 8,  5 },
-    .notches       = { 17 },
+    .notches       = { 9 },
     .notches_count = 1,
 };
 

@@ -5,7 +5,6 @@
 #include <getopt.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 static void print_usage(const char*);
 
@@ -21,7 +20,8 @@ int         main(int argc, char* argv[]) {
     while ((opt = getopt(argc, argv, "s:p:u:w:rv")) != -1) {
         switch (opt) {
         case 's':
-            strcpy(enigma.plugboard, optarg);
+            if (enigma_load_plugboard_config(&enigma, optarg))
+                print_usage(argv[0]);
             break;
         case 'p':
             rotorpos = optarg;
@@ -89,12 +89,14 @@ int         main(int argc, char* argv[]) {
 static void print_usage(const char* argv0) {
     fprintf(stderr, "Usage: %s [-p positions] [-s plugboard] [-u reflector] [-w rotors]\n", argv0);
     fprintf(stderr, "Options:\n");
-    fprintf(stderr, "  -p positions    Set the initial position of the rotors (e.g., 'ABC')\n");
+    fprintf(stderr, "  -p positions   Set the initial position of each rotor (e.g., 'ABC')\n");
     fprintf(stderr,
             "  -s plugboard   Set the plugboard (Steckerbrett) configuration (e.g., 'ABCDEF')\n");
     fprintf(stderr, "  -u reflector   Set the reflector (Umkehrwalze) configuration (e.g., 'B')\n");
     fprintf(stderr, "  -w rotors      Set the rotor (Walzen) configuration (e.g., 'I II III')\n");
     fprintf(stderr, "  -r             Generate a random configuration\n");
+    fprintf(stderr,
+            "Rotors and positions are listed left to right: the last one is the fast rotor.\n");
     fprintf(stderr, "Available rotors: I, II, III, IV, V, VI, VII, VIII\n");
     fprintf(stderr, "Available reflectors: A, B, C\n");
     exit(EXIT_FAILURE);

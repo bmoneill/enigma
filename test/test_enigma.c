@@ -1,5 +1,6 @@
 #include "enigma/common.h"
 #include "enigma/enigma.h"
+#include "enigma/io.h"
 #include "enigma/reflector.h"
 #include "enigma/rotor.h"
 #include "unity.h"
@@ -54,6 +55,75 @@ void test_enigma_encode_string(void) {
 
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS, ret, success);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("ILBDA", output, "Expected encoded string to match");
+}
+
+/* Expected text comes from an independent model, not from this library. */
+void test_enigma_encode_string_MatchesReferenceVectors(void) {
+    // clang-format off
+    static const struct {
+        const char* config;
+        const char* ciphertext;
+    } vectors[] = {
+        // Each rotor as the fast rotor, then as the middle rotor starting just before a double step
+        { "II III I|AAA|B|None",
+          "SRRBLVXYNKFYLCESPVKWFJHNQQVCUJCTLTOEVGERGJXGVFPFRDESQJXITGJIHFNTXEGFMM" },
+        { "II I III|APU|C|AVBSCG",
+          "EITGOPFICESVWPDMBZNNVMJDSKYHFGUPKXHEIXOBSIAQBTLBBIEWHZOLUZZNWDNUXHMOXT" },
+        { "I III II|AAA|B|None",
+          "ATQPCKTTIILTZOHIIQLUABKRBBNHNKKKUPWPVMNYNFVYCCACNPUQXWBDCIASUFQDDJJLDL" },
+        { "I II III|ADU|C|AVBSCG",
+          "WXZEFWYOUZACVKFCEGXZKRQJMPWUKLNFSDVSFMDXVIIABLZIIKDAFOXCMLSJDXAGMORNYX" },
+        { "I II III|AAA|B|None",
+          "OPCILLAZFXLQTDNLGGLEKDIZOKQKGXIEZKDKPQJODPQZHCSBCADYLKAGAABTJKPRZMEZAJ" },
+        { "I III II|AUD|C|AVBSCG",
+          "VNJXVOULAONFMYADQESYTPEGOJLCAUNPOQIZYQALXGZDKZUIDDTCKXXCXKDJCZYTXTAIQJ" },
+        { "I II IV|AAA|B|None",
+          "ZKGBVBNDXSIIWQSCBWHWXPMUMPYWRQFEZWPBLONIAUPEWULDUEWSKJVAJNYAMTJDMDTHBQ" },
+        { "I IV II|AID|C|AVBSCG",
+          "QKVWSAIDXITXEQWWQYFJAWPMJZVZAVVROGIZRSIKBKDRSJDWNROHRKONTAYWFNBPLBVZGI" },
+        { "I II V|AAA|B|None",
+          "IZQOCVZRJXCVOURJPPUWQERPUVOUKZKFFXBNAONNMDJIOJROZHATPBHNALQBQPDAXJFOKM" },
+        { "I V II|AYD|C|AVBSCG",
+          "YDBJWBEBMKDKAJEUDBBCGRIRUYQTKJGLHEVNKMCXQZEZCLIBWPOEAPIOVLYAGNBPSMRHGL" },
+        { "I II VI|AAA|B|None",
+          "RNKWJPKAFGKTPLDICECSDHHZOKTHPPAOZXJMUTOEKHCXKYYVEFQBVLTNJFZIVTQZDLEQJC" },
+        { "I VI II|AYD|C|AVBSCG",
+          "BKJLTXPEFOLNWKRQHNKUCXOSUVQWWDTHZHPODIZQQHCOQXNTWBHDIILJVBGZUFRMWMUEPY" },
+        { "I II VII|AAA|B|None",
+          "WKLRJMFHZZWVJZIQFMWMKYFXGJALQPCEIMVUQZZGLJIKGELZGAPYNIWNXWRJFPYYXOUHRJ" },
+        { "I VII II|AYD|C|AVBSCG",
+          "SSTOBYDMLXQOLOHCDHBENFPVQZWJWRUMPQPVSQAKOMZDQNUTBDUCVGGAPRKEDRFJPYFFKO" },
+        { "I II VIII|AAA|B|None",
+          "JVKZBZQVNPGGUXNVZTDNTBSQQGDTNQHUANHOYHWHOLEFTZMSKRCGEBXPNLWAVVBKQUDSML" },
+        { "I VIII II|AYD|C|AVBSCG",
+          "ONYSRXZPQFAJKULQLWWXWGANZJBQITPFAVBYICSNTTIEZSHKUFQPTQHQFDAKEXWZEOPGFZ" },
+        { "V I II III|QADU|B|AVBSCG",
+          "FAMDXELFTSNGKIKKCMDVXDRXLAERSOQBQALPJZPANDGTNANAQLIIILYXIUFSVMCQODZFRE" },
+    };
+    // clang-format on
+    const char* plaintext = "THEQUICKBROWNFOXJUMPSOVERTHELAZYDOG"
+                            "THEQUICKBROWNFOXJUMPSOVERTHELAZYDOG";
+    char        output[71];
+
+    for (size_t i = 0; i < sizeof(vectors) / sizeof(vectors[0]); i++) {
+        TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_config(&enigma, vectors[i].config));
+        enigma_encode_string(&enigma, plaintext, output, 70);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(vectors[i].ciphertext, output, vectors[i].config);
+    }
+}
+
+/* The standard vector for I II III at AAA, continued far enough to double step (at key 101) */
+void test_enigma_encode_string_MatchesStandardVector(void) {
+    const char* expected = "BDZGOWCXLTKSBTMCDLPBMUQOFXYHCXTGYJFLINHNXSHIUNTHEORXPQPKOVHCBUBTZ"
+                           "SZSOOSTGOTFSODBBZZLXLCYZXIFGWFDZEEQIBMGFJBWZFCKPFMGBXQCIVIBBRNCOC";
+    char        input[131];
+    char        output[131];
+
+    memset(input, 'A', 130);
+    input[130] = '\0';
+    enigma_load_config(&enigma, "I II III|AAA|B|None");
+    enigma_encode_string(&enigma, input, output, 130);
+    TEST_ASSERT_EQUAL_STRING(expected, output);
 }
 
 void test_enigma_encode_string_WithInvalidArguments(void) {
@@ -122,6 +192,13 @@ void test_enigma_init_default_config(void) {
     TEST_ASSERT_EQUAL_STRING_MESSAGE("I",
                                      enigma.rotors[2]->name,
                                      "Expected rotor to be set properly");
+
+    for (int i = 0; i < ENIGMA_MAX_ROTOR_COUNT; i++) {
+        TEST_ASSERT_NOT_NULL_MESSAGE(enigma.rotors[i], "Expected every slot to be initialized");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0,
+                                      enigma.rotor_indices[i],
+                                      "Expected every position to be initialized");
+    }
 }
 
 void test_enigma_init_default_config_WithInvalidArguments(void) {
@@ -162,36 +239,61 @@ void test_rotate(void) {
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, idx, "Expected index to wrap back to zero");
 }
 
+static void assert_positions(const char* expected, const char* message) {
+    char actual[4] = { (char) ('A' + enigma.rotor_indices[2]),
+                       (char) ('A' + enigma.rotor_indices[1]),
+                       (char) ('A' + enigma.rotor_indices[0]),
+                       '\0' };
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(expected, actual, message);
+}
+
 void test_rotate_rotors(void) {
-    EnigmaRotor rotor1 = enigma_rotor_I;
-    EnigmaRotor rotor2 = enigma_rotor_II;
-    EnigmaRotor rotor3 = enigma_rotor_III;
-
-    enigma_init_default_config(&enigma);
-    enigma.rotor_count      = 3;
-    enigma.rotors[0]        = &rotor1;
-    enigma.rotors[1]        = &rotor2;
-    enigma.rotors[2]        = &rotor3;
-
-    enigma.rotor_indices[0] = 0;
+    enigma_load_config(&enigma, "I II III|AAA|B|None");
     enigma_rotate_rotors(&enigma);
+    assert_positions("AAB", "Expected only the right-most rotor to rotate off a notch");
 
-    TEST_ASSERT_EQUAL_INT_MESSAGE(1, enigma.rotor_indices[0], "Expected first rotor to rotate");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0,
-                                  enigma.rotor_indices[1],
-                                  "Expected second rotor not to rotate when not on a notch");
-
-    enigma.rotor_indices[0] = 9;
-    enigma.rotor_indices[1] = 17;
-    rotor2.fwd_indices[17]  = 25;
-    rotor2.notches[0]       = 25;
-    rotor2.notches_count    = 1;
+    // Rotor III turns over the next rotor as it leaves V
+    enigma_load_config(&enigma, "I II III|AAU|B|None");
     enigma_rotate_rotors(&enigma);
+    assert_positions("AAV", "Expected no turnover before the notch");
+    enigma_rotate_rotors(&enigma);
+    assert_positions("ABW", "Expected the middle rotor to rotate as rotor III leaves V");
+    enigma_rotate_rotors(&enigma);
+    assert_positions("ABX", "Expected a single turnover");
+}
 
-    TEST_ASSERT_EQUAL_INT_MESSAGE(10, enigma.rotor_indices[0], "Expected first rotor to rotate");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(18,
-                                  enigma.rotor_indices[1],
-                                  "Expected second rotor to rotate when on a notch");
+void test_rotate_rotors_DoubleSteps(void) {
+    const char* expected[] = { "ADV", "AEW", "BFX", "BFY" };
+
+    enigma_load_config(&enigma, "I II III|ADU|B|None");
+    for (int i = 0; i < 4; i++) {
+        enigma_rotate_rotors(&enigma);
+        assert_positions(expected[i], "Expected the middle rotor to double step");
+    }
+}
+
+void test_rotate_rotors_TurnsOverAtEachHistoricalNotch(void) {
+    const char* notches[ENIGMA_ROTOR_COUNT] = { "Q", "E", "V", "J", "Z", "ZM", "ZM", "ZM" };
+
+    for (int r = 0; r < ENIGMA_ROTOR_COUNT; r++) {
+        for (int position = 0; position < ENIGMA_ALPHA_SIZE; position++) {
+            enigma_init_default_config(&enigma);
+            enigma.rotors[0]        = enigma_rotors[r];
+            enigma.rotor_indices[0] = position;
+            enigma_rotate_rotors(&enigma);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(strchr(notches[r], 'A' + position) != NULL,
+                                          enigma.rotor_indices[1],
+                                          enigma_rotors[r]->name);
+        }
+    }
+}
+
+void test_rotate_rotors_NeverMovesFourthRotor(void) {
+    enigma_load_config(&enigma, "V I II III|QADU|B|None");
+    for (int i = 0; i < 26 * 26; i++) {
+        enigma_rotate_rotors(&enigma);
+        TEST_ASSERT_EQUAL_INT('Q' - 'A', enigma.rotor_indices[3]);
+    }
 }
 
 void test_rotor_pass_forward(void) {
@@ -312,6 +414,19 @@ void test_enigma_set_plugboard(void) {
     int         ret       = enigma_set_plugboard(&enigma, plugboard);
     TEST_ASSERT_EQUAL_INT(0, ret);
     TEST_ASSERT_EQUAL_STRING(plugboard, enigma.plugboard);
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_set_plugboard(&enigma, "oV"));
+    TEST_ASSERT_EQUAL_STRING("OV", enigma.plugboard);
+}
+
+void test_enigma_set_plugboard_WithInvalidArguments(void) {
+    enigma_set_plugboard(&enigma, "QWERTY");
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_set_plugboard(NULL, "AB"));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_set_plugboard(&enigma, NULL));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_set_plugboard(&enigma, "ABC1"));
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("QWERTY",
+                                     enigma.plugboard,
+                                     "Expected a failed call to change nothing");
 }
 
 void test_enigma_set_reflector(void) {

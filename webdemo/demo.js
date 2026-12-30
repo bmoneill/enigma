@@ -23,7 +23,8 @@ function populateRotorOptions() {
     { value: 7, text: "Rotor VIII" },
   ];
 
-  var i = 2;
+  // Left to right: I, II, III
+  var i = 0;
   ["rotor1", "rotor2", "rotor3"].forEach((element) => {
     rotorOptions.forEach((option) => {
       const optionElement = document.createElement("option");
@@ -31,7 +32,7 @@ function populateRotorOptions() {
       optionElement.textContent = option.text;
       document.getElementById(element).appendChild(optionElement);
     });
-    document.getElementById(element).value = i--;
+    document.getElementById(element).value = i++;
   });
 }
 
@@ -102,31 +103,40 @@ function sanitizeInput(input) {
   return input.toUpperCase().replace(/[^A-Z]/g, "");
 }
 
+/* Convert a rotor position letter to an index (0-25), or -1 if it is not a letter. */
+function positionToIndex(value) {
+  return /^[A-Za-z]$/.test(value) ? value.toUpperCase().charCodeAt(0) - 65 : -1;
+}
+
 function encrypt() {
   event.preventDefault();
 
   const enigma = enigmaAPI.initEnigma();
   const rotor1 = parseInt(rotor1Element.value);
-  const rotor1Idx = parseInt(rotor1IdxElement.value);
+  const rotor1Idx = positionToIndex(rotor1IdxElement.value);
   const rotor2 = parseInt(rotor2Element.value);
-  const rotor2Idx = parseInt(rotor2IdxElement.value);
+  const rotor2Idx = positionToIndex(rotor2IdxElement.value);
   const rotor3 = parseInt(rotor3Element.value);
-  const rotor3Idx = parseInt(rotor3IdxElement.value);
+  const rotor3Idx = positionToIndex(rotor3IdxElement.value);
   const reflector = parseInt(reflectorElement.value);
   const plugboard = plugboardElement.value;
   const plaintext = plaintextElement.value;
 
-  Module._enigma_set_rotor(enigma, rotor1, 0);
-  Module._enigma_set_rotor_index(enigma, 0, rotor1Idx);
-  Module._enigma_set_rotor(enigma, rotor2, 1);
-  Module._enigma_set_rotor_index(enigma, 1, rotor2Idx);
-  Module._enigma_set_rotor(enigma, rotor3, 2);
-  Module._enigma_set_rotor_index(enigma, 2, rotor3Idx);
-  Module._enigma_set_reflector(enigma, reflector);
-  enigmaAPI.setPlugboard(enigma, sanitizeInput(plugboard));
+  // The form lists the rotors left to right, but slot 0 is the right-most rotor. Each setter
+  // returns 0 on success.
+  const failed =
+    Module._enigma_set_rotor(enigma, rotor1, 2) ||
+    Module._enigma_set_rotor_index(enigma, 2, rotor1Idx) ||
+    Module._enigma_set_rotor(enigma, rotor2, 1) ||
+    Module._enigma_set_rotor_index(enigma, 1, rotor2Idx) ||
+    Module._enigma_set_rotor(enigma, rotor3, 0) ||
+    Module._enigma_set_rotor_index(enigma, 0, rotor3Idx) ||
+    Module._enigma_set_reflector(enigma, reflector) ||
+    enigmaAPI.setPlugboard(enigma, sanitizeInput(plugboard));
 
-  const ciphertext = enigmaAPI.encodeString(enigma, sanitizeInput(plaintext));
-  outputElement.value = ciphertext;
+  outputElement.value = failed
+    ? "Invalid settings: check the rotor positions and plugboard pairs."
+    : enigmaAPI.encodeString(enigma, sanitizeInput(plaintext));
   outputDiv.style.visibility = "visible";
   Module._free(enigma);
 }

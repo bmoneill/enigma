@@ -20,9 +20,9 @@
       ioc              Use Index of Coincidence for cryptanalysis (target, -m/-M OR -l required)\n\
       ngram            Use n-gram analysis for cryptanalysis (target, -n, -m/-M required)\n\
     Targets:\n\
-      rotor[1-3]       Crack a rotor (Walzen) configuration\n\
+      rotor[1-4]       Crack one rotor (Walzen), numbered left to right as in -w\n\
       rotors           Crack all rotor (Walzen) configurations\n\
-      position[1-3]    Crack an initial rotor position\n\
+      position[1-4]    Crack one initial rotor position, numbered as in -p\n\
       positions        Crack all initial rotor positions\n\
       reflector        Crack the reflector (Umkehrwalze) configuration\n\
       plugboard        Crack a plugboard (Steckerbrett) setting\n\
@@ -34,6 +34,7 @@
         -p positions   Set the initial rotor positions (e.g. 'ABC')\n\
         -u reflector   Set the reflector (Umkehrwalze) (e.g. 'B')\n\
         -s plugboard   Set the plugboard (Steckerbrett) configuration (e.g. 'ABCDEF')\n\
+        Rotors and positions are listed left to right: the last one is the fast rotor.\n\
       Cryptanalysis Settings:\n\
         -c plaintext   Set the known plaintext\n\
         -d file        Set the dictionary file to use\n\
@@ -59,6 +60,7 @@ static void clean_exit(const char*, const char*, EnigmaCrackParams*, int);
 static void free_dictionary_node(EnigmaTrie*);
 static void load_frequencies(EnigmaCrackParams*, const char*);
 static int  load_language(EnigmaCrackParams*, const char*);
+static int  numbered_target(const char*, const char*);
 static void load_target(EnigmaCrackParams*, const char*);
 
 #define METHOD_IOC   1
@@ -79,8 +81,6 @@ static void load_target(EnigmaCrackParams*, const char*);
 #define TARGET_ALL         7
 #define TARGET_ALL_S       "all"
 
-#define IS_TARGET(s) (!strncmp(argv[2], s, strlen(s)))
-
 int main(int argc, char* argv[]) {
     /* Interactive shell mode: enigmacrack shell */
     if (argc >= 2 && !strcmp(argv[1], "shell")) {
@@ -97,12 +97,13 @@ int main(int argc, char* argv[]) {
     cfg->ciphertext          = argv[argc - 1];
     cfg->ciphertext_length   = strlen(cfg->ciphertext);
     cfg->enigma.plugboard[0] = '\0';
-    int   method             = 0;
-    int   target             = 0;
-    int   param              = 0;
-    int   candidates         = 20000;
-    int   plugMoves          = 13;
-    float climbPercent       = 100.0f;
+    int         method       = 0;
+    int         target       = 0;
+    int         param        = 0;
+    int         candidates   = 20000;
+    int         plugMoves    = 13;
+    float       climbPercent = 100.0f;
+    const char* positions    = NULL;
 
     // Convert ciphertext to uppercase
     for (size_t i = 0; i < cfg->ciphertext_length; i++) {
@@ -127,42 +128,20 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    if (IS_TARGET(TARGET_ALL_S)) {
+    if (!strcmp(argv[2], TARGET_ALL_S)) {
         target = TARGET_ALL;
-    } else if (IS_TARGET(TARGET_ROTORS_S)) {
+    } else if (!strcmp(argv[2], TARGET_ROTORS_S)) {
         target = TARGET_ROTORS;
-    } else if (IS_TARGET(TARGET_ROTOR_S)) {
-        target = TARGET_ROTOR;
-        if (strlen(argv[2]) < strlen(TARGET_ROTOR_S) + 1) {
-            clean_exit("\"rotor\" target must be followed by a rotor number\n", argv[0], cfg, 1);
-        }
-        param = argv[2][strlen(TARGET_ROTOR_S)] - '0';
-
-        if (param < 1 || param > 3) {
-            clean_exit("\"rotor\" target requires a rotor number between 1 and 3\n",
-                       argv[0],
-                       cfg,
-                       1);
-        }
-    } else if (IS_TARGET(TARGET_POSITIONS_S)) {
+    } else if (!strcmp(argv[2], TARGET_POSITIONS_S)) {
         target = TARGET_POSITIONS;
-    } else if (IS_TARGET(TARGET_POSITION_S)) {
-        target = TARGET_POSITION;
-        if (strlen(argv[2]) < strlen(TARGET_POSITION_S) + 1) {
-            clean_exit("\"position\" target must be followed by a rotor number\n", argv[0], cfg, 1);
-        }
-        param = argv[2][strlen(TARGET_POSITION_S)] - '0';
-
-        if (param < 1 || param > 3) {
-            clean_exit("\"position\" target requires a rotor number between 1 and 3\n",
-                       argv[0],
-                       cfg,
-                       1);
-        }
-    } else if (IS_TARGET(TARGET_REFLECTOR_S)) {
+    } else if (!strcmp(argv[2], TARGET_REFLECTOR_S)) {
         target = TARGET_REFLECTOR;
-    } else if (IS_TARGET(TARGET_PLUGBOARD_S)) {
+    } else if (!strcmp(argv[2], TARGET_PLUGBOARD_S)) {
         target = TARGET_PLUGBOARD;
+    } else if ((param = numbered_target(argv[2], TARGET_ROTOR_S))) {
+        target = TARGET_ROTOR;
+    } else if ((param = numbered_target(argv[2], TARGET_POSITION_S))) {
+        target = TARGET_POSITION;
     } else {
         fprintf(stderr, "Unknown target: %s\n", argv[2]);
         fprintf(stderr, USAGE, argv[0]);
@@ -175,16 +154,22 @@ int main(int argc, char* argv[]) {
     while ((opt = getopt(argc, argv, "w:p:u:s:c:d:F:k:l:m:M:n:P:f:x")) != -1) {
         switch (opt) {
         case 'w':
-            enigma_load_rotor_config(&cfg->enigma, optarg);
+            if (enigma_load_rotor_config(&cfg->enigma, optarg)) {
+                clean_exit(NULL, argv[0], cfg, 1);
+            }
             break;
         case 'p':
-            enigma_load_rotor_positions(&cfg->enigma, optarg);
+            positions = optarg; // Loaded below, once the number of rotors is known
             break;
         case 'u':
-            enigma_load_reflector_config(&cfg->enigma, optarg);
+            if (enigma_load_reflector_config(&cfg->enigma, optarg)) {
+                clean_exit(NULL, argv[0], cfg, 1);
+            }
             break;
         case 's':
-            strcpy(cfg->enigma.plugboard, optarg);
+            if (enigma_load_plugboard_config(&cfg->enigma, optarg)) {
+                clean_exit(NULL, argv[0], cfg, 1);
+            }
             break;
         case 'c':
             cfg->flags |= ENIGMA_FLAG_KNOWN_PLAINTEXT;
@@ -231,6 +216,21 @@ int main(int argc, char* argv[]) {
         }
     }
 
+    if (positions && enigma_load_rotor_positions(&cfg->enigma, positions)) {
+        clean_exit(NULL, argv[0], cfg, 1);
+    }
+
+    // Targets number the rotors left to right, but slot 0 of an Enigma is the right-most rotor
+    if (param > cfg->enigma.rotor_count) {
+        fprintf(stderr,
+                "Target %s needs %d rotors, but only %d are set (see -w)\n",
+                argv[2],
+                param,
+                cfg->enigma.rotor_count);
+        clean_exit(NULL, argv[0], cfg, 1);
+    }
+    int slot                     = cfg->enigma.rotor_count - param;
+
     cfg->score_list              = malloc(sizeof(EnigmaScoreList));
     cfg->score_list->scores      = malloc(100 * sizeof(EnigmaScore));
     cfg->score_list->score_count = 0;
@@ -250,13 +250,13 @@ int main(int argc, char* argv[]) {
 
         switch (target) {
         case TARGET_ROTOR:
-            enigma_crack_rotor(cfg, param - 1, enigma_ioc_score);
+            enigma_crack_rotor(cfg, slot, enigma_ioc_score);
             break;
         case TARGET_ROTORS:
             enigma_crack_rotors(cfg, enigma_ioc_score);
             break;
         case TARGET_POSITION:
-            enigma_crack_rotor_position(cfg, param - 1, enigma_ioc_score);
+            enigma_crack_rotor_position(cfg, slot, enigma_ioc_score);
             break;
         case TARGET_POSITIONS:
             enigma_crack_rotor_positions(cfg, enigma_ioc_score);
@@ -310,19 +310,13 @@ int main(int argc, char* argv[]) {
 
         switch (target) {
         case TARGET_ROTOR:
-            if (param < 1 || param > 3) {
-                clean_exit("Rotor target requires rotor number (1-3)\n", argv[0], cfg, 1);
-            }
-            enigma_crack_rotor(cfg, param - 1, scoreFunc);
+            enigma_crack_rotor(cfg, slot, scoreFunc);
             break;
         case TARGET_ROTORS:
             enigma_crack_rotors(cfg, scoreFunc);
             break;
         case TARGET_POSITION:
-            if (param < 1 || param > 3) {
-                clean_exit("Position target requires rotor number (1-3)\n", argv[0], cfg, 1);
-            }
-            enigma_crack_rotor_position(cfg, param - 1, scoreFunc);
+            enigma_crack_rotor_position(cfg, slot, scoreFunc);
             break;
         case TARGET_POSITIONS:
             enigma_crack_rotor_positions(cfg, scoreFunc);
@@ -352,6 +346,23 @@ static void clean_exit(const char* msg, const char* argv0, EnigmaCrackParams* cf
     }
     free(cfg);
     exit(code);
+}
+
+/**
+ * @brief Parse a target made of a name and a rotor number, such as "rotor2".
+ *
+ * @param arg  The target given on the command line.
+ * @param name The name of the target, without the number.
+ *
+ * @return The rotor number, or 0 if `arg` is not `name` followed by a digit from 1 to 4.
+ */
+static int numbered_target(const char* arg, const char* name) {
+    size_t len = strlen(name);
+    if (strncmp(arg, name, len) || arg[len] < '1' || arg[len] > '0' + ENIGMA_MAX_ROTOR_COUNT
+        || arg[len + 1]) {
+        return 0;
+    }
+    return arg[len] - '0';
 }
 
 /**

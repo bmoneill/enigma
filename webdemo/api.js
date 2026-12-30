@@ -60,10 +60,17 @@ const enigmaAPI = {
     Module._free(outputBuf);
     return result;
   },
+  /**
+   * Set the plugboard of an Enigma struct.
+   * @param {*} ptr A pointer to an Enigma struct
+   * @param {*} plugboard The plugboard pairs (e.g. "ABCD")
+   * @returns 0 on success, nonzero if the pairs are invalid
+   */
   setPlugboard: (ptr, plugboard) => {
-    const plugboardPtr = Module._malloc(plugboard.length);
+    const plugboardPtr = Module._malloc(plugboard.length + 1);
     Module.stringToUTF8(plugboard, plugboardPtr, plugboard.length + 1);
-    Module._enigma_set_plugboard(ptr, plugboardPtr);
+    const result = Module._enigma_set_plugboard(ptr, plugboardPtr);
     Module._free(plugboardPtr);
+    return result;
   },
 };

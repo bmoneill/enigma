@@ -29,13 +29,17 @@
  * The plugboard is represented as a string of character pairs, where each
  * pair indicates two letters that are swapped during encoding.
  *
+ * Slot 0 of `rotors` and `rotor_indices` is the right-most (fast) rotor, the first one the
+ * signal passes through. This is the reverse of the conventional left-to-right notation used by
+ * the configuration strings in io.h.
+ *
  * Example plugboard configuration: "ABCD" means A<->B and C<->D are swapped.
  */
 typedef struct {
-    const EnigmaRotor*     rotors[4]; //!< Array of pointers to rotor configurations.
-    int                    rotor_indices[4]; //!< Array of current rotor indices.
-    int                    rotor_flag; //!< Flag indicating rotor behavior.
-    int                    rotor_count; //!< Number of rotors in use.
+    const EnigmaRotor* rotors[4]; //!< Rotors in use, right-most (fast) rotor first.
+    int rotor_indices[4]; //!< Current rotor positions (0-25), right-most rotor first.
+    int rotor_flag; //!< Flag indicating rotor behavior.
+    int rotor_count; //!< Number of rotors in use.
     const EnigmaReflector* reflector; //!< Pointer to reflector configuration.
     char                   plugboard[27]; //!< String representing plugboard settings.
 } Enigma;
