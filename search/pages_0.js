@@ -1,5 +1,4 @@
 var searchData=
 [
-  ['enigmacli_0',['enigmacli',['../md_docs_enigmacli.html',1,'']]],
-  ['enigmacrack_1',['enigmacrack',['../md_docs_enigmacrack.html',1,'']]]
+  ['1_20encrypt_20a_20message_0',['1. Encrypt a message',['../index.html#autotoc_md1-encrypt-a-message',1,'']]]
 ];

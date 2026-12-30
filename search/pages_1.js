@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['genngrams_0',['genngrams',['../md_docs_genngrams.html',1,'']]]
+  ['2_20build_20a_20trigram_20table_0',['2. Build a trigram table',['../index.html#autotoc_md2-build-a-trigram-table',1,'']]]
 ];
