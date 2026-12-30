@@ -1,15 +1,18 @@
-.TH INDEXGEN 1 "January 2026" "libenigma" "User Commands"
+.TH INDEXGEN 1 "December 30, 2026" "libenigma" "User Commands"
 .SH NAME
 indexgen \- Generate rotor index mappings
 .SH SYNOPSIS
 .B indexgen
-n file
+.I rotor_alphabet
 .SH DESCRIPTION
 Given a rotor alphabet, this tool generates forward and reverse index mappings
 (EnigmaRotor.fwd_indices and EnigmaRotor.rev_indices), given a rotor's alphabet.
 This is useful for implementing custom or obscure Enigma rotors. To utilize
 these mappings, you need to use libenigma - there is no way to directly use them
-in enigmacli or enigmacrack.
+in enigmacli or enigmacrack\.
+.PP
+\fIrotor_alphabet\fP is the letter each of A to Z is wired to, in either case, and must hold each letter once\.
+The forward table is printed first, then the reverse table\. Errors exit with status 1\.
 .SH AUTHOR
 Written by Ben O'Neill <ben@oneill.sh>.
 .SH BUGS

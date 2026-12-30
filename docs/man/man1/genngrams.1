@@ -1,12 +1,14 @@
-.TH GENNGRAMS 1 "January 2026" "libenigma" "User Commands"
+.TH GENNGRAMS 1 "December 30, 2026" "libenigma" "User Commands"
 .SH NAME
 genngrams \- Generate n-grams from a text file.
 .SH SYNOPSIS
 .B genngrams
 n file
 .SH DESCRIPTION
-This script generates n-grams from a given file. The first line of output is "n charcount",
-and the subsequent lines are the n-grams themselves (formatted as "count ngram").
+This script counts the n-grams of size \fIn\fP (2, 3 or 4) in \fIfile\fP\. N-grams are counted within words, and
+anything that is not a letter separates words\. The first line of output is "n lettercount", and the subsequent lines
+are the n-grams themselves, most common first (formatted as "count ngram")\. Errors are printed to standard error
+with exit status 1\.
 The output can be directly used by libenigma and enigmacrack.
 .SH AUTHOR
 Written by Ben O'Neill <ben@oneill.sh>.

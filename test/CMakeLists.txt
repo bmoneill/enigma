@@ -93,16 +93,16 @@ add_crack_test(shell_long_line
   "-DLACKS=Unknown command")
 
 add_cli_test(default "" "-DINPUT=WEATHERREPORTFORTHENORTHERNSECTOR"
-  "-DEXPECT=I II III|AAA|B|None\nKLZFMNNTWLLLNDNFEQOZLQEVCJZQXUATE")
+  "-DERROR_EXPECT=I II III|AAA|B|None" "-DEXPECT=KLZFMNNTWLLLNDNFEQOZLQEVCJZQXUATE")
 add_cli_test(settings "-w;II IV V;-p;BLA;-u;C;-s;avbscg" "-DINPUT=WEATHERREPORTFORTHENORTHERNSECTOR"
-  "-DEXPECT=II IV V|BLA|C|AVBSCG\nKVFEOBLCQCNSGBABBAZEKNEZWSVWTKQRM")
+  "-DERROR_EXPECT=II IV V|BLA|C|AVBSCG" "-DEXPECT=KVFEOBLCQCNSGBABBAZEKNEZWSVWTKQRM")
 add_cli_test(four_rotors "-w;I II III IV" "-DINPUT=WEATHERREPORTFORTHENORTHERNSECTOR"
-  "-DEXPECT=I II III IV|AAAA|B|None\nRXZDTAJIKHFOBAIHECUSCTIKHAOEDHCJU")
+  "-DERROR_EXPECT=I II III IV|AAAA|B|None" "-DEXPECT=RXZDTAJIKHFOBAIHECUSCTIKHAOEDHCJU")
 add_cli_test(m4 "-w;Beta II IV I;-u;B-thin;-p;AAAA" "-DINPUT=WEATHERREPORTFORTHENORTHERNSECTOR"
-  "-DEXPECT=Beta II IV I|AAAA|B-thin|None\nXQBRWTCGBYTGZMSWNTOSTFHXCNIHIGBSV")
+  "-DERROR_EXPECT=Beta II IV I|AAAA|B-thin|None" "-DEXPECT=XQBRWTCGBYTGZMSWNTOSTFHXCNIHIGBSV")
 add_cli_test(m4_gamma "-w;gamma vi vii viii;-u;c-thin;-p;QRST;-s;AVBSCG"
   "-DINPUT=WEATHERREPORTFORTHENORTHERNSECTOR"
-  "-DEXPECT=Gamma VI VII VIII|QRST|C-thin|AVBSCG\nANOOJFBEULEZQZJBBLXQGYIPVZXQTTVPW")
+  "-DERROR_EXPECT=Gamma VI VII VIII|QRST|C-thin|AVBSCG" "-DEXPECT=ANOOJFBEULEZQZJBBLXQGYIPVZXQTTVPW")
 add_cli_test(too_many_rotors "-w;I I I I I I I I I I I I" -DINPUT=A -DFAIL=ON)
 add_cli_test(positions_mismatch "-w;I II III IV;-p;AAA" -DINPUT=A -DFAIL=ON)
 add_cli_test(odd_plugboard "-s;ABC" -DINPUT=A -DFAIL=ON)
@@ -112,3 +112,45 @@ add_cli_test(unknown_reflector "-u;Z" -DINPUT=A -DFAIL=ON)
 add_cli_test(m4_needs_thin_reflector "-w;Beta I II III;-p;AAAA" -DINPUT=A -DFAIL=ON)
 add_cli_test(thin_reflector_needs_m4 "-u;B-thin" -DINPUT=A -DFAIL=ON)
 add_cli_test(greek_wheel_not_left "-w;I Beta II III;-u;B-thin;-p;AAAA" -DINPUT=A -DFAIL=ON)
+add_cli_test(quiet "-q" "-DINPUT=WEATHERREPORTFORTHENORTHERNSECTOR"
+  "-DERROR_EXPECT=" "-DEXPECT=KLZFMNNTWLLLNDNFEQOZLQEVCJZQXUATE")
+add_cli_test(keeps_case_and_spacing "-q" "-DINPUT=Weather report, for the north."
+  "-DEXPECT=Klzfmnn twllln, dnf eqo zlqev.")
+add_cli_test(help "-h" -DINPUT= "-DCONTAINS=Usage:")
+add_cli_test(long_help "--help" -DINPUT= "-DCONTAINS=Usage:")
+add_cli_test(version "-v" -DINPUT= "-DCONTAINS=enigmacli (libenigma)")
+add_cli_test(unexpected_argument "-w;I II III;HELLO" -DINPUT=A -DFAIL=ON)
+add_cli_test(unknown_option "-z" -DINPUT=A -DFAIL=ON)
+
+# Scripts
+find_program(BASH_PROGRAM bash)
+find_package(Python3 COMPONENTS Interpreter)
+function(add_script_test name program script args)
+  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND}
+    "-DCLI=${program}" "-DARGS=${script};${args}" ${ARGN}
+    "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/${name}.txt"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cli_test.cmake")
+endfunction()
+if(BASH_PROGRAM)
+  set(GENNGRAMS "${PROJECT_SOURCE_DIR}/tools/genngrams.sh")
+  add_script_test(genngrams_words "${BASH_PROGRAM}" "${GENNGRAMS}" "3;@WORK@"
+    "-DINPUT=The\tcat, THE hat. 'that'" "-DEXPECT=3 16\n2 hat\n2 the\n1 cat\n1 tha")
+  add_script_test(genngrams_n_too_small "${BASH_PROGRAM}" "${GENNGRAMS}" "1;@WORK@" -DINPUT=abc
+    -DFAIL=ON)
+  add_script_test(genngrams_n_not_whole "${BASH_PROGRAM}" "${GENNGRAMS}" "3.5;@WORK@"
+    -DINPUT=abc -DFAIL=ON)
+  add_script_test(genngrams_missing_file "${BASH_PROGRAM}" "${GENNGRAMS}"
+    "3;${CMAKE_CURRENT_BINARY_DIR}/no such file" -DINPUT= -DFAIL=ON)
+  add_script_test(genngrams_no_letters "${BASH_PROGRAM}" "${GENNGRAMS}" "3;@WORK@" -DINPUT=12
+    -DFAIL=ON)
+endif()
+if(Python3_Interpreter_FOUND)
+  set(INDEXGEN "${PROJECT_SOURCE_DIR}/tools/indexgen.py")
+  add_script_test(indexgen_rotor_i "${Python3_EXECUTABLE}" "${INDEXGEN}"
+    "ekmflgdqvzntowyhxuspaibrcj" -DINPUT=
+    "-DEXPECT=[4, 10, 12, 5, 11, 6, 3, 16, 21, 25, 13, 19, 14, 22, 24, 7, 23, 20, 18, 15, 0, 8, 1, 17, 2, 9]\n[20, 22, 24, 6, 0, 3, 5, 15, 21, 25, 1, 4, 2, 10, 12, 19, 7, 23, 18, 11, 17, 8, 13, 16, 14, 9]")
+  add_script_test(indexgen_repeated_letter "${Python3_EXECUTABLE}" "${INDEXGEN}"
+    "EKMFLGDQVZNTOWYHXUSPAIBRCC" -DINPUT= -DFAIL=ON)
+  add_script_test(indexgen_no_arguments "${Python3_EXECUTABLE}" "${INDEXGEN}" "" -DINPUT=
+    -DFAIL=ON)
+endif()

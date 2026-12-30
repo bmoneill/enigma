@@ -129,12 +129,12 @@ ciphertext alone. Run the commands from the repository root after
 ### 1. Encrypt a message
 
 Pick a key: rotors II IV I, start positions QEV, reflector B and nine plugboard
-pairs. `enigmacli` prints the key on the first line and the ciphertext after it.
+pairs. `enigmacli` prints the key to standard error and the ciphertext to
+standard output.
 
 ```shell
 echo WEATHERREPORTFORTHENORTHERNSECTORSTRONGWINDSFROMTHEWESTWITHHEAVYRAINEXPECTEDTHROUGHOUTTHENIGHTVISIBILITYISPOORNEARTHECOASTANDALLSHIPSSHOULDREMAININHARBOURUNTILFURTHERNOTICETHENEXTREPORTWILLBESENTATSIXTOMORROWMORNING |
-  ./build/tools/enigmacli -w 'II IV I' -p QEV -u B -s AVBSCGDLFUHZINKMOW |
-  tail -n 1 > ciphertext.txt
+  ./build/tools/enigmacli -w 'II IV I' -p QEV -u B -s AVBSCGDLFUHZINKMOW > ciphertext.txt
 ```
 
 ### 2. Build a trigram table

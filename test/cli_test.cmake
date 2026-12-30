@@ -2,11 +2,11 @@
 #
 # Usage: cmake -DCLI=<path> -DARGS=<;-list> -DINPUT=<text> -DWORK=<scratch file>
 #              [-DEXPECT=<text> | -DFAIL=ON] [-DCONTAINS=<text>] [-DFIRST=<text>]
-#              [-DLACKS=<text>] [-DLINES=<n>] -P cli_test.cmake
+#              [-DLACKS=<text>] [-DLINES=<n>] [-DERROR_EXPECT=<text>] -P cli_test.cmake
 #
 # EXPECT: the whole output. CONTAINS: text the output must contain. FIRST: text the first
 # line must contain. LACKS: text the output must not contain. LINES: the number of lines.
-# FAIL: the tool must exit with status 1.
+# ERROR_EXPECT: the whole standard error. FAIL: the tool must exit with status 1.
 # "@WORK@" in ARGS names the file holding INPUT, which is also the standard input.
 file(WRITE "${WORK}" "${INPUT}\n")
 string(REPLACE "@WORK@" "${WORK}" ARGS "${ARGS}")
@@ -18,6 +18,9 @@ execute_process(
   RESULT_VARIABLE result
 )
 string(REPLACE "\r" "" output "${output}")
+string(REPLACE "\r" "" error "${error}")
+# Coverage builds can report on standard error ("profiling: ... cannot merge ..."); ignore that
+string(REGEX REPLACE "profiling:[^\n]*\n" "" error "${error}")
 
 if(FAIL)
   # A crash is reported as text (e.g. "Segmentation fault") or as another status
@@ -32,6 +35,16 @@ if(NOT result STREQUAL "0")
 endif()
 if(DEFINED EXPECT AND NOT output STREQUAL "${EXPECT}\n")
   message(FATAL_ERROR "Expected:\n${EXPECT}\nGot:\n${output}${error}")
+endif()
+if(DEFINED ERROR_EXPECT)
+  if(ERROR_EXPECT STREQUAL "")
+    set(want "")
+  else()
+    set(want "${ERROR_EXPECT}\n")
+  endif()
+  if(NOT error STREQUAL want)
+    message(FATAL_ERROR "Expected on standard error:\n${ERROR_EXPECT}\nGot:\n${error}")
+  endif()
 endif()
 if(DEFINED CONTAINS)
   string(FIND "${output}" "${CONTAINS}" at)

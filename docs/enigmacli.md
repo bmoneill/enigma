@@ -9,38 +9,41 @@
 ## Usage
 
 ```shell
-enigmacli [-s plugboard] [-w rotors] [-p rotor_positions] [-u reflector]
+enigmacli [-q] [-r] [-w rotors] [-p positions] [-u reflector] [-s plugboard]
+enigmacli -h | -v
 ```
 
-`enigmacli` reads from stdin and outputs to stdout by default, and is case-agnostic.
+`enigmacli` encrypts standard input to standard output. It prints the settings
+to standard error first, so the output holds only the text and can be piped or
+saved. Letters keep their case, and everything else passes through unchanged.
+The Enigma is symmetric, so the same settings decrypt.
 
 The following options are supported:
 
-| Flag | Description                                                      |
-| ---- | ---------------------------------------------------------------- |
-| `-p` | Set the initial rotor (Walze) positions (e.g. `'ABC'`), one per rotor |
-| `-s` | Set the plugboard (Steckerbrett) configuration (e.g. `'ABCDEF'`) |
-| `-u` | Set the reflector (Umkehrwalze) (e.g. `'B'`)                     |
-| `-w` | Set the rotor (Walze) configuration (e.g. `'I II III'`)          |
-| `-r` | Generate a random Enigma configuration.                          |
+| Flag            | Description |
+| --------------- | ----------- |
+| `-w rotors`     | Rotors (Walzen), left to right (e.g. `'I II III'`). |
+| `-p positions`  | Start position of each rotor, left to right (e.g. `'ABC'`). |
+| `-u reflector`  | Reflector (Umkehrwalze): `A`, `B` or `C`, or `B-thin` or `C-thin` for an M4. |
+| `-s plugboard`  | Plugboard (Steckerbrett) pairs (e.g. `'ABCDEF'`). |
+| `-r`            | Random settings (printed to standard error). |
+| `-q`            | Do not print the settings. |
+| `-h`, `--help`  | Print the help. |
+| `-v`, `--version` | Print the version. |
 
 Rotors and positions are listed **left to right**, as in historical key sheets:
 the last rotor is the right-hand (fast) one. `-w` takes 3 or 4 different rotors
-(I-VIII). Without it, the rotors are I II III. Plugboard pairs may not repeat a
-letter. Invalid settings are reported and nothing is encrypted.
-
-Ring settings and the M4's Beta and Gamma rotors and thin reflectors are not
-supported.
+(I-VIII). Without it, the rotors are I II III. For an M4, list Beta or Gamma
+first and use a thin reflector (`-w 'Beta II IV I' -u B-thin -p AAAA`). Plugboard
+pairs may not repeat a letter. Invalid settings are reported, nothing is
+encrypted, and the exit status is 1. Ring settings are not supported.
 
 Here is an example encryption/decryption with a custom rotor/plugboard configuration:
 
 ```shell
-$ enigmacli -s "ABCD" -w "I II IV" -u "B" -p "XYZ"
-I II IV|XYZ|B|ABCD
-HELLO # user input
-NUCUG # output
-$ enigmacli -s "ABCD" -w "I II IV" -u "B" -p "XYZ" # same configuration
+$ echo HELLO | enigmacli -s "ABCD" -w "I II IV" -u "B" -p "XYZ"
 I II IV|XYZ|B|ABCD
 NUCUG
+$ echo NUCUG | enigmacli -q -s "ABCD" -w "I II IV" -u "B" -p "XYZ"
 HELLO
 ```

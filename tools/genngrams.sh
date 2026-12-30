@@ -1,36 +1,52 @@
 #!/bin/bash
 # ngram generator
 # usage: genngrams n file
-# outputs ngram counts to stdout.
-# first line of output is "n charcount"
+# Prints n-gram counts to stdout. The first line of output is "n lettercount".
+# N-grams are counted within words: anything that is not a letter separates words.
 
-if [[ $# -ne 2 ]]; then
+set -euo pipefail
+
+usage() {
+  echo "Usage: $0 n file"
+  echo "Counts the n-grams (n = 2, 3 or 4) of the words in file, for libenigma and enigmacrack."
+}
+
+if [[ $# -eq 1 && ( $1 == -h || $1 == --help ) ]]; then
   echo "This script generates n-grams from a given file."
   echo "This is a part of the Enigma project <https://github.com/bmoneill/enigma>."
   echo ""
-  echo "Usage: $0 n file"
-  exit 1
+  usage
+  exit 0
 fi
 
-if [[ $1 -lt 1 || $1 -gt 4 ]]; then
-  echo "Error: first argument must be an integer between 1 and 4"
-  exit 1
-fi
-
-# Check if file exists
-if [ ! -f "$2" ]; then
-  echo "Error: file \"$2\" not found"
+if [[ $# -ne 2 ]]; then
+  usage >&2
   exit 1
 fi
 
 n=$1
 f=$2
-l=$(wc -c < $f)
-echo "$n $l"
-cat $f | tr ' ' '\n' | tr -cd '[:alpha:] \n' | tr '[:upper:]' '[:lower:]' | awk -v n=$n -F'\n' '{
-  for(i=1; i<=NF; i++) {
-    for(i=1; i<=length($0)-n+1; i++) {
-      print substr($0, i, n)
-    }
+
+if [[ ! $n =~ ^[2-4]$ ]]; then
+  echo "Error: n must be 2, 3 or 4 (libenigma reads only these): $n" >&2
+  exit 1
+fi
+
+if [[ ! -f $f || ! -r $f ]]; then
+  echo "Error: cannot read file \"$f\"" >&2
+  exit 1
+fi
+
+export LC_ALL=C
+letters=$(tr -cd '[:alpha:]' < "$f" | wc -c | tr -d ' ')
+if [[ $letters -lt $n ]]; then
+  echo "Error: \"$f\" has fewer than $n letters" >&2
+  exit 1
+fi
+
+echo "$n $letters"
+tr -cs '[:alpha:]' '\n' < "$f" | tr '[:upper:]' '[:lower:]' | awk -v n="$n" '{
+  for (i = 1; i <= length($0) - n + 1; i++) {
+    print substr($0, i, n)
   }
-}' | sort | uniq -c | sort -nr | sed 's/^[ \t]*//'
+}' | sort | uniq -c | sort -k1,1nr -k2,2 | sed 's/^[[:space:]]*//'

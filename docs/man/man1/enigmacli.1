@@ -1,31 +1,45 @@
-.TH ENIGMACLI 1 "January 2026" "libenigma" "User Commands"
+.TH ENIGMACLI 1 "December 30, 2026" "libenigma" "User Commands"
 .SH NAME
 enigmacli \- CLI Enigma simulator
 .SH SYNOPSIS
 .B enigmacli
-[-r] [-s plugboard] [-w rotors] [-p rotor_positions] [-u reflector]
+[-q] [-r] [-w \fIrotors\fP] [-p \fIpositions\fP] [-u \fIreflector\fP] [-s \fIplugboard\fP]
+.br
+.B enigmacli
+-h | -v
 .SH DESCRIPTION
-This is a CLI Enigma simulator. It is case-agnostic, and reads from stdin and outputs to stdout by default.
+This is a CLI Enigma simulator. It encrypts standard input to standard output, keeping the case of each letter and
+passing everything else through. It prints the settings to standard error first, so standard output holds only the text\.
+The Enigma is symmetric, so the same settings decrypt\.
 .PP
 Rotors and positions are listed left to right, as in historical key sheets: the last one is the right-hand (fast) rotor\.
-.PP
-Ring settings and the M4's Beta and Gamma rotors and thin reflectors are not supported\.
-.SH USAGE
+For an M4, list Beta or Gamma first and use reflector B-thin or C-thin\. Ring settings are not supported\.
+Invalid settings are reported and the exit status is 1\.
+.SH OPTIONS
 .TP
-.B -p
-Set the initial rotor (Walze) positions (e\.g\. \fB'ABC'\fP)
+.B -w rotors
+Rotors (Walzen), left to right (e\.g\. \fB'I II III'\fP or \fB'Beta II IV I'\fP)\.
 .TP
-.B -s
-Set the plugboard (Steckerbrett) configuration (e\.g\. \fB'ABCDEF'\fP)
+.B -p positions
+Start position of each rotor, left to right (e\.g\. \fB'ABC'\fP)\.
 .TP
-.B -u
-Set the reflector (Umkehrwalze) (e\.g\. \fB'B'\fP)
+.B -u reflector
+Reflector (Umkehrwalze): A, B, C, or B-thin or C-thin for an M4\.
 .TP
-.B -w
-Set the rotor (Walze) configuration (e\.g\. \fB'I II III'\fP)
+.B -s plugboard
+Plugboard (Steckerbrett) pairs (e\.g\. \fB'ABCDEF'\fP)\.
 .TP
 .B -r
-Generate a random Enigma configuration.
+Random settings, printed to standard error\.
+.TP
+.B -q
+Do not print the settings\.
+.TP
+.B -h, --help
+Print the help\.
+.TP
+.B -v, --version
+Print the version\.
 .SH AUTHOR
 Written by Ben O'Neill <ben@oneill.sh>.
 .SH BUGS
