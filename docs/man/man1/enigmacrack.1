@@ -1,75 +1,100 @@
-.TH ENIGMACRACK 1 "January 2026" "libenigma" "User Commands"
+.TH ENIGMACRACK 1 "December 2026" "libenigma" "User Commands"
 .SH NAME
 enigmacrack \- Cryptanalysis tools to break Enigma ciphers
 .SH SYNOPSIS
 .B enigmacrack
-method target [options] ciphertext
+.I method target
+[\fIoptions\fP] [\fIciphertext\fP | \fIfile\fP]
+.br
+.B enigmacrack shell
+.br
+.B enigmacrack
+\-h | \-v
 .SH DESCRIPTION
-This program allows you to use Index of Coincidence (ioc) and n-grams (ngram)
-cryptanalysis methods to break Enigma ciphers.
-There are some general options that can be used with either method. If you
-have narrowed down the potential settings, you can exclude irrelevant configurations
-from testing in further analysis using the \fB-w\fP, \fB-p\fP, \fB-u\fP, and \fB-s\fP options.
+This program cracks Enigma ciphertext with the Index of Coincidence (ioc), n-gram (ngram)
+or dictionary (dict) methods. Each target except \fBall\fP varies one part of the key and keeps the
+rest from the \fB-w\fP, \fB-p\fP, \fB-u\fP and \fB-s\fP options; \fBall\fP searches the whole key.
 .PP
-Rotors and positions are listed left to right, as in historical key sheets: the last one is the right-hand (fast) rotor\.
+The ciphertext is the last argument, the file it names, or standard input when it is left out or is
+\(lq-\(rq. Options may come before or after it. Only letters are used, upper-cased; spaces, punctuation
+and line breaks are removed.
 .PP
-Ring settings and the M4's Beta and Gamma rotors and thin reflectors are not supported\.
-.SH USAGE
+Results are printed best first as the score, markers, and the key as
+rotors|positions|reflector|plugboard. The markers are D (two dictionary words found), F (letter
+frequencies match, shell only) and P (the known plaintext appears). Errors exit with status 1.
+.PP
+Rotors and positions are listed left to right, as in historical key sheets: the last one is the
+right-hand (fast) rotor\. Ring settings are not supported\.
+.PP
+\fBenigmacrack shell\fP starts an interactive shell; type \fBhelp\fP there for its commands.
+.SH ENIGMA SETTINGS
 .TP
 .B -w rotors
-Set the rotor configuration (e\.g\. 'I II III')\.
+Rotors, left to right (e\.g\. 'I II III', or 'Beta II IV I' for an M4)\. A Greek wheel (Beta or Gamma) can only be first of four, and needs a thin reflector (B-thin if \fB-u\fP is not given)\.
 .TP
 .B -p positions
-Set the initial rotor positions (e\.g\. 'ABC')\.
+Start positions, one letter per rotor (e\.g\. 'ABC')\.
 .TP
 .B -u reflector
-Set the reflector (e\.g\. 'B')\.
+Reflector: A, B, C, or B-thin or C-thin for an M4\.
 .TP
 .B -s plugboard
-Set the plugboard pairs (e\.g\. 'ABCDEF')\.
+Plugboard pairs (e\.g\. 'ABCDEF')\.
+.TP
+.B -r machine
+For \fBall\fP without \fB-w\fP: 3 (default), 4 or M4\.
 .SH CRYPTANALYSIS SETTINGS
 .TP
+.B -n file
+N-gram file, made with \fBgenngrams\fP(1)\. Needed by the ngram method\.
+.TP
+.B -d file
+Dictionary, one word per line, in any order and case\. Results whose plaintext holds two dictionary words are marked D\. Needed by the dict method\.
+.TP
+.B -x
+Words in the plaintext are separated by X (for \fB-d\fP)\.
+.TP
 .B -c plaintext
-Set the known plaintext\.
-.TP
-.B -C position
-Set the position of known plaintext\.
-.TP
-.B -d path
-Load dictionary words from the given file\. Dictionary must contain one word per line, be sorted alphabetically, and be all uppercase\.
-.TP
-.B -F percent
-Only plugboard-climb this share of each rotor order's start positions in the 'all' coarse stage, picked by plain Index of Coincidence (default 100)\. Faster, but may drop the correct setting when the plugboard is heavy\.
+Known plaintext: results whose plaintext contains it are marked P\.
 .TP
 .B -k count
 Number of coarse-stage candidates to refine for the 'all' target (default 20000)\.
 .TP
-.B -l language
-Set the language ('english' or 'german', for IOC method)\.
-.TP
-.B -m float
-Set the minimum score threshold (REQUIRED)\.
-.TP
-.B -M float
-Set the maximum score threshold (REQUIRED)\.
-.TP
-.B -n file
-Load n-grams from the given file\.
-.TP
 .B -P moves
 Plugboard hill-climbing moves per setting in the 'all' coarse stage (default 13)\. 0 disables the climb, which is much faster but only copes with a light plugboard\.
 .TP
-.B -x
-Assume X-separated words in plaintext\.
+.B -F percent
+Only plugboard-climb this share of each rotor order's start positions in the 'all' coarse stage, picked by plain Index of Coincidence (default 100)\. Faster, but may drop the correct setting when the plugboard is heavy\.
+.SH OUTPUT
+.TP
+.B -t count
+Print the best \fIcount\fP results (default 10; 0 prints all)\.
+.TP
+.B -o
+Also print each result's plaintext\.
+.TP
+.B -m score
+Print only results scoring at least \fIscore\fP\.
+.TP
+.B -M score
+Print only results scoring at most \fIscore\fP\.
+.TP
+.B -h
+Print the help\.
+.TP
+.B -v
+Print the version\.
 .SH IOC METHOD
 The \fBioc\fP method uses Index of Coincidence for cryptanalysis\. The Index of Coincidence measures
 how likely it is to draw two random letters from a given text\. As correct settings are discovered,
 intermediary plaintexts should approach the established Index of Coincidence value for its language\.
 Utilizing this method, it is possible to decrypt ciphertext with no known settings in a short amount of time,
-given we know the language the source text was written in\. This requires some user intervention, however\.
+given we know the language the source text was written in\. Each run varies one part of the key, so cracking a whole key takes several runs\.
 .SH NGRAM METHOD
 The \fBngram\fP method uses n-grams for cryptanalysis\. n-grams may be generated from a corpus using the \fBgenngrams\fP
-script.
+script\. Scores are mean log10 probabilities: negative, and higher is better\.
+.SH DICT METHOD
+The \fBdict\fP method scores 1 if the plaintext holds two dictionary words (\fB-d\fP), else 0\.
 .SH TARGETS
 .TP
 .B rotor[1-4]
@@ -88,12 +113,12 @@ Crack the initial rotor positions\.
 Crack the reflector (Umkehrwalze)\.
 .TP
 .B plugboard
-Crack a plugboard (Steckerbrett) setting\.
+Add the plug pair that scores best to the plugboard from \fB-s\fP (each run adds one)\.
 .TP
 .B all
 Crack rotors, positions, reflector and plugboard jointly (ngram method only; see JOINT SEARCH)\.
 .SH JOINT SEARCH
-The 'all' target searches every component at once in two stages\. The coarse stage scores every rotor order, reflector and initial position by the Index of Coincidence reached after hill-climbing the plugboard (see -P), keeping the best -k with their plugboard estimates\. Only the input side of the plugboard affects the Index of Coincidence, which makes each climbing move cheap\. The refinement stage then refines each survivor's plugboard by hill-climbing on the n-gram score\. Results are printed best first\. The number of rotors (3 or 4) is taken from -w (default 3)\. A 4-rotor search covers 130 times as many settings as a 3-rotor one\. The coarse stage uses all cores when built with OpenMP\.
+The 'all' target searches every component at once in two stages\. The coarse stage scores every rotor order, reflector and initial position by the Index of Coincidence reached after hill-climbing the plugboard (see -P), keeping the best -k with their plugboard estimates\. Only the input side of the plugboard affects the Index of Coincidence, which makes each climbing move cheap\. The refinement stage then refines each survivor's plugboard by hill-climbing on the n-gram score\. Results are printed best first\. \fB-r\fP picks the machine: 3 rotors (default), 4 rotors from I-VIII, or M4 (Beta or Gamma with B-thin or C-thin)\. \fB-w\fP keeps the rotor order fixed instead and \fB-u\fP the reflector, which makes the search far quicker\. \fB-s\fP is the plugboard the search starts from; \fB-p\fP is not used\. A 4-rotor search covers 130 times as many settings as a 3-rotor one\. The coarse stage uses all cores when built with OpenMP\.
 .SH AUTHOR
 Written by Ben O'Neill <ben@oneill.sh>.
 .SH BUGS

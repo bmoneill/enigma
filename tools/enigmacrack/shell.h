@@ -31,13 +31,11 @@
 /* ── Analysis methods ───────────────────────────────────────────────────── */
 #define SHELL_METHOD_IOC   1
 #define SHELL_METHOD_NGRAM 2
+#define SHELL_METHOD_DICT  3
 
 /* ── Display limit ──────────────────────────────────────────────────────── */
 /** Maximum number of top scores shown by 'score' / 'analyze'. */
 #define SHELL_DISPLAY_SCORES 10
-
-/* ── Ciphertext buffer ──────────────────────────────────────────────────── */
-#define SHELL_CIPHER_MAX 4096
 
 /**
  * @brief Start the interactive Enigma cracking shell.

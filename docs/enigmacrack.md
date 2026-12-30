@@ -9,59 +9,90 @@
 ## Table of Contents
 
 - [Usage](#usage)
+  - [Interactive shell](#interactive-shell)
 - [Options](#options)
-  - [Enigma Settings](#enigma-settings)
-  - [Cryptanalysis Settings](#cryptanalysis-settings)
+  - [Enigma settings](#enigma-settings)
+  - [Cryptanalysis settings](#cryptanalysis-settings)
+  - [Output](#output)
 - [Methods](#methods)
   - [Index of Coincidence](#ioc)
   - [N-Grams](#ngram)
+  - [Dictionary](#dict)
 - [Targets](#targets)
+- [Joint search](#joint-search)
 
 ## Usage
 
 ```shell
-enigmacrack [method target [options] ciphertext]|shell
+enigmacrack method target [options] [ciphertext | file]
+enigmacrack shell
+enigmacrack -h | -v
 ```
 
-## Options
+The ciphertext is the last argument, the file it names, or standard input when
+it is left out or is `-`. Options may come before or after it. Only letters are
+used: spaces, punctuation and line breaks are removed (they are not enciphered),
+and lower case is read as upper case.
+
+Results are printed best first, one per line, as the score, markers, and the
+key as `rotors|positions|reflector|plugboard`. The markers are `D` (two
+dictionary words found, see `-d`), `F` (letter frequencies match, shell only)
+and `P` (the known plaintext appears, see `-c`). Errors exit with status 1.
 
 ### Interactive shell
 
-Run `enigmacrack shell` to enter an interactive shell for cracking Enigma
-ciphertext. The shell provides a command-line interface for running
-cryptanalysis methods and managing settings.
+Run `enigmacrack shell` to enter an interactive shell. Type `help` there for the
+commands. Commands and names are case-insensitive. The shell offers the same
+methods and targets as the command line: `set` changes the machine, the method
+and the options below (`set known`, `set xsep`, `set minscore`, `set maxscore`),
+`attribute` chooses which parts of the key to vary, `analyze` cracks them, and
+`search` runs the [joint search](#joint-search) (`set keep`, `set candidates`,
+`set plugmoves` and `set climb` match `-w`/`-u`, `-k`, `-P` and `-F`).
 
-### Enigma Settings
+## Options
 
-| Flag           | Description                                    |
-| -------------- | ---------------------------------------------- |
-| `-w rotors`    | Set the rotor configuration (e.g. 'I II III'). |
-| `-p positions` | Set the initial rotor positions (e.g. 'ABC').  |
-| `-u reflector` | Set the reflector (e.g. 'B').                  |
-| `-s plugboard` | Set the plugboard pairs (e.g. 'ABCDEF').       |
+### Enigma settings
+
+| Flag           | Description |
+| -------------- | ----------- |
+| `-w rotors`    | Rotors, left to right (e.g. `'I II III'`, or `'Beta II IV I'` for an M4). |
+| `-p positions` | Start positions, one letter per rotor (e.g. `ABC`). |
+| `-u reflector` | Reflector: `A`, `B` or `C`, or `B-thin` or `C-thin` for an M4. |
+| `-s plugboard` | Plugboard pairs (e.g. `ABCDEF`). |
+| `-r machine`   | For `all` without `-w`: `3` (default), `4` or `M4`. |
 
 Rotors and positions are listed **left to right**, as in historical key sheets:
-the last rotor is the right-hand (fast) one. `-w` takes 3 or 4 different rotors
-and `-p` one letter per rotor. Results are printed the same way.
+the last rotor is the right-hand (fast) one. `-w` takes 3 or 4 different rotors;
+a Greek wheel (Beta or Gamma) can only be the first of four, and needs a thin
+reflector (B-thin is used if `-u` is not given). Results are printed the same
+way. Ring settings are not supported, so ciphertext made with rings other than
+A cannot be cracked.
 
-Ring settings and the M4's Beta and Gamma rotors and thin reflectors are not
-supported, so ciphertext made with them cannot be cracked.
+### Cryptanalysis settings
 
-### Cryptanalysis Settings
-
-| Flag           | Description                                                                                                                           |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `-c plaintext` | Set the known plaintext.                                                                                                              |
-| `-C position`  | Set the position of known plaintext.                                                                                                  |
-| `-d path`      | Load dictionary words from the given file. Dictionary must contain one word per line, be sorted alphabetically, and be all uppercase. |
-| `-F percent`   | Share of start positions to plugboard-climb in the `all` coarse stage (default 100). See [Joint search](#joint-search). |
-| `-k count`     | Number of coarse-stage candidates to refine for the `all` target (default 20000). |
-| `-l language`  | Set the language ('english' or 'german', for IOC method).                                                                             |
-| `-m float`     | (**REQUIRED**) Set the minimum score threshold.                                                                                       |
-| `-M float`     | (**REQUIRED**) Set the maximum score threshold.                                                                                       |
-| `-n file`      | Load n-grams from the given file.                                                                                                     |
+| Flag           | Description |
+| -------------- | ----------- |
+| `-n file`      | N-gram file, made with [genngrams](genngrams.md). Needed by the `ngram` method. |
+| `-d file`      | Dictionary, one word per line, in any order and case. Results whose plaintext holds two dictionary words are marked `D`. Needed by the `dict` method. |
+| `-x`           | Words in the plaintext are separated by X (for `-d`). |
+| `-c plaintext` | Known plaintext: results whose plaintext contains it anywhere are marked `P`. |
+| `-k count`     | Candidates the `all` target refines (default 20000). |
 | `-P moves`     | Plugboard moves per setting in the `all` coarse stage (default 13; 0 disables). See [Joint search](#joint-search). |
-| `-x`           | Assume X-separated words in plaintext.                                                                                                |
+| `-F percent`   | Share of start positions to plugboard-climb in the `all` coarse stage (default 100). |
+
+### Output
+
+| Flag       | Description |
+| ---------- | ----------- |
+| `-t count` | Print the best `count` results (default 10; 0 prints all). |
+| `-o`       | Also print each result's plaintext. |
+| `-m score` | Print only results scoring at least `score`. |
+| `-M score` | Print only results scoring at most `score`. |
+| `-h`       | Print the help. |
+| `-v`       | Print the version. |
+
+`-l` (language) has been removed: it did not change the results. It is still
+accepted, with a warning.
 
 ## Methods
 
@@ -74,12 +105,21 @@ approach the established Index of Coincidence value for its language.
 
 Utilizing this method, it is possible to decrypt ciphertext with no known
 settings in a short amount of time, given we know the language the source text
-was written in. This requires some user intervention, however.
+was written in. Each run varies one part of the key (one target), keeping the
+rest from `-w`, `-p`, `-u` and `-s`, so cracking a whole key takes several runs.
+English text has an Index of Coincidence of about 0.067 and German about 0.076;
+random text about 0.038.
 
 ### ngram
 
 Use n-grams for cryptanalysis. n-grams may be generated from a corpus using the [genngrams](../tools/genngrams.sh)
-script.
+script. Scores are mean log10 probabilities: they are negative, and higher is
+better.
+
+### dict
+
+Score 1 if the plaintext holds two words from the dictionary (`-d`), else 0.
+Use it with `-x` for X-separated plaintext.
 
 ## Targets
 
@@ -90,7 +130,7 @@ script.
 | `position[1-4]` | Crack one initial rotor position, numbered left to right as in `-p`.          |
 | `positions`     | Crack all initial rotor positions.                                            |
 | `reflector`     | Crack the reflector (Umkehrwalze).                                            |
-| `plugboard`     | Crack a plugboard (Steckerbrett) setting.                                     |
+| `plugboard`     | Add the plug pair that scores best to the plugboard from `-s` (each run adds one). |
 | `all`           | Crack everything at once (`ngram` method only). See [Joint search](#joint-search). |
 
 ## Joint search
@@ -100,7 +140,7 @@ cannot be used when more than one component is unknown. The `all` target
 searches rotor order, reflector, initial positions and plugboard together:
 
 ```shell
-enigmacrack ngram all -w 'I II III' -n trigrams.txt CIPHERTEXT
+enigmacrack ngram all -n trigrams.txt ciphertext.txt
 ```
 
 It works in two stages:
@@ -113,9 +153,13 @@ It works in two stages:
    hill-climbing on the n-gram score, starting from the coarse estimate.
 
 Results are sorted best first; a correct solution scores far above the rest.
-The number of rotors (3 or 4) comes from `-w` (default 3). If `-w` lists a
-Greek wheel first (for example `-w 'Beta I II III'`), the search covers real M4
-keys: Beta or Gamma at any position with B-thin or C-thin.
+
+`-r` picks the machine: `3` rotors (default), `4` rotors from I-VIII, or `M4`,
+which covers real M4 keys: Beta or Gamma at any position with B-thin or C-thin.
+`-w` keeps the rotor order fixed instead (and sets the machine), and `-u` the
+reflector, which makes the search far quicker: the README tutorial with both
+takes about 10 CPU-seconds. `-s` gives the plugboard the search starts from.
+`-p` is not used, since every start position is searched.
 
 ### Why the coarse stage climbs the plugboard
 

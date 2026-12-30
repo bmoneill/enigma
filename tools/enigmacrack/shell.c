@@ -1,35 +1,12 @@
 /**
  * @file enigmacrack/shell.c
  *
- * Interactive shell for cracking Enigma machine configurations.
- *
- * Commands (all case-insensitive):
- *   lddict  <file>          ldd    Load dictionary file
- *   ldfreq  <file>          ldf    Load letter-frequency file
- *   ldngram <file>          ldn    Load n-gram file
- *   ldcipher <file>         ldc    Load ciphertext from file
- *   score                   sc     Show top 10 scores from last analysis
- *   set method <ioc|ngram>  sm     Set scoring method
- *   set lang <english|german>      Set IOC score range for language
- *   set minscore <f>               Set minimum IOC score threshold
- *   set maxscore <f>               Set maximum IOC score threshold
- *   set cipher  <text>             Set ciphertext inline
- *   set rotors  <I II III>         Set rotor configuration
- *   set positions <ABC>            Set rotor starting positions
- *   set reflector <A|B|C>          Set reflector
- *   set plugboard <ABCD>           Set plugboard pairs
- *   attribute <name> on|off  attr  Toggle analysis attribute
- *     Names: r0 r1 r2 r3  r0p r1p r2p r3p  reflector  plugboard
- *   analyze                  an    Run analysis over varied attributes
- *   show config              cfg   Show current Enigma + shell state
- *   show vary                vars  Show which attributes are varied
- *   show scores                    Same as 'score'
- *   clear [scores]                 Clear the score list
- *   help                    h  ?   This help text
- *   exit                    quit q Quit
+ * Interactive shell for cracking Enigma machine configurations. The commands are listed by
+ * cmd_help() and in docs/enigmacrack.md; they are case-insensitive.
  */
 #include "shell.h"
 
+#include "enigma/brute.h"
 #include "enigma/crack.h"
 #include "enigma/enigma.h"
 #include "enigma/io.h"
@@ -50,14 +27,16 @@ typedef float (*ScoreFunc)(const EnigmaCrackParams*, const char*);
 /* ─────────────────────────────────────────────────────────────────────────
  * Shell state
  * ───────────────────────────────────────────────────────────────────────── */
-#define INPUT_BUF_SIZE 512
-#define INITIAL_SCORES 64
-
 static EnigmaCrackParams g_cfg;
-static char              g_cipher[SHELL_CIPHER_MAX];
+static char*             g_cipher      = NULL;
+static char*             g_known       = NULL;
 static int               g_method      = SHELL_METHOD_IOC;
 static int               g_vary        = 0;
 static int               g_freq_loaded = 0;
+static int               g_bounds      = 0; /* 1: minimum score set, 2: maximum score set */
+static int               g_candidates  = 20000;
+static int               g_plug_moves  = 13;
+static float             g_climb       = 100.0f;
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Forward declarations
@@ -70,6 +49,7 @@ static void        cmd_score(void);
 static void        cmd_set(const char*);
 static void        cmd_attribute(const char*);
 static void        cmd_analyze(void);
+static void        cmd_search(void);
 static void        cmd_show(const char*);
 static void        cmd_clear(const char*);
 static void        cmd_help(void);
@@ -81,37 +61,40 @@ static ScoreFunc   pick_score_func(void);
 static void        lower_copy(char*, const char*, size_t);
 static const char* skip_ws(const char*);
 static void        extract_token(const char*, char*, size_t, const char**);
+static char*       read_line(FILE*);
+static int         set_flag(const char*, const char*, int);
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Entry point
  * ───────────────────────────────────────────────────────────────────────── */
 int start_shell(void) {
-    memset(&g_cfg, 0, sizeof(EnigmaCrackParams));
-    enigma_init_default_config(&g_cfg.enigma);
-    g_cipher[0]                   = '\0';
-
-    g_cfg.score_list              = malloc(sizeof(EnigmaScoreList));
-    g_cfg.score_list->scores      = malloc(INITIAL_SCORES * sizeof(EnigmaScore));
-    g_cfg.score_list->score_count = 0;
-    g_cfg.score_list->max_scores  = INITIAL_SCORES;
-
-    g_method                      = SHELL_METHOD_IOC;
-    g_vary                        = 0;
-    g_freq_loaded                 = 0;
-    g_cfg.min_score               = ENIGMA_IOC_ENGLISH_MIN;
-    g_cfg.max_score               = ENIGMA_IOC_ENGLISH_MAX;
+    EnigmaCrackParams* params = enigma_crack_params_new();
+    if (!params) {
+        fprintf(stderr, "Out of memory\n");
+        return 1;
+    }
+    g_cfg = *params;
+    free(params); // g_cfg now owns the score list
+    g_cipher      = NULL;
+    g_known       = NULL;
+    g_method      = SHELL_METHOD_IOC;
+    g_vary        = 0;
+    g_freq_loaded = 0;
+    g_bounds      = 0;
 
     printf("enigmacrack shell  (libenigma %s)\n", enigma_version());
     printf("Type 'help' or '?' for available commands.\n\n");
 
-    char input[INPUT_BUF_SIZE];
-    int  running = 1;
+    char* input   = NULL;
+    int   running = 1;
 
     while (running) {
         printf("enigmacrack> ");
         fflush(stdout);
 
-        if (!fgets(input, sizeof(input), stdin)) {
+        free(input);
+        input = read_line(stdin);
+        if (!input) {
             printf("\n");
             break;
         }
@@ -149,8 +132,8 @@ int start_shell(void) {
             cmd_set(args);
 
         } else if (!strcmp(first, "sm")) {
-            char tmp[INPUT_BUF_SIZE];
-            snprintf(tmp, sizeof(tmp), "method %s", args ? args : "");
+            char tmp[64];
+            snprintf(tmp, sizeof(tmp), "method %.40s", args ? args : "");
             cmd_set(tmp);
 
         } else if (!strcmp(first, "attribute") || !strcmp(first, "attr")) {
@@ -158,6 +141,9 @@ int start_shell(void) {
 
         } else if (!strcmp(first, "analyze") || !strcmp(first, "analyse") || !strcmp(first, "an")) {
             cmd_analyze();
+
+        } else if (!strcmp(first, "search") || !strcmp(first, "all")) {
+            cmd_search();
 
         } else if (!strcmp(first, "show")) {
             cmd_show(args);
@@ -179,12 +165,13 @@ int start_shell(void) {
         }
     }
 
-    if (g_cfg.dictionary)
-        enigma_free_dict(&g_cfg);
-    if (g_cfg.ngrams)
-        free(g_cfg.ngrams);
+    free(input);
+    enigma_free_dict(&g_cfg);
+    free(g_cfg.ngrams);
     free(g_cfg.score_list->scores);
     free(g_cfg.score_list);
+    free(g_cipher);
+    free(g_known);
 
     return 0;
 }
@@ -198,14 +185,18 @@ static void cmd_lddict(const char* path) {
         printf("Usage: lddict <file>  (ldd)\n");
         return;
     }
-    if (g_cfg.dictionary)
-        enigma_free_dict(&g_cfg);
-    g_cfg.dictionary = NULL;
-    if (enigma_load_dict_f(&g_cfg, path)) {
+    // Load into a scratch copy, so a failed load keeps the dictionary already loaded
+    EnigmaCrackParams loaded;
+    memset(&loaded, 0, sizeof(loaded));
+    if (enigma_load_dict_f(&loaded, path)) {
+        enigma_free_dict(&loaded);
         printf("Error: failed to load dictionary from '%s'.\n", path);
-    } else {
-        printf("Dictionary loaded from '%s'.\n", path);
+        return;
     }
+    enigma_free_dict(&g_cfg);
+    g_cfg.dictionary = loaded.dictionary;
+    g_cfg.flags |= ENIGMA_FLAG_DICTIONARY_MATCH;
+    printf("Dictionary loaded from '%s'. Results with two dictionary words are marked D.\n", path);
 }
 
 static void cmd_ldfreq(const char* path) {
@@ -247,7 +238,7 @@ static void cmd_ldfreq(const char* path) {
 
     memcpy(g_cfg.frequency_targets, freqs, sizeof(freqs));
     g_cfg.frequency_offset = 0.01f;
-    g_cfg.flags |= 2; /* enable frequency matching in scoring */
+    g_cfg.flags |= ENIGMA_FLAG_FREQUENCY;
     g_freq_loaded = 1;
     printf("Frequency table loaded (%d entries) from '%s'.\n", loaded, path);
 }
@@ -257,10 +248,7 @@ static void cmd_ldngram(const char* path) {
         printf("Usage: ldngram <file>  (ldn)\n");
         return;
     }
-    if (g_cfg.ngrams) {
-        free(g_cfg.ngrams);
-        g_cfg.ngrams = NULL;
-    }
+    // A failed load keeps the table already loaded
     if (enigma_load_ngrams(&g_cfg, path)) {
         printf("Error: failed to load n-grams from '%s'.\n", path);
     } else {
@@ -281,8 +269,9 @@ static void cmd_score(void) { print_scores_top(SHELL_DISPLAY_SCORES); }
 static void cmd_set(const char* args) {
     if (!args || !*args) {
         printf("Usage: set <attribute> [value]\n");
-        printf("Attributes: method, lang, minscore, maxscore, cipher, rotors,\n");
-        printf("            positions, reflector, plugboard\n");
+        printf("Attributes: method, minscore, maxscore, cipher, known, xsep, rotors,\n");
+        printf("            positions, reflector, plugboard, candidates, plugmoves,\n");
+        printf("            climb, keep\n");
         return;
     }
 
@@ -292,7 +281,7 @@ static void cmd_set(const char* args) {
 
     if (!strcmp(attr, "method") || !strcmp(attr, "meth") || !strcmp(attr, "m")) {
         if (!val || !*val) {
-            printf("Usage: set method <ioc|ngram>\n");
+            printf("Usage: set method <ioc|ngram|dict>\n");
             return;
         }
         char mlow[16] = { 0 };
@@ -303,48 +292,133 @@ static void cmd_set(const char* args) {
         } else if (!strcmp(mlow, "ngram")) {
             g_method = SHELL_METHOD_NGRAM;
             printf("Method set to ngram.\n");
+        } else if (!strcmp(mlow, "dict")) {
+            g_method = SHELL_METHOD_DICT;
+            printf("Method set to dict (1 if two dictionary words appear, else 0).\n");
         } else {
-            printf("Unknown method '%s'. Use 'ioc' or 'ngram'.\n", val);
+            printf("Unknown method '%s'. Use 'ioc', 'ngram' or 'dict'.\n", val);
         }
 
     } else if (!strcmp(attr, "lang") || !strcmp(attr, "language")) {
-        if (!val || !*val) {
-            printf("Usage: set lang <english|german>\n");
+        printf("'set lang' has been removed: it did not change the results. Use 'set minscore'\n");
+        printf("and 'set maxscore' to show only results within a score range.\n");
+
+    } else if (!strcmp(attr, "minscore") || !strcmp(attr, "mins") || !strcmp(attr, "maxscore")
+               || !strcmp(attr, "maxs")) {
+        int   isMin = attr[2] == 'n';
+        int   bit   = isMin ? 1 : 2;
+        char  low[16];
+        char* end;
+        lower_copy(low, (val && *val) ? val : "", sizeof(low));
+        if (!*low) {
+            printf("Usage: set %s <score|off>\n", isMin ? "minscore" : "maxscore");
             return;
         }
-        char llow[16] = { 0 };
-        lower_copy(llow, val, sizeof(llow));
-        if (!strcmp(llow, "english")) {
-            g_cfg.min_score = ENIGMA_IOC_ENGLISH_MIN;
-            g_cfg.max_score = ENIGMA_IOC_ENGLISH_MAX;
-            printf("Language: English (IOC range %.4f - %.4f).\n",
-                   g_cfg.min_score,
-                   g_cfg.max_score);
-        } else if (!strcmp(llow, "german")) {
-            g_cfg.min_score = ENIGMA_IOC_GERMAN_MIN;
-            g_cfg.max_score = ENIGMA_IOC_GERMAN_MAX;
-            printf("Language: German  (IOC range %.4f - %.4f).\n",
-                   g_cfg.min_score,
-                   g_cfg.max_score);
+        if (!strcmp(low, "off")) {
+            g_bounds &= ~bit;
+            printf("%s score filter off.\n", isMin ? "Minimum" : "Maximum");
+            return;
+        }
+        float score = strtof(val, &end);
+        if (end == val || *skip_ws(end)) {
+            printf("Error: '%s' is not a number.\n", val);
+            return;
+        }
+        if (isMin) {
+            g_cfg.min_score = score;
         } else {
-            printf("Unknown language '%s'. Use 'english' or 'german'.\n", val);
+            g_cfg.max_score = score;
         }
+        g_bounds |= bit;
+        printf("Showing only results scoring %s %.6f.\n", isMin ? "at least" : "at most", score);
 
-    } else if (!strcmp(attr, "minscore") || !strcmp(attr, "mins")) {
-        if (!val || !*val) {
-            printf("Usage: set minscore <float>\n");
+    } else if (!strcmp(attr, "known") || !strcmp(attr, "crib")) {
+        char low[8];
+        lower_copy(low, (val && *val) ? val : "", sizeof(low));
+        if (!*low) {
+            printf("Usage: set known <plaintext|off>\n");
             return;
         }
-        g_cfg.min_score = (float) atof(val);
-        printf("Min score set to %.6f.\n", g_cfg.min_score);
-
-    } else if (!strcmp(attr, "maxscore") || !strcmp(attr, "maxs")) {
-        if (!val || !*val) {
-            printf("Usage: set maxscore <float>\n");
+        if (!strcmp(low, "off")) {
+            g_cfg.flags &= ~ENIGMA_FLAG_KNOWN_PLAINTEXT;
+            printf("Known plaintext off.\n");
             return;
         }
-        g_cfg.max_score = (float) atof(val);
-        printf("Max score set to %.6f.\n", g_cfg.max_score);
+        char* known = malloc(strlen(val) + 1);
+        if (!known) {
+            printf("Error: out of memory.\n");
+            return;
+        }
+        size_t n = 0;
+        for (const char* p = val; *p; p++) {
+            if (isalpha((unsigned char) *p)) {
+                known[n++] = (char) toupper((unsigned char) *p);
+            }
+        }
+        known[n] = '\0';
+        if (n == 0) {
+            free(known);
+            printf("Error: the known plaintext has no letters.\n");
+            return;
+        }
+        free(g_known);
+        g_known                      = known;
+        g_cfg.known_plaintext        = g_known;
+        g_cfg.known_plaintext_length = (int) n;
+        g_cfg.flags |= ENIGMA_FLAG_KNOWN_PLAINTEXT;
+        printf("Known plaintext set: results that contain %s are marked P.\n", g_known);
+
+    } else if (!strcmp(attr, "xsep") || !strcmp(attr, "x")) {
+        if (set_flag(val, "X-separated words", ENIGMA_FLAG_X_SEPARATED)) {
+            printf("Usage: set xsep <on|off>\n");
+        }
+
+    } else if (!strcmp(attr, "candidates") || !strcmp(attr, "plugmoves")
+               || !strcmp(attr, "climb")) {
+        char* end;
+        float v = (val && *val) ? strtof(val, &end) : 0.0f;
+        if (!val || !*val || end == val || *skip_ws(end)) {
+            printf("Usage: set %s <number>\n", attr);
+            return;
+        }
+        if (attr[0] == 'c' && attr[1] == 'a') {
+            if (v < 1 || v != (int) v) {
+                printf("Error: candidates must be a positive whole number.\n");
+                return;
+            }
+            g_candidates = (int) v;
+        } else if (attr[0] == 'p') {
+            if (v < 0 || v != (int) v) {
+                printf("Error: plugmoves must be a whole number, 0 or more.\n");
+                return;
+            }
+            g_plug_moves = (int) v;
+        } else {
+            if (!(v > 0.0f) || v > 100.0f) {
+                printf("Error: climb must be above 0 and at most 100.\n");
+                return;
+            }
+            g_climb = v;
+        }
+        printf("%s set to %g.\n", attr, v);
+
+    } else if (!strcmp(attr, "keep")) {
+        char low[16];
+        lower_copy(low, (val && *val) ? val : "", sizeof(low));
+        if (!strcmp(low, "none")) {
+            g_cfg.fixed = 0;
+        } else if (!strcmp(low, "rotors")) {
+            g_cfg.fixed = ENIGMA_ROTORS_DEFINED;
+        } else if (!strcmp(low, "reflector")) {
+            g_cfg.fixed = ENIGMA_REFLECTOR_DEFINED;
+        } else if (!strcmp(low, "both")) {
+            g_cfg.fixed = ENIGMA_ROTORS_DEFINED | ENIGMA_REFLECTOR_DEFINED;
+        } else {
+            printf("Usage: set keep <none|rotors|reflector|both>\n");
+            printf("  What 'search' keeps from the current settings instead of searching.\n");
+            return;
+        }
+        printf("'search' will keep: %s.\n", low);
 
     } else if (!strcmp(attr, "cipher") || !strcmp(attr, "ciphertext") || !strcmp(attr, "ct")) {
         if (!val || !*val) {
@@ -360,7 +434,7 @@ static void cmd_set(const char* args) {
         }
         if (enigma_load_rotor_config(&g_cfg.enigma, val)) {
             printf("Error: invalid rotor spec '%s'.\n", val);
-            printf("Valid rotor names: I, II, III, IV, V, VI, VII, VIII\n");
+            printf("Valid rotor names: I to VIII, or Beta or Gamma first of four for an M4\n");
         } else {
             printf("Rotors set to: %s\n", val);
         }
@@ -380,11 +454,11 @@ static void cmd_set(const char* args) {
 
     } else if (!strcmp(attr, "reflector") || !strcmp(attr, "refl") || !strcmp(attr, "u")) {
         if (!val || !*val) {
-            printf("Usage: set reflector <A|B|C>\n");
+            printf("Usage: set reflector <A|B|C|B-thin|C-thin>\n");
             return;
         }
         if (enigma_load_reflector_config(&g_cfg.enigma, val)) {
-            printf("Error: invalid reflector '%s'. Valid: A, B, C\n", val);
+            printf("Error: invalid reflector '%s'. Valid: A, B, C, B-thin, C-thin\n", val);
         } else {
             printf("Reflector set to: %s\n", val);
         }
@@ -402,9 +476,7 @@ static void cmd_set(const char* args) {
         }
 
     } else {
-        printf("Unknown attribute '%s'.\n", attr);
-        printf("Valid: method, lang, minscore, maxscore, cipher, rotors, positions,\n");
-        printf("       reflector, plugboard\n");
+        printf("Unknown attribute '%s'. Type 'set' for the list.\n", attr);
     }
 }
 
@@ -488,6 +560,10 @@ static void cmd_analyze(void) {
     ScoreFunc scoreFunc = pick_score_func();
     if (!scoreFunc)
         return;
+    if (enigma_validate_config(&g_cfg.enigma)) {
+        printf("Error: the current settings do not make a valid machine (see 'show config').\n");
+        return;
+    }
 
     g_cfg.score_list->score_count = 0;
 
@@ -579,6 +655,39 @@ static void cmd_analyze(void) {
     print_scores_top(SHELL_DISPLAY_SCORES);
 }
 
+static void cmd_search(void) {
+    if (!g_cfg.ciphertext || g_cfg.ciphertext_length < 4) {
+        printf("Error: set at least 4 letters of ciphertext first ('set cipher' or 'ldcipher').\n");
+        return;
+    }
+    if (!g_cfg.ngrams) {
+        printf("Error: the joint search scores with n-grams. Use 'ldngram <file>' first.\n");
+        return;
+    }
+    if (enigma_validate_config(&g_cfg.enigma)) {
+        printf("Error: the current settings do not make a valid machine (see 'show config').\n");
+        return;
+    }
+    ScoreFunc fine = g_cfg.n == 2   ? enigma_bigram_score
+                     : g_cfg.n == 3 ? enigma_trigram_score
+                                    : enigma_quadgram_score;
+
+    printf("Searching rotor order, positions, reflector and plugboard together"
+           " (%d rotors%s)...\n",
+           g_cfg.enigma.rotor_count,
+           enigma_is_greek_rotor(g_cfg.enigma.rotors[3]) ? ", M4" : "");
+    printf("This can take minutes to hours; see 'help search'.\n");
+    fflush(stdout);
+
+    g_cfg.score_list->score_count = 0;
+    if (enigma_crack_all(&g_cfg, g_candidates, g_plug_moves, g_climb / 100.0f, fine)) {
+        printf("Error: the search failed.\n");
+        return;
+    }
+    printf("Search complete. %d result(s).\n\n", g_cfg.score_list->score_count);
+    print_scores_top(SHELL_DISPLAY_SCORES);
+}
+
 static void cmd_show(const char* args) {
     char what[32] = { 0 };
     lower_copy(what, (args && *args) ? args : "", sizeof(what));
@@ -587,12 +696,28 @@ static void cmd_show(const char* args) {
         char buf[128];
         enigma_print_config(&g_cfg.enigma, buf);
         printf("Enigma config  : %s\n", buf);
-        printf("Method         : %s\n", g_method == SHELL_METHOD_IOC ? "IOC" : "ngram");
-        if (g_method == SHELL_METHOD_IOC) {
-            printf("IOC range      : %.6f - %.6f\n", g_cfg.min_score, g_cfg.max_score);
-        } else {
-            printf("N-gram n       : %d\n", g_cfg.n);
-        }
+        printf("Method         : %s\n",
+               g_method == SHELL_METHOD_IOC     ? "IOC"
+               : g_method == SHELL_METHOD_NGRAM ? "ngram"
+                                                : "dict");
+        printf("N-gram n       : %d\n", g_cfg.n);
+        printf("Score filter   : ");
+        if (g_bounds & 1)
+            printf("at least %.6f ", g_cfg.min_score);
+        if (g_bounds & 2)
+            printf("at most %.6f", g_cfg.max_score);
+        printf("%s\n", g_bounds ? "" : "none");
+        printf("Known text     : %s\n",
+               (g_cfg.flags & ENIGMA_FLAG_KNOWN_PLAINTEXT) ? g_cfg.known_plaintext : "(not set)");
+        printf("X-separated    : %s\n", (g_cfg.flags & ENIGMA_FLAG_X_SEPARATED) ? "on" : "off");
+        printf("Search         : candidates %d, plugmoves %d, climb %g%%, keep %s\n",
+               g_candidates,
+               g_plug_moves,
+               g_climb,
+               g_cfg.fixed == 0                          ? "none"
+               : g_cfg.fixed == ENIGMA_ROTORS_DEFINED    ? "rotors"
+               : g_cfg.fixed == ENIGMA_REFLECTOR_DEFINED ? "reflector"
+                                                         : "both");
         printf("Ciphertext     : ");
         if (g_cfg.ciphertext && g_cfg.ciphertext_length > 0) {
             int show = (int) g_cfg.ciphertext_length > 52 ? 52 : (int) g_cfg.ciphertext_length;
@@ -655,19 +780,21 @@ static void cmd_clear(const char* args) {
 static void cmd_help(void) {
     printf("enigmacrack shell -- interactive Enigma cryptanalysis\n\n"
            "Data loading:\n"
-           "  lddict  <file>    ldd   Dictionary file (one uppercase word per line)\n"
-           "  ldfreq  <file>    ldf   Letter-frequency file ('A 0.08167' per line)\n"
-           "  ldngram <file>    ldn   N-gram frequency file\n"
-           "  ldcipher <file>   ldc   Ciphertext file (reads first line)\n\n"
+           "  lddict  <file>    ldd   Dictionary (one word per line, any order or case)\n"
+           "  ldfreq  <file>    ldf   Letter frequencies ('A 0.08167' per line)\n"
+           "  ldngram <file>    ldn   N-gram file (from genngrams)\n"
+           "  ldcipher <file>   ldc   Ciphertext file (letters only are kept)\n\n"
            "Configuration  (set):\n"
-           "  set method  <ioc|ngram>        sm <m>    Scoring method\n"
-           "  set lang    <english|german>             IOC score range preset\n"
-           "  set minscore <f>                         Minimum IOC score\n"
-           "  set maxscore <f>                         Maximum IOC score\n"
-           "  set cipher  <text>                       Ciphertext (inline)\n"
-           "  set rotors  <I II III>                   Rotors, left to right (last is fastest)\n"
+           "  set method  <ioc|ngram|dict>     sm <m>    Scoring method\n"
+           "  set cipher  <text>                       Ciphertext (letters only are kept)\n"
+           "  set known   <text|off>                   Known plaintext: matches marked P\n"
+           "  set xsep    <on|off>                     Words separated by X (for lddict)\n"
+           "  set minscore <f|off>                     Show only results scoring >= f\n"
+           "  set maxscore <f|off>                     Show only results scoring <= f\n"
+           "  set rotors  <I II III>                   Rotors, left to right (last is fastest);\n"
+           "                                           for an M4, Beta or Gamma first\n"
            "  set positions <ABC>                      Starting positions, left to right\n"
-           "  set reflector <A|B|C>                    Reflector (UKW)\n"
+           "  set reflector <A|B|C|B-thin|C-thin>      Reflector (UKW)\n"
            "  set plugboard <ABCD>                     Plugboard pairs\n\n"
            "Vary attributes  (attribute / attr):\n"
            "  attribute <name> on|off\n"
@@ -678,13 +805,21 @@ static void cmd_help(void) {
            "  When ALL slots for the current rotor count are ON, an exhaustive\n"
            "  combined search is used; otherwise each slot is cracked independently.\n\n"
            "Analysis:\n"
-           "  analyze  an   Crack all varied attributes; show top 10 results\n\n"
+           "  analyze  an   Crack the varied attributes; show the top 10 results\n"
+           "  search   all  Joint search of rotor order, positions, reflector and\n"
+           "                plugboard (needs ldngram; minutes for 3 rotors, hours for an M4)\n"
+           "    set candidates <n>   Candidates to refine (default 20000)\n"
+           "    set plugmoves  <n>   Plugboard moves per setting (default 13; 0 is faster\n"
+           "                         but only handles light plugboards)\n"
+           "    set climb      <p>   Percent of start positions to climb (default 100)\n"
+           "    set keep <none|rotors|reflector|both>  Keep these from the current settings\n\n"
            "Display:\n"
-           "  score    sc              Top 10 scores from last analysis\n"
+           "  score    sc              Top 10 scores from the last analysis\n"
            "  show config    cfg       Enigma + shell state\n"
            "  show vary      vars      Which attributes are varied\n"
            "  show scores              Same as 'score'\n"
-           "  clear [scores]           Discard the current score list\n\n"
+           "  clear [scores]           Discard the current score list\n"
+           "  Markers: D two dictionary words, F letter frequencies match, P known text\n\n"
            "Other:\n"
            "  help  h  ?   This help\n"
            "  exit  quit q Quit\n");
@@ -694,37 +829,104 @@ static void cmd_help(void) {
  * Internal helpers
  * ───────────────────────────────────────────────────────────────────────── */
 
+/* Set the ciphertext: the letters of `s`, upper-cased. Spaces and punctuation are dropped, as
+ * they were not enciphered. */
 static void set_cipher_str(const char* s) {
-    int n = 0;
-    for (int i = 0; s[i] && n < SHELL_CIPHER_MAX - 1; i++) {
+    char* cipher = malloc(strlen(s) + 1);
+    if (!cipher) {
+        printf("Error: out of memory.\n");
+        return;
+    }
+    size_t n = 0;
+    for (size_t i = 0; s[i]; i++) {
         unsigned char c = (unsigned char) s[i];
         if (isalpha(c)) {
-            g_cipher[n++] = (char) toupper(c);
-        } else if (!isspace(c)) {
-            g_cipher[n++] = 'X';
+            cipher[n++] = (char) toupper(c);
         }
     }
-    g_cipher[n]             = '\0';
-    g_cfg.ciphertext        = g_cipher;
-    g_cfg.ciphertext_length = (size_t) n;
-    printf("Ciphertext set (%d characters).\n", n);
+    cipher[n] = '\0';
+    free(g_cipher);
+    g_cipher                      = cipher;
+    g_cfg.ciphertext              = g_cipher;
+    g_cfg.ciphertext_length       = n;
+    g_cfg.score_list->score_count = 0; // scores for another ciphertext no longer apply
+    printf("Ciphertext set (%lu letters).\n", (unsigned long) n);
 }
 
+/* Set the ciphertext from a whole file. */
 static void set_cipher_file(const char* path) {
     FILE* f = fopen(path, "r");
     if (!f) {
         printf("Error: cannot open '%s'.\n", path);
         return;
     }
-    char buf[SHELL_CIPHER_MAX];
-    if (!fgets(buf, sizeof(buf), f)) {
-        fclose(f);
-        printf("Error: '%s' is empty.\n", path);
-        return;
+    size_t size = 4096, length = 0;
+    char*  buf = malloc(size);
+    int    c;
+    while (buf && (c = fgetc(f)) != EOF) {
+        if (length + 1 >= size) {
+            char* bigger = realloc(buf, size * 2);
+            if (!bigger) {
+                free(buf);
+                buf = NULL;
+                break;
+            }
+            buf = bigger;
+            size *= 2;
+        }
+        buf[length++] = (char) c;
     }
     fclose(f);
-    buf[strcspn(buf, "\r\n")] = '\0';
+    if (!buf) {
+        printf("Error: out of memory.\n");
+        return;
+    }
+    buf[length] = '\0';
     set_cipher_str(buf);
+    free(buf);
+}
+
+/* Read a line of any length, without its line break. Returns NULL at end of input. */
+static char* read_line(FILE* f) {
+    size_t size = 256, length = 0;
+    char*  line = malloc(size);
+    int    c;
+    if (!line) {
+        return NULL;
+    }
+    while ((c = fgetc(f)) != EOF && c != '\n') {
+        if (length + 1 >= size) {
+            char* bigger = realloc(line, size * 2);
+            if (!bigger) {
+                free(line);
+                return NULL;
+            }
+            line = bigger;
+            size *= 2;
+        }
+        line[length++] = (char) c;
+    }
+    if (c == EOF && length == 0) {
+        free(line);
+        return NULL;
+    }
+    line[length] = '\0';
+    return line;
+}
+
+/* Turn a flag on or off from "on"/"off"; returns non-zero if the value is neither. */
+static int set_flag(const char* val, const char* name, int flag) {
+    char low[8];
+    lower_copy(low, (val && *val) ? val : "", sizeof(low));
+    if (!strcmp(low, "on")) {
+        g_cfg.flags |= flag;
+    } else if (!strcmp(low, "off")) {
+        g_cfg.flags &= ~flag;
+    } else {
+        return 1;
+    }
+    printf("%s %s.\n", name, low);
+    return 0;
 }
 
 static void print_scores_top(int n) {
@@ -733,15 +935,23 @@ static void print_scores_top(int n) {
         return;
     }
     enigma_score_list_sort(g_cfg.score_list);
-    int display = g_cfg.score_list->score_count < n ? g_cfg.score_list->score_count : n;
 
-    printf("Top %d / %d:\n", display, g_cfg.score_list->score_count);
+    printf("Top %d of %d%s:\n",
+           n,
+           g_cfg.score_list->score_count,
+           g_bounds ? " (score filter on)" : "");
     printf("  %-3s  %-12s  %-3s  %s\n", "#", "Score", "Fl.", "Config");
     printf("  ---  ------------  ---  ------\n");
 
     char buf[128];
-    for (int i = 0; i < display; i++) {
+    int  shown = 0;
+    for (int i = 0; i < g_cfg.score_list->score_count && shown < n; i++) {
         EnigmaScore* s = &g_cfg.score_list->scores[i];
+        if (((g_bounds & 1) && s->score < g_cfg.min_score)
+            || ((g_bounds & 2) && s->score > g_cfg.max_score)) {
+            continue;
+        }
+        shown++;
         enigma_print_config(&s->enigma, buf);
         char flags[4] = "---";
         if (s->flags & ENIGMA_FLAG_DICTIONARY_MATCH)
@@ -750,13 +960,20 @@ static void print_scores_top(int n) {
             flags[1] = 'F';
         if (s->flags & ENIGMA_FLAG_KNOWN_PLAINTEXT)
             flags[2] = 'P';
-        printf("  %-3d  %-12.6f  %s  %s\n", i + 1, s->score, flags, buf);
+        printf("  %-3d  %-12.6f  %s  %s\n", shown, s->score, flags, buf);
     }
 }
 
 static ScoreFunc pick_score_func(void) {
     if (g_method == SHELL_METHOD_IOC) {
         return enigma_ioc_score;
+    }
+    if (g_method == SHELL_METHOD_DICT) {
+        if (!g_cfg.dictionary) {
+            printf("Error: no dictionary loaded. Use 'lddict <file>'.\n");
+            return NULL;
+        }
+        return enigma_brute_score;
     }
     if (g_method == SHELL_METHOD_NGRAM) {
         if (!g_cfg.ngrams) {

@@ -151,17 +151,21 @@ man bash | col -b | tr -cd '[:alpha:]' > corpus.txt
 ### 3. Search for the key
 
 ```shell
-./build/tools/enigmacrack ngram all -w 'I II III' -n trigrams.txt "$(cat ciphertext.txt)"
+./build/tools/enigmacrack ngram all -n trigrams.txt ciphertext.txt
 ```
 
 The `all` target searches every rotor order, reflector, start position and
-plugboard. Here `-w` only says that the machine has three rotors. The search
+plugboard of a three-rotor machine (`-r 4` or `-r M4` for others). The search
 takes a while: this example used about 22 CPU-minutes (4 minutes on 6 cores of
 an Apple A18 Pro, built with GCC 15 and OpenMP). It runs on several cores when
 the build finds OpenMP; otherwise expect the CPU time as the wait. See
-[Cost and tuning](docs/enigmacrack.md#cost-and-tuning) for faster options.
+[Cost and tuning](docs/enigmacrack.md#cost-and-tuning) for faster options; if
+you already know the rotor order or reflector, `-w` and `-u` keep them fixed and
+the search takes seconds.
 
-Results are listed best first, as `score  rotors|positions|reflector|plugboard`:
+The best 10 results are listed best first, as
+`score  rotors|positions|reflector|plugboard` (`-t` changes how many, and `-o`
+adds each one's plaintext):
 
 ```plaintext
 -3.481992		II IV I|QEV|B|AVBSCGDLFUHZINKMOW
