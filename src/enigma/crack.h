@@ -12,6 +12,10 @@
 
 #include <stddef.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #ifndef ENIGMA_FLAG_X_SEPARATED
 /**
  * @brief Flag indicating that the plaintext words are separated by X's.
@@ -171,5 +175,9 @@ int                    enigma_crack_set_min_score(EnigmaCrackParams*, float);
 int                    enigma_crack_set_max_score(EnigmaCrackParams*, float);
 int                    enigma_crack_set_target_score(EnigmaCrackParams*, float);
 int                    enigma_crack_set_known_plaintext(EnigmaCrackParams*, const char*, size_t);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

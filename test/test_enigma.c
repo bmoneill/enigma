@@ -112,6 +112,77 @@ void test_enigma_encode_string_MatchesReferenceVectors(void) {
     }
 }
 
+/* M4 vectors from the independent model, using Crypto Museum's wiring for the M4 parts */
+void test_enigma_encode_string_MatchesM4ReferenceVectors(void) {
+    // clang-format off
+    static const struct {
+        const char* config;
+        const char* ciphertext;
+    } vectors[] = {
+        { "Beta I II III|AAAA|B-thin|AVBSCG",
+          "OPGILLZZKXLQTDNLCCLENDQZOKQKCFIEZKUKPQJODYQQHGBSGVDYLKVOVASTJKPRLMEZVR" },
+        { "Gamma VI VII VIII|QRST|C-thin|AVBSCG",
+          "XGLZSDYUQAENSZJOXZGTJAOUGXCTCHKUULEUBGNTZALLSFUQOAVICXKFSRRDWVDOLCNLCW" },
+        { "Beta V IV II|ZDEQ|C-thin|None",
+          "IRSVSVAEZXPIFBGPQRPXDLYLTBRMOWBGEWUALJFRAGALJAUXIDRXOYOPBTIUJMBCTUOUBJ" },
+        { "Gamma III II I|MADU|B-thin|PQRSTU",
+          "JMWVRLFPSYCJSRWTWHJZQJKIUGURAXIVCWQKRIWZKHSVHHTMVXGFMSUUAQLGNQGOZLOOQA" },
+    };
+    // clang-format on
+    const char* plaintext = "THEQUICKBROWNFOXJUMPSOVERTHELAZYDOG"
+                            "THEQUICKBROWNFOXJUMPSOVERTHELAZYDOG";
+    char        output[71];
+
+    for (size_t i = 0; i < sizeof(vectors) / sizeof(vectors[0]); i++) {
+        TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_config(&enigma, vectors[i].config));
+        enigma_encode_string(&enigma, plaintext, output, 70);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(vectors[i].ciphertext, output, vectors[i].config);
+    }
+}
+
+/* With its Greek wheel at A, an M4 is equivalent to a three-rotor machine with the thick
+ * reflector of the same letter, which is how it could talk to three-rotor machines. */
+void test_enigma_encode_string_M4WithGreekWheelAtAMatchesThreeRotorMachine(void) {
+    const char* pairs[][2] = {
+        { "Beta I II III|AQEV|B-thin|AVBSCGDLFU", "I II III|QEV|B|AVBSCGDLFU" },
+        { "Gamma VIII VI IV|AXYZ|C-thin|None", "VIII VI IV|XYZ|C|None" },
+    };
+    const char* plaintext = "WEATHERREPORTFORTHENORTHERNSECTORSTRONGWINDS";
+    char        m4[128];
+    char        m3[128];
+
+    for (int i = 0; i < 2; i++) {
+        Enigma e;
+        enigma_load_config(&enigma, pairs[i][0]);
+        enigma_load_config(&e, pairs[i][1]);
+        enigma_encode_string(&enigma, plaintext, m4, (int) strlen(plaintext));
+        enigma_encode_string(&e, plaintext, m3, (int) strlen(plaintext));
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(m3, m4, pairs[i][0]);
+    }
+}
+
+void test_enigma_encode_string_RejectsInvalidInputWithoutSteppingOrWriting(void) {
+    const char* invalid[] = { "HELLO WORLD", "hello", "HELLO!" };
+    char        output[16];
+
+    for (int i = 0; i < 3; i++) {
+        enigma_load_config(&enigma, "I II III|AAA|B|None");
+        memset(output, '#', sizeof(output));
+        TEST_ASSERT_EQUAL_INT_MESSAGE(
+            ENIGMA_FAILURE,
+            enigma_encode_string(&enigma, invalid[i], output, (int) strlen(invalid[i])),
+            invalid[i]);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, enigma.rotor_indices[0], "Expected no rotor to move");
+        TEST_ASSERT_EQUAL_CHAR_MESSAGE('#', output[0], "Expected nothing to be written");
+    }
+}
+
+void test_enigma_encode_string_WithEmptyInput(void) {
+    char output[1] = { '#' };
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_encode_string(&enigma, "", output, 0));
+    TEST_ASSERT_EQUAL_CHAR('\0', output[0]);
+}
+
 /* The standard vector for I II III at AAA, continued far enough to double step (at key 101) */
 void test_enigma_encode_string_MatchesStandardVector(void) {
     const char* expected = "BDZGOWCXLTKSBTMCDLPBMUQOFXYHCXTGYJFLINHNXSHIUNTHEORXPQPKOVHCBUBTZ"
@@ -175,6 +246,9 @@ void test_enigma_init_rotors_WithInvalidArguments(void) {
                                   enigma_init_rotors(&enigma, rotor_array, 0),
                                   failure);
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE,
+                                  enigma_init_rotors(&enigma, rotor_array, 2),
+                                  failure);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE,
                                   enigma_init_rotors(&enigma, rotor_array, 5),
                                   failure);
 }
@@ -199,6 +273,58 @@ void test_enigma_init_default_config(void) {
                                       enigma.rotor_indices[i],
                                       "Expected every position to be initialized");
     }
+}
+
+void test_enigma_new_and_free(void) {
+    Enigma* e = enigma_new();
+    TEST_ASSERT_NOT_NULL(e);
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_validate_config(e));
+    enigma_free(e);
+    enigma_free(NULL);
+}
+
+void test_enigma_validate_config(void) {
+    const char* valid[] = {
+        "I II III|AAA|B|None",
+        "I II III IV|AAAA|B|None",
+        "Beta I II III|AAAA|B-thin|AB",
+        "gamma viii vii vi|zzzz|c-thin|None",
+        "Gamma I II III|AAAA|B-thin|None",
+    };
+    const char* invalid[] = {
+        "Beta I II|AAA|B-thin|None",        "I Beta II III|AAAA|B-thin|None",
+        "I II III Beta|AAAA|B-thin|None",   "Beta I II III|AAAA|B|None",
+        "I II III IV|AAAA|B-thin|None",     "I II III|AAA|C-thin|None",
+        "Beta Gamma I II|AAAA|B-thin|None",
+    };
+
+    for (size_t i = 0; i < sizeof(valid) / sizeof(valid[0]); i++) {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS,
+                                      enigma_load_config(&enigma, valid[i]),
+                                      valid[i]);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS, enigma_validate_config(&enigma), valid[i]);
+    }
+    for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++) {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE,
+                                      enigma_load_config(&enigma, invalid[i]),
+                                      invalid[i]);
+    }
+
+    // Settings changed one at a time can still be inconsistent
+    enigma_load_config(&enigma, "I II III|AAA|B|None");
+    enigma_set_rotor_count(&enigma, 4);
+    enigma.rotors[3] = &enigma_rotor_I;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE, enigma_validate_config(&enigma), "duplicate");
+    enigma.rotors[3] = &enigma_rotor_Beta;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE, enigma_validate_config(&enigma), "thick UKW");
+    enigma.reflector = &enigma_UKW_B_thin;
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_validate_config(&enigma));
+    enigma.rotor_indices[3] = 26;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE, enigma_validate_config(&enigma), "position");
+    enigma.rotor_indices[3] = 0;
+    strcpy(enigma.plugboard, "AA");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE, enigma_validate_config(&enigma), "plugboard");
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_validate_config(NULL));
 }
 
 void test_enigma_init_default_config_WithInvalidArguments(void) {
@@ -381,6 +507,10 @@ void test_enigma_get_rotor(void) {
 
 void test_enigma_get_rotor_WithInvalidArgument(void) {
     TEST_ASSERT_NULL(enigma_get_rotor(NULL, 0));
+    TEST_ASSERT_NULL(enigma_get_rotor(&enigma, -1));
+    TEST_ASSERT_NULL(enigma_get_rotor(&enigma, 100));
+    enigma.rotor_count = 3;
+    TEST_ASSERT_NULL(enigma_get_rotor(&enigma, 3));
 }
 
 void test_enigma_get_rotor_count(void) {
@@ -408,6 +538,8 @@ void test_enigma_get_rotor_index(void) {
 
 void test_enigma_get_rotor_index_WithInvalidArgument(void) {
     TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_get_rotor_index(NULL, 0));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_get_rotor_index(&enigma, -1));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_get_rotor_index(&enigma, 100));
 }
 void test_enigma_set_plugboard(void) {
     const char* plugboard = "QWERTY";
@@ -445,6 +577,19 @@ void test_enigma_set_rotor_count(void) {
     int ret = enigma_set_rotor_count(&enigma, 4);
     TEST_ASSERT_EQUAL_INT(0, ret);
     TEST_ASSERT_EQUAL_INT(4, enigma.rotor_count);
+
+    for (int count = -1; count <= 5; count++) {
+        if (count != 3 && count != 4) {
+            TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_set_rotor_count(&enigma, count));
+        }
+    }
+    TEST_ASSERT_EQUAL_INT_MESSAGE(4, enigma.rotor_count, "Expected failures to change nothing");
+
+    // Every slot is usable after enigma_init_default_config(), so encoding is safe
+    Enigma* e = enigma_new();
+    enigma_set_rotor_count(e, 4);
+    TEST_ASSERT_TRUE(enigma_encode(e, 'A') >= 'A');
+    enigma_free(e);
 }
 
 void test_enigma_set_rotor_flag(void) {

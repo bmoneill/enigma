@@ -182,6 +182,47 @@ void test_enigma_load_custom_rotor(void) {
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE, result, failure);
 }
 
+void test_enigma_load_custom_rotor_WithInvalidArguments_ChangesNothing(void) {
+    const char* alphabet    = "EKMFLGDQVZNTOWYHXUSPAIBRCJ";
+    int         notches[3]  = { 16, 4, 1 };
+    int         badNotch[1] = { 26 };
+    EnigmaRotor rotor;
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS,
+                          enigma_load_custom_rotor(&rotor, alphabet, "Mine", notches, 1));
+    EnigmaRotor before = rotor;
+
+    TEST_ASSERT_EQUAL_INT(
+        ENIGMA_FAILURE,
+        enigma_load_custom_rotor(&rotor, "EKMFLGDQVZNTOWYHXUSPAIBRC!", "X", notches, 1));
+    TEST_ASSERT_EQUAL_INT(
+        ENIGMA_FAILURE,
+        enigma_load_custom_rotor(&rotor, "EEMFLGDQVZNTOWYHXUSPAIBRCJ", "X", notches, 1));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
+                          enigma_load_custom_rotor(&rotor, alphabet, "X", notches, 3));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
+                          enigma_load_custom_rotor(&rotor, alphabet, "X", notches, -1));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
+                          enigma_load_custom_rotor(&rotor, alphabet, "X", badNotch, 1));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_load_custom_rotor(&rotor, alphabet, "X", NULL, 1));
+    TEST_ASSERT_EQUAL_MEMORY_MESSAGE(&before, &rotor, sizeof(rotor), "Expected no change");
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_custom_rotor(&rotor, alphabet, "X", NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, rotor.notches_count);
+}
+
+void test_enigma_load_custom_reflector_WithoutPairs_ChangesNothing(void) {
+    EnigmaReflector reflector;
+    TEST_ASSERT_EQUAL_INT(
+        ENIGMA_SUCCESS,
+        enigma_load_custom_reflector(&reflector, "YRUHQSLDPXNGOKMIEBFZCWVJAT", "Mine"));
+    TEST_ASSERT_EQUAL_INT(
+        ENIGMA_FAILURE,
+        enigma_load_custom_reflector(&reflector, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "X"));
+    TEST_ASSERT_EQUAL_STRING("Mine", reflector.name);
+    TEST_ASSERT_EQUAL_INT_ARRAY(enigma_UKW_B.indices, reflector.indices, 26);
+}
+
 void test_enigma_load_ngrams(void) {
     // Assumes test/data/bigrams.txt contains:
     // 2 500

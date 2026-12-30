@@ -26,6 +26,39 @@ void        test_enigma_reflector_generate_indices_WithValidArguments(void) {
     }
 }
 
+void test_enigma_reflector_generate_indices_MatchesBuiltInReflectors(void) {
+    const char*            alphabets[] = { "EJMZALYXVBWFCRQUONTSPIKHGD",
+                                "YRUHQSLDPXNGOKMIEBFZCWVJAT",
+                                "FVPJIAOYEDRZXWGCTKUQSBNMHL",
+                                "ENKQAUYWJICOPBLMDXZVFTHRGS",
+                                "RDOBJNTKVEHMLFCWZAXGYIPSUQ" };
+    const EnigmaReflector* builtIn[]
+        = { &enigma_UKW_A, &enigma_UKW_B, &enigma_UKW_C, &enigma_UKW_B_thin, &enigma_UKW_C_thin };
+    EnigmaReflector reflector;
+    for (int i = 0; i < 5; i++) {
+        TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS,
+                              enigma_reflector_generate_indices(&reflector, alphabets[i]));
+        TEST_ASSERT_EQUAL_INT_ARRAY(builtIn[i]->indices, reflector.indices, 26);
+    }
+}
+
+void test_enigma_reflector_generate_indices_WithoutPairs_ChangesNothing(void) {
+    const char* invalid[] = {
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ", // every letter to itself
+        "BCDEFGHIJKLMNOPQRSTUVWXYZA", // a permutation, but not pairs
+        "EJMZALYXVBWFCRQUONTSPIKHGE", // E twice
+        "EJMZALYXVBWFCRQUONTSPIKHG?",
+    };
+    EnigmaReflector reflector;
+    enigma_reflector_generate_indices(&reflector, "YRUHQSLDPXNGOKMIEBFZCWVJAT");
+    for (int i = 0; i < 4; i++) {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE,
+                                      enigma_reflector_generate_indices(&reflector, invalid[i]),
+                                      invalid[i]);
+        TEST_ASSERT_EQUAL_INT_ARRAY(enigma_UKW_B.indices, reflector.indices, 26);
+    }
+}
+
 void test_enigma_reflector_generate_indices_WithInvalidArguments(void) {
     EnigmaReflector reflector;
     const char*     alphabet = "EJMZALYXVBWFCRQUONTSPIKHGD";

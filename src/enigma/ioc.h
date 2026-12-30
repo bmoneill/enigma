@@ -9,6 +9,10 @@
 
 #include "crack.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /**
  * @brief English language Index of Coincidence.
  */
@@ -40,5 +44,9 @@
 #define ENIGMA_IOC_GERMAN_MAX (ENIGMA_IOC_GERMAN + 0.25)
 
 float enigma_ioc_score(const EnigmaCrackParams*, const char*);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

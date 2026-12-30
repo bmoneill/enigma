@@ -8,6 +8,10 @@
 
 #include "enigma.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /**
  * @brief Flag indicating that an analyzed configuration should, or does, have at least two dictionary word matches.
  */
@@ -62,5 +66,9 @@ int          enigma_score_list_get_max_scores(EnigmaScoreList*);
 int          enigma_score_list_set_score(EnigmaScoreList*, int, EnigmaScore*);
 int          enigma_score_list_set_score_count(EnigmaScoreList*, int);
 int          enigma_score_list_set_max_scores(EnigmaScoreList*, int);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

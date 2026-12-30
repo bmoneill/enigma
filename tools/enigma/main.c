@@ -51,6 +51,13 @@ int         main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
 
+    // The options are checked one at a time; check that they also work together (an M4's Greek
+    // wheel needs a thin reflector, for example)
+    if (enigma_validate_config(&enigma)) {
+        print_usage(argv[0]);
+        exit(EXIT_FAILURE);
+    }
+
     enigma_print_config(&enigma, buf);
     printf("%s\n", buf);
 
@@ -99,5 +106,8 @@ static void print_usage(const char* argv0) {
             "Rotors and positions are listed left to right: the last one is the fast rotor.\n");
     fprintf(stderr, "Available rotors: I, II, III, IV, V, VI, VII, VIII\n");
     fprintf(stderr, "Available reflectors: A, B, C\n");
+    fprintf(stderr,
+            "M4: list Beta or Gamma first, then three rotors, with reflector B-thin or C-thin\n");
+    fprintf(stderr, "    (e.g., -w 'Beta II IV I' -u B-thin -p AAAA)\n");
     exit(EXIT_FAILURE);
 }

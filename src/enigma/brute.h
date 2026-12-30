@@ -9,6 +9,14 @@
 
 #include "crack.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 float enigma_brute_score(const EnigmaCrackParams*, const char*);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

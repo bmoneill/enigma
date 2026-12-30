@@ -9,6 +9,10 @@
 
 #include "crack.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /**
  * @brief Generate a bigram index from two characters (for array lookup)
  */
@@ -27,5 +31,9 @@
 float enigma_bigram_score(const EnigmaCrackParams*, const char*);
 float enigma_trigram_score(const EnigmaCrackParams*, const char*);
 float enigma_quadgram_score(const EnigmaCrackParams*, const char*);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

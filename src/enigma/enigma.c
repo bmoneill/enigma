@@ -24,24 +24,8 @@ ENIGMA_STATIC ENIGMA_ALWAYS_INLINE int  enigma_rotor_pass_forward(const EnigmaRo
 ENIGMA_STATIC ENIGMA_ALWAYS_INLINE int  enigma_rotor_pass_reverse(const EnigmaRotor*, int, int);
 ENIGMA_STATIC ENIGMA_ALWAYS_INLINE char enigma_substitute(const char*, char);
 
-#include <stdio.h>
-
-/**
- * @brief Encode a character using the Enigma machine.
- *
- * This function takes an input character, processes it through the Enigma
- * machine's rotors and reflector, and returns the encoded character. It handles
- * both uppercase and lowercase characters.
- *
- * Assumes the input character is an uppercase ASCII letter.
- *
- * @param enigma Pointer to the Enigma machine structure.
- * @param c The character to encode.
- * @return The encoded character.
- */
-EMSCRIPTEN_KEEPALIVE char enigma_encode(Enigma* enigma, int c) {
+EMSCRIPTEN_KEEPALIVE char               enigma_encode(Enigma* enigma, int c) {
     if (!enigma || c < 'A' || c > 'Z') {
-        fprintf(stderr, "%d\n", c - 'A');
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
     }
 
@@ -72,24 +56,16 @@ EMSCRIPTEN_KEEPALIVE char enigma_encode(Enigma* enigma, int c) {
     return c;
 }
 
-/**
- * @brief Encode a string using the Enigma machine.
- *
- * This function encodes a string of characters using the Enigma machine.
- * It processes each character through the machine and stores the result in the
- * output string. Assumes the input string is uppercase and null-terminated.
- *
- * @param enigma Pointer to the Enigma machine structure.
- * @param input The input string to encode.
- * @param output The output string to store the encoded result.
- * @param length The length of the input string (the output buffer should be at
- * least the same length).
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int
 enigma_encode_string(Enigma* enigma, const char* input, char* output, int length) {
-    if (!enigma || !input || !output || length <= 0) {
+    if (!enigma || !input || !output || length < 0) {
         return ENIGMA_FAILURE;
+    }
+
+    for (int i = 0; i < length; i++) {
+        if (input[i] < 'A' || input[i] > 'Z') {
+            return ENIGMA_ERROR("Input must contain only uppercase letters A-Z (position %d)", i);
+        }
     }
 
     for (int i = 0; i < length; i++) {
@@ -100,19 +76,8 @@ enigma_encode_string(Enigma* enigma, const char* input, char* output, int length
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Initialize the rotors of the Enigma machine.
- *
- * This populates the `rotors` array in the specified `Enigma` by copying the
- * provided array of rotors. It also sets the rotor flag and count.
- *
- * @param enigma Pointer to the `Enigma`.
- * @param rotors Array of `EnigmaRotor`s to copy to the `Enigma`.
- * @param count Number of rotors to copy.
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_init_rotors(Enigma* enigma, const EnigmaRotor* rotors, int count) {
-    if (!enigma || !rotors || count <= 0 || count > ENIGMA_MAX_ROTOR_COUNT) {
+    if (!enigma || !rotors || count < 3 || count > ENIGMA_MAX_ROTOR_COUNT) {
         return ENIGMA_FAILURE;
     }
     enigma->rotor_flag = 0;
@@ -123,21 +88,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_init_rotors(Enigma* enigma, const EnigmaRotor* r
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Load the default configuration for the Enigma machine.
- *
- * Default config is as follows:
- * - Reflector: UKW-B
- * - Rotors: I, II, III (left to right)
- * - Rotor positions: A, A, A
- * - Empty plugboard
- *
- * The unused fourth slot is set to rotor IV at position A, so that it is valid if the rotor count
- * is later raised to 4.
- *
- * @param enigma Pointer to the `Enigma` to be initialized.
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_init_default_config(Enigma* enigma) {
     if (!enigma) {
         return ENIGMA_FAILURE;
@@ -158,14 +108,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_init_default_config(Enigma* enigma) {
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Load a random configuration for the Enigma machine.
- *
- * This function initializes the Enigma machine with a random configuration.
- *
- * @param enigma Pointer to the `Enigma` to be initialized.
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_init_random_config(Enigma* enigma) {
     if (!enigma) {
         return ENIGMA_FAILURE;
@@ -220,37 +162,88 @@ EMSCRIPTEN_KEEPALIVE int enigma_init_random_config(Enigma* enigma) {
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Create a new Enigma machine.
- *
- * This function allocates memory for a new Enigma machine and initializes it with default
- * configuration.
- *
- * @return Pointer to the new Enigma machine.
- */
 EMSCRIPTEN_KEEPALIVE Enigma* enigma_new(void) {
     Enigma* enigma = malloc(sizeof(Enigma));
+    if (!enigma) {
+        ENIGMA_ERROR("%s", "Out of memory");
+        return NULL;
+    }
     enigma_init_default_config(enigma);
     return enigma;
 }
 
-/**
- * @brief Get the version of the Enigma library.
- *
- * This function returns the version of the Enigma library as a string.
- *
- * @return Pointer to the version string.
- */
+EMSCRIPTEN_KEEPALIVE void enigma_free(Enigma* enigma) { free(enigma); }
+
+EMSCRIPTEN_KEEPALIVE int  enigma_validate_config(const Enigma* enigma) {
+    if (!enigma) {
+        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+    }
+    if (enigma->rotor_count < 3 || enigma->rotor_count > ENIGMA_MAX_ROTOR_COUNT) {
+        return ENIGMA_ERROR("Expected 3 or 4 rotors, not %d", enigma->rotor_count);
+    }
+    if (!enigma->reflector) {
+        return ENIGMA_ERROR("%s", "No reflector is set");
+    }
+
+    int greek = 0;
+    for (int i = 0; i < enigma->rotor_count; i++) {
+        const EnigmaRotor* rotor = enigma->rotors[i];
+        if (!rotor) {
+            return ENIGMA_ERROR("Rotor slot %d is empty", i);
+        }
+        if (enigma->rotor_indices[i] < 0 || enigma->rotor_indices[i] >= ENIGMA_ALPHA_SIZE) {
+            return ENIGMA_ERROR("Rotor %s is at an invalid position", rotor->name);
+        }
+        for (int j = 0; j < i; j++) {
+            if (enigma->rotors[j] == rotor) {
+                return ENIGMA_ERROR("Rotor %s is used more than once", rotor->name);
+            }
+        }
+        if (enigma_is_greek_rotor(rotor)) {
+            if (i != 3) {
+                return ENIGMA_ERROR("%s can only be the left-most of four rotors", rotor->name);
+            }
+            greek = 1;
+        }
+    }
+
+    int thin = enigma_is_thin_reflector(enigma->reflector);
+    if (greek && !thin) {
+        return ENIGMA_ERROR("%s needs a thin reflector (B-thin or C-thin)",
+                            enigma->rotors[3]->name);
+    }
+    if (thin && !greek) {
+        return ENIGMA_ERROR("Reflector %s needs Beta or Gamma as the left-most of four rotors",
+                            enigma->reflector->name);
+    }
+
+    if (!memchr(enigma->plugboard, '\0', sizeof(enigma->plugboard))) {
+        return ENIGMA_ERROR("%s", "Plugboard is not terminated");
+    }
+    Enigma copy = *enigma;
+    return enigma_load_plugboard_config(&copy, enigma->plugboard);
+}
+
+EMSCRIPTEN_KEEPALIVE int enigma_is_greek_rotor(const EnigmaRotor* rotor) {
+    for (int i = 0; rotor && i < ENIGMA_GREEK_ROTOR_COUNT; i++) {
+        if (rotor->name && !strcmp(rotor->name, enigma_greek_rotors[i]->name)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+EMSCRIPTEN_KEEPALIVE int enigma_is_thin_reflector(const EnigmaReflector* reflector) {
+    for (int i = 0; reflector && i < ENIGMA_THIN_REFLECTOR_COUNT; i++) {
+        if (reflector->name && !strcmp(reflector->name, enigma_thin_reflectors[i]->name)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 EMSCRIPTEN_KEEPALIVE const char* enigma_version(void) { return ENIGMA_VERSION; }
 
-/**
- * @brief Get the plugboard configuration.
- *
- * This function returns the current plugboard configuration as a string.
- *
- * @param enigma Pointer to the Enigma machine.
- * @return Pointer to the plugboard configuration string.
- */
 EMSCRIPTEN_KEEPALIVE const char* enigma_get_plugboard(const Enigma* enigma) {
     if (!enigma) {
         ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -259,14 +252,6 @@ EMSCRIPTEN_KEEPALIVE const char* enigma_get_plugboard(const Enigma* enigma) {
     return enigma->plugboard;
 }
 
-/**
- * @brief Get the reflector configuration.
- *
- * This function returns the current reflector.
- *
- * @param enigma Pointer to the Enigma machine.
- * @return Pointer to the reflector configuration.
- */
 EMSCRIPTEN_KEEPALIVE const EnigmaReflector* enigma_get_reflector(const Enigma* enigma) {
     if (!enigma) {
         ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -275,31 +260,14 @@ EMSCRIPTEN_KEEPALIVE const EnigmaReflector* enigma_get_reflector(const Enigma* e
     return enigma->reflector;
 }
 
-/**
- * @brief Get the rotor configuration.
- *
- * This function returns the rotor at the specified index.
- *
- * @param enigma Pointer to the Enigma machine.
- * @param rotorIndex Index of the rotor to retrieve.
- * @return Pointer to the rotor configuration.
- */
 EMSCRIPTEN_KEEPALIVE const EnigmaRotor* enigma_get_rotor(const Enigma* enigma, int rotorIndex) {
-    if (!enigma) {
+    if (!enigma || rotorIndex < 0 || rotorIndex >= enigma->rotor_count) {
         ENIGMA_ERROR("%s", enigma_invalid_argument_message);
         return NULL;
     }
     return enigma->rotors[rotorIndex];
 }
 
-/**
- * @brief Get the number of rotors.
- *
- * This function returns the number of rotors in the Enigma machine.
- *
- * @param enigma Pointer to the Enigma machine.
- * @return Number of rotors, or ENIGMA_FAILURE if the Enigma machine is invalid.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_get_rotor_count(const Enigma* enigma) {
     if (!enigma) {
         return ENIGMA_FAILURE;
@@ -307,14 +275,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_get_rotor_count(const Enigma* enigma) {
     return enigma->rotor_count;
 }
 
-/**
- * @brief Get the rotor flag.
- *
- * This function returns the rotor flag of the Enigma machine.
- *
- * @param enigma Pointer to the Enigma machine.
- * @return Rotor flag value, or ENIGMA_FAILURE if the Enigma machine is invalid.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_get_rotor_flag(const Enigma* enigma) {
     if (!enigma) {
         return ENIGMA_FAILURE;
@@ -322,47 +282,17 @@ EMSCRIPTEN_KEEPALIVE int enigma_get_rotor_flag(const Enigma* enigma) {
     return enigma->rotor_flag;
 }
 
-/**
- * @brief Get the index of a rotor.
- *
- * This function returns the index of the specified rotor.
- *
- * @param enigma Pointer to the Enigma machine.
- * @param rotor Pointer to the rotor configuration.
- * @return Index of the rotor, or ENIGMA_FAILURE if the Enigma machine is invalid.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_get_rotor_index(const Enigma* enigma, int rotor) {
-    if (!enigma) {
+    if (!enigma || rotor < 0 || rotor >= enigma->rotor_count) {
         return ENIGMA_FAILURE;
     }
     return enigma->rotor_indices[rotor];
 }
 
-/**
- * @brief Set the plugboard configuration.
- *
- * This function sets the plugboard configuration based on the provided string.
- * The string should contain pairs of letters representing the connections
- * between the letters. For example, "ABCDEF" would connect A to B, C to D, and
- * E to F. See enigma_load_plugboard_config() for the exact rules.
- *
- * @param enigma Pointer to the Enigma machine.
- * @param s Pointer to the string containing the plugboard configuration.
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_set_plugboard(Enigma* enigma, const char* s) {
     return enigma_load_plugboard_config(enigma, s);
 }
 
-/**
- * Set the reflector configuration.
- *
- * This function sets the reflector configuration based on the provided enigma_reflectors index.
- *
- * @param enigma Pointer to the Enigma machine.
- * @param reflector Index of the reflector to be set.
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_set_reflector(Enigma* enigma, int reflector) {
     if (!enigma || reflector < 0 || reflector >= ENIGMA_REFLECTOR_COUNT) {
         return ENIGMA_FAILURE;
@@ -371,16 +301,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_set_reflector(Enigma* enigma, int reflector) {
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Set the rotor
- *
- * This function sets the rotor configuration based on the provided enigma_rotors index.
- *
- * @param enigma Pointer to the Enigma machine.
- * @param rotor Index of the rotor in enigma_rotors.
- * @param index Index to place the rotor in enigma
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_set_rotor(Enigma* enigma, int rotor, int index) {
     if (!enigma || rotor < 0 || rotor >= ENIGMA_ROTOR_COUNT || index < 0
         || index >= ENIGMA_MAX_ROTOR_COUNT) {
@@ -390,32 +310,14 @@ EMSCRIPTEN_KEEPALIVE int enigma_set_rotor(Enigma* enigma, int rotor, int index) 
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Set the number of rotors.
- *
- * This function sets the number of rotors in the Enigma machine.
- *
- * @param enigma Pointer to the Enigma machine.
- * @param count Number of rotors.
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_set_rotor_count(Enigma* enigma, int count) {
-    if (!enigma || count < 0 || count > ENIGMA_MAX_ROTOR_COUNT) {
+    if (!enigma || count < 3 || count > ENIGMA_MAX_ROTOR_COUNT) {
         return ENIGMA_FAILURE;
     }
     enigma->rotor_count = count;
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Set the rotor flag status.
- *
- * This function sets the rotor flag status in the Enigma machine.
- *
- * @param enigma Pointer to the Enigma machine.
- * @param flag Value to set the rotor flag to.
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 int enigma_set_rotor_flag(Enigma* enigma, int flag) {
     if (!enigma || flag < 0 || flag > 1) {
         return ENIGMA_FAILURE;
@@ -423,16 +325,6 @@ int enigma_set_rotor_flag(Enigma* enigma, int flag) {
     enigma->rotor_flag = flag;
     return ENIGMA_SUCCESS;
 }
-/**
- * @brief Set the index of a rotor.
- *
- * This function sets the index of a rotor in the Enigma machine.
- *
- * @param enigma Pointer to the Enigma machine.
- * @param rotor Index of the rotor in the Enigma machine.
- * @param index Index to set the rotor to in the Enigma machine.
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_set_rotor_index(Enigma* enigma, int rotor, int index) {
     if (!enigma || rotor < 0 || rotor >= enigma->rotor_count || index < 0
         || index >= ENIGMA_ALPHA_SIZE) {

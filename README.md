@@ -33,15 +33,18 @@ This is a C99 library and toolset (with WebAssembly support) for simulating and
 cracking the Enigma.
 
 It simulates the three-rotor Enigma I and M3 with rotors I-VIII, reflectors A, B
-and C, and a plugboard. It also supports cracking ciphertext utilizing Index of
-Coincidence and n-gram analysis. See [Limitations](#limitations) for what is not
-covered, notably ring settings and the four-rotor M4.
+and C, and a plugboard, and the four-rotor M4 with the Beta and Gamma wheels and
+the thin reflectors. It also supports cracking three-rotor ciphertext utilizing
+Index of Coincidence and n-gram analysis. See [Limitations](#limitations) for
+what is not covered, notably ring settings.
 
 An online [demo](https://oneill.sh/apps/enigma) is available.
 
 ## Features
 
 - [x] Simulate the Enigma I and M3 (rotors I-VIII, reflectors A, B and C, plugboard)
+- [x] Simulate the Enigma M4 (Beta or Gamma, then three of rotors I-VIII, with reflector
+      B-thin or C-thin)
 - [x] Cracking tools for ciphertext using Index of Coincidence and n-gram analysis
 - [x] Mark results that contain dictionary words
 - [x] WebAssembly support for running in the browser
@@ -53,9 +56,10 @@ An online [demo](https://oneill.sh/apps/enigma) is available.
 
 - **No ring settings (Ringstellung).** Every ring is fixed at A (01), so messages
   sent with other ring settings cannot be simulated or cracked directly.
-- **No M4.** The Beta and Gamma rotors and the thin reflectors are missing. A
-  fourth rotor can be configured, but only from rotors I-VIII, which matches no
-  historical machine. It never turns.
+- **M4 messages can be encrypted but not cracked.** The cracking tools search
+  three-rotor settings only. A four-rotor setting from rotors I-VIII with reflector
+  A, B or C is also accepted, although no historical machine had one; as on the
+  M4, the fourth (left-most) rotor never turns.
 - **No frequency analysis on the command line.** The interactive shell can mark
   results that match a table of letter frequencies (`ldfreq`).
 
@@ -63,7 +67,11 @@ An online [demo](https://oneill.sh/apps/enigma) is available.
 
 Rotors and start positions are always listed left to right, as in historical key
 sheets. With `-w 'I II III' -p ABC`, rotor III is the right-hand (fast) rotor and
-starts at C.
+starts at C. For an M4, the Greek wheel comes first:
+
+```bash
+echo WEATHERREPORT | enigmacli -w 'Beta II IV I' -u B-thin -p AAAA
+```
 
 In the C library, slot 0 of an `Enigma` is the right-hand rotor. The functions
 that read and write settings as text convert between the two.

@@ -17,18 +17,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+const char* const enigma_invalid_argument_message = "Invalid argument provided.";
+
 ENIGMA_STATIC int enigma_ipow(int, int);
 ENIGMA_STATIC int enigma_name_matches(const char*, const char*, size_t);
 
-/**
- * @brief Print an error message to stderr.
- *
- * @param func   Function name.
- * @param format Format string.
- * @param ...    Arguments for the format string.
- * @return       ENIGMA_FAILURE.
- */
-int enigma_error_message(const char* func, const char* format, ...) {
+int               enigma_error_message(const char* func, const char* format, ...) {
     fprintf(stderr, "libenigma (%s): ", func);
     va_list args;
     va_start(args, format);
@@ -38,22 +32,6 @@ int enigma_error_message(const char* func, const char* format, ...) {
     return ENIGMA_FAILURE;
 }
 
-/**
- * @brief Load an Enigma machine configuration from a string.
- *
- * The configuration string should be in the format:
- * "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD",
- * as produced by enigma_print_config(). All four fields are required. See
- * enigma_load_rotor_config(), enigma_load_rotor_positions(),
- * enigma_load_reflector_config() and enigma_load_plugboard_config() for the
- * format of each field. Rotors and positions are given left to right.
- *
- * On failure the Enigma is left unchanged.
- *
- * @param enigma Pointer to the Enigma machine instance.
- * @param s      String representing the Enigma configuration.
- * @return       ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_load_config(Enigma* enigma, const char* s) {
     if (!enigma || !s) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -87,7 +65,7 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_config(Enigma* enigma, const char* s) {
     if (enigma_load_rotor_config(&parsed, fields[0])
         || enigma_load_rotor_positions(&parsed, fields[1])
         || enigma_load_reflector_config(&parsed, fields[2])
-        || enigma_load_plugboard_config(&parsed, fields[3])) {
+        || enigma_load_plugboard_config(&parsed, fields[3]) || enigma_validate_config(&parsed)) {
         return ENIGMA_FAILURE;
     }
 
@@ -95,52 +73,44 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_config(Enigma* enigma, const char* s) {
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Load a custom reflector alphabet from the given alphabet and name.
- *
- * @param reflector Pointer to the reflector structure to be populated.
- * @param alphabet The custom reflector alphabet (must be 26 characters long).
- * @param name The name of the custom reflector.
- *
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int
 enigma_load_custom_reflector(EnigmaReflector* reflector, const char* alphabet, const char* name) {
-    if (strlen(alphabet) != ENIGMA_ALPHA_SIZE) {
-        return ENIGMA_FAILURE;
+    if (!reflector || !alphabet || !name) {
+        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
     }
 
-    reflector->name = name;
-    for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
-        reflector->indices[i] = toupper(alphabet[i]) - 'A';
+    EnigmaReflector parsed = *reflector;
+    if (enigma_reflector_generate_indices(&parsed, alphabet)) {
+        return ENIGMA_FAILURE;
     }
+    parsed.name = name;
+    *reflector  = parsed;
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Load a custom rotor alphabet from the given alphabet, name, and notches.
- *
- * @param rotor Pointer to the rotor structure to be populated.
- * @param alphabet The custom rotor alphabet (must be 26 characters long).
- * @param name The name of the custom rotor.
- * @param notches Array of notch positions (length must match numNotches).
- * @param numNotches Number of notches.
- *
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
-EMSCRIPTEN_KEEPALIVE int enigma_load_custom_rotor(
-    EnigmaRotor* rotor, const char* alphabet, const char* name, int* notches, int numNotches) {
-    if (strlen(alphabet) != ENIGMA_ALPHA_SIZE) {
-        return ENIGMA_FAILURE;
-    }
-    rotor->name          = name;
-    rotor->notches_count = numNotches;
-    memcpy(rotor->notches, notches, numNotches * sizeof(int));
-    for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
-        rotor->fwd_indices[i]                     = toupper(alphabet[i]) - 'A';
-        rotor->rev_indices[rotor->fwd_indices[i]] = i;
+EMSCRIPTEN_KEEPALIVE int enigma_load_custom_rotor(EnigmaRotor* rotor,
+                                                  const char*  alphabet,
+                                                  const char*  name,
+                                                  const int*   notches,
+                                                  int          numNotches) {
+    if (!rotor || !alphabet || !name || numNotches < 0 || numNotches > 2
+        || (numNotches > 0 && !notches)) {
+        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
     }
 
+    EnigmaRotor parsed = *rotor;
+    if (enigma_rotor_generate_indices(&parsed, alphabet)) {
+        return ENIGMA_FAILURE;
+    }
+    for (int i = 0; i < numNotches; i++) {
+        if (notches[i] < 0 || notches[i] >= ENIGMA_ALPHA_SIZE) {
+            return ENIGMA_ERROR("Notch positions must be 0-25, not %d", notches[i]);
+        }
+        parsed.notches[i] = notches[i];
+    }
+    parsed.name          = name;
+    parsed.notches_count = numNotches;
+    *rotor               = parsed;
     return ENIGMA_SUCCESS;
 }
 
@@ -173,13 +143,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_dict_f(EnigmaCrackParams* cfg, const char* 
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Load newline-separated words from a string into the cracking configuration.
- * @param cfg Pointer to the cracking configuration structure.
- * @param s String containing newline-separated words.
- * @param length Length of the string.
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_load_dict_s(EnigmaCrackParams* cfg, const char* s, size_t length) {
     if (!cfg || !s) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -234,21 +197,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_dict_s(EnigmaCrackParams* cfg, const char* 
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Load ngrams from a file.
- *
- * The file should have the following format:
- * First line: n charCount
- * Subsequent lines: count ngram
- *
- * N-grams are case-insensitive. Each is stored as log10(count / charCount), and
- * n-grams absent from the file get a low floor value, so a higher total score
- * means more language-like text.
- *
- * @param cfg Pointer to the cracking configuration structure.
- * @param path Path to the ngram file.
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_load_ngrams(EnigmaCrackParams* cfg, const char* path) {
     char  line[256];
     int   n         = 0;
@@ -354,20 +302,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_ngrams(EnigmaCrackParams* cfg, const char* 
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Load plugboard configuration from a string.
- *
- * The string should contain non-separated pairs of letters representing the plugboard
- * connections, e.g., "ABCDEF" means A<->B, C<->D, E<->F. Letters may be in either case, and no
- * letter may be used twice. An empty string or "None" means no connections.
- *
- * On failure the Enigma is left unchanged.
- *
- * @param enigma Pointer to the Enigma machine instance.
- * @param s      String representing plugboard configuration.
- *
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_load_plugboard_config(Enigma* enigma, const char* s) {
     if (!enigma || !s) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -399,16 +333,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_plugboard_config(Enigma* enigma, const char
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Load reflector configuration from a string.
- *
- * On failure the Enigma is left unchanged.
- *
- * @param enigma Pointer to the Enigma machine instance.
- * @param s      Name of the reflector, in either case (e.g., "B").
- *
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_load_reflector_config(Enigma* enigma, const char* s) {
     if (!enigma || !s) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -420,23 +344,15 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_reflector_config(Enigma* enigma, const char
             return ENIGMA_SUCCESS;
         }
     }
+    for (int i = 0; i < ENIGMA_THIN_REFLECTOR_COUNT; i++) {
+        if (enigma_name_matches(enigma_thin_reflectors[i]->name, s, strlen(s))) {
+            enigma->reflector = enigma_thin_reflectors[i];
+            return ENIGMA_SUCCESS;
+        }
+    }
     return ENIGMA_ERROR("Unknown reflector: %s", s);
 }
 
-/**
- * @brief Load rotor configuration from a string.
- *
- * The string should contain 3 or 4 different rotor names separated by spaces, in either case.
- * They are listed left to right, as in historical key sheets, so the last one is the fast rotor
- * and goes in slot 0 of the Enigma. For example, "I II III" puts rotor III in slot 0.
- *
- * On failure the Enigma is left unchanged.
- *
- * @param enigma Pointer to the Enigma machine instance.
- * @param s      String representing rotor configuration.
- *
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_load_rotor_config(Enigma* enigma, const char* s) {
     if (!enigma || !s) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -457,6 +373,16 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_rotor_config(Enigma* enigma, const char* s)
                 rotor = enigma_rotors[i];
             }
         }
+        for (int i = 0; i < ENIGMA_GREEK_ROTOR_COUNT && !rotor; i++) {
+            if (enigma_name_matches(enigma_greek_rotors[i]->name, p, len)) {
+                rotor = enigma_greek_rotors[i];
+                if (count != 0) {
+                    return ENIGMA_ERROR("%s can only be the left-most of four rotors: %s",
+                                        rotor->name,
+                                        s);
+                }
+            }
+        }
         if (!rotor) {
             return ENIGMA_ERROR("Unknown rotor: %.*s", (int) len, p);
         }
@@ -473,6 +399,9 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_rotor_config(Enigma* enigma, const char* s)
     if (count < 3) {
         return ENIGMA_ERROR("Expected 3 or 4 rotors: %s", s);
     }
+    if (count == 3 && enigma_is_greek_rotor(rotors[0])) {
+        return ENIGMA_ERROR("%s can only be the left-most of four rotors: %s", rotors[0]->name, s);
+    }
 
     for (int i = 0; i < count; i++) {
         enigma->rotors[i] = rotors[count - 1 - i];
@@ -481,19 +410,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_rotor_config(Enigma* enigma, const char* s)
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Load rotor starting positions from a string.
- *
- * The string should contain exactly one letter per rotor, in either case. Like the rotors, they
- * are listed left to right, so the last letter is the position of the fast rotor (slot 0).
- *
- * On failure the Enigma is left unchanged.
- *
- * @param enigma Pointer to the Enigma machine instance.
- * @param s      String representing rotor starting positions.
- *
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_load_rotor_positions(Enigma* enigma, const char* s) {
     if (!enigma || !s) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -520,16 +436,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_rotor_positions(Enigma* enigma, const char*
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Print the current Enigma machine configuration to out.
- *
- * The format is "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD", with rotors and positions listed left to
- * right. It can be read back with enigma_load_config().
- *
- * @param enigma Pointer to the Enigma machine instance.
- * @param out    Buffer to store the configuration string (64 bytes is enough for the built-in
- *               rotors and reflectors).
- */
 EMSCRIPTEN_KEEPALIVE void enigma_print_config(const Enigma* enigma, char* out) {
     int rotorCount = enigma->rotor_count == 4 ? 4 : 3;
     int len        = 0;

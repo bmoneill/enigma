@@ -9,9 +9,11 @@ prefix=$(cd "$1" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+# Each header must compile on its own, without warnings, in C and in C++
 for header in "$prefix"/include/enigma/*.h; do
   echo "#include <enigma/$(basename "$header")>" > "$work/header.c"
-  ${CC:-cc} -std=c99 -I "$prefix/include" -c "$work/header.c" -o "$work/header.o"
+  ${CC:-cc} -std=c99 -Wall -Wextra -Werror -I "$prefix/include" -c "$work/header.c" -o "$work/header.o"
+  ${CXX:-c++} -x c++ -Wall -Wextra -Werror -I "$prefix/include" -c "$work/header.c" -o "$work/header.o"
 done
 
 cat > "$work/consumer.c" <<'EOF'
@@ -35,5 +37,10 @@ lib=$(find "$prefix" -name 'libenigma.*' | head -n 1)
 libdir=$(dirname "$lib")
 ${CC:-cc} -std=c99 -I "$prefix/include" "$work/consumer.c" -L "$libdir" -lenigma \
   -Wl,-rpath,"$libdir" -o "$work/consumer"
+
+# A C++ program must link against the C library
+${CXX:-c++} -x c++ -I "$prefix/include" "$work/consumer.c" -L "$libdir" -lenigma \
+  -Wl,-rpath,"$libdir" -o "$work/consumer_cpp"
+"$work/consumer_cpp"
 "$work/consumer"
 echo "Installed library works"
