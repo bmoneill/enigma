@@ -52,11 +52,11 @@ jobs:
           submodules: true
 
       - name: Install CMake 3.16
-        run: pipx install cmake==3.16.3
+        run: pipx install cmake==3.16.3.post1
 
       - name: Configure, build and test
         run: |
-          ~/.local/bin/cmake --version | grep -q '^cmake version 3.16.3$'
+          ~/.local/bin/cmake --version | grep -q '^cmake version 3.16.3'
           ~/.local/bin/cmake -B build -DTEST=ON -DENIGMA_WERROR=ON
           ~/.local/bin/cmake --build build -j 4
           cd build && ~/.local/bin/ctest --output-on-failure -j 4
