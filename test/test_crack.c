@@ -89,6 +89,7 @@ float mock_score_function(const EnigmaCrackParams* config, const char* plaintext
 void test_enigma_crack_params_new(void) {
     EnigmaCrackParams* params = enigma_crack_params_new();
     TEST_ASSERT_NOT_NULL(params);
+    free(params);
 }
 
 void test_enigma_crack_params_validate_WhereDictionaryExists(void) {
@@ -110,6 +111,7 @@ void test_enigma_crack_params_validate_WhereNGramsExist(void) {
     cfg.n             = 2;
     int ret           = enigma_crack_params_validate(&cfg);
     TEST_ASSERT_NOT_EQUAL(0, ret & ENIGMA_N_GRAMS_EXIST);
+    free(cfg.ngrams);
 }
 
 void test_enigma_crack_params_validate_WhereNGramsDoNotExist(void) {
@@ -595,7 +597,7 @@ void test_enigma_dict_match_WithMatchingPlaintext_Not_X_Separated(void) {
                                   enigma_dict_match(&cfg, plaintext),
                                   "Expected dictionary to match");
 
-    free(cfg.dictionary);
+    enigma_free_dict(&cfg);
 }
 
 void test_enigma_dict_match_WithMatchingPlaintext_X_Separated(void) {
@@ -613,7 +615,7 @@ void test_enigma_dict_match_WithMatchingPlaintext_X_Separated(void) {
                                   enigma_dict_match(&cfg, plaintext),
                                   "Expected dictionary to match");
 
-    free(cfg.dictionary);
+    enigma_free_dict(&cfg);
 }
 
 void test_enigma_dict_match_WithNonMatchingPlaintext_X_Separated(void) {
@@ -628,7 +630,7 @@ void test_enigma_dict_match_WithNonMatchingPlaintext_X_Separated(void) {
                                   enigma_dict_match(&cfg, helloWorld),
                                   "Expected dictionary not to match");
 
-    free(cfg.dictionary);
+    enigma_free_dict(&cfg);
 }
 
 void test_enigma_dict_match_WithNonMatchingPlaintext_Not_X_Separated(void) {
@@ -642,7 +644,7 @@ void test_enigma_dict_match_WithNonMatchingPlaintext_Not_X_Separated(void) {
                                   enigma_dict_match(&cfg, helloWorld),
                                   "Expected dictionary not to match");
 
-    free(cfg.dictionary);
+    enigma_free_dict(&cfg);
 }
 
 void test_enigma_dict_match_WithNullArguments(void) {
@@ -814,7 +816,7 @@ void test_enigma_score_flags_WithDictionaryMatchFlag_WithMatchingPlaintext(void)
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FLAG_DICTIONARY_MATCH,
                                   ret & ENIGMA_FLAG_DICTIONARY_MATCH,
                                   "Expected dictionary match flag to be set");
-    free(cfg.dictionary);
+    enigma_free_dict(&cfg);
 }
 
 void test_enigma_score_flags_WithDictionaryMatchFlag_WithNonMatchingPlaintext(void) {
@@ -828,7 +830,7 @@ void test_enigma_score_flags_WithDictionaryMatchFlag_WithNonMatchingPlaintext(vo
     TEST_ASSERT_EQUAL_INT_MESSAGE(0,
                                   ret & ENIGMA_FLAG_DICTIONARY_MATCH,
                                   "Expected dictionary match flag to not be set");
-    free(cfg.dictionary);
+    enigma_free_dict(&cfg);
 }
 
 void test_enigma_score_flags_WithFrequencyFlag_WithMatchingPlaintext(void) {
@@ -1095,6 +1097,7 @@ void test_enigma_crack_set_dictionary_WithInvalidArguments(void) {
     EnigmaTrie* dict = malloc(sizeof(EnigmaTrie));
     TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_crack_set_dictionary(NULL, dict));
     TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_crack_set_dictionary(&cfg, NULL));
+    free(dict);
 }
 
 void test_enigma_crack_set_ciphertext(void) {

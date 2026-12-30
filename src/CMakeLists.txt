@@ -45,6 +45,7 @@ set(LIBRARY_PUBLIC_HEADERS
  "${LIBRARY_BASE_PATH}/enigma/ngram.h"
  "${LIBRARY_BASE_PATH}/enigma/reflector.h"
  "${LIBRARY_BASE_PATH}/enigma/rotor.h"
+ "${LIBRARY_BASE_PATH}/enigma/score.h"
 )
 
 add_library (
@@ -72,8 +73,6 @@ endif()
 # Compiler definitions
 if(TEST)
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DTEST")
-    target_compile_options(${LIBRARY_NAME} PRIVATE "-fprofile-arcs" "-ftest-coverage")
-    target_link_options(${LIBRARY_NAME} PRIVATE "-fprofile-arcs" "-ftest-coverage")
 else()
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3 -ffast-math")
 endif()

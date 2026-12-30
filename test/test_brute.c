@@ -27,7 +27,7 @@ void test_enigma_brute_score_WithMatchingPlaintext_Not_X_Separated(void) {
     ret = enigma_brute_score(&cfg, plaintext);
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(1.0, ret, "Expected dictionary to match");
 
-    free(cfg.dictionary);
+    enigma_free_dict(&cfg);
 }
 
 void test_enigma_brute_score_WithMatchingPlaintext_X_Separated(void) {
@@ -39,7 +39,7 @@ void test_enigma_brute_score_WithMatchingPlaintext_X_Separated(void) {
 
     ret = enigma_brute_score(&cfg, plaintext);
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(1.0, ret, "Expected dictionary to match");
-    free(cfg.dictionary);
+    enigma_free_dict(&cfg);
 }
 
 void test_enigma_brute_score_WithNonMatchingPlaintext_X_Separated(void) {
@@ -53,7 +53,7 @@ void test_enigma_brute_score_WithNonMatchingPlaintext_X_Separated(void) {
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(0.0,
                                     enigma_brute_score(&cfg, helloWorld),
                                     "Expected dictionary not to match");
-    free(cfg.dictionary);
+    enigma_free_dict(&cfg);
 }
 
 void test_enigma_brute_score_WithNonMatchingPlaintext_Not_X_Separated(void) {
@@ -66,5 +66,5 @@ void test_enigma_brute_score_WithNonMatchingPlaintext_Not_X_Separated(void) {
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(0.0,
                                     enigma_brute_score(&cfg, helloWorld),
                                     "Expected dictionary not to match");
-    free(cfg.dictionary);
+    enigma_free_dict(&cfg);
 }

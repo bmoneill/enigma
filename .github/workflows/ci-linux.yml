@@ -30,6 +30,21 @@ jobs:
           name: build
           path: ${{ github.workspace }}/build
 
+  install:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install to a prefix
+        run: |
+          cmake -B build -DCMAKE_INSTALL_PREFIX="$PWD/prefix"
+          cmake --build build
+          cmake --install build
+
+      - name: Build and run a consumer against the installed headers and library
+        run: ./test/install_test.sh prefix
+
   test:
     runs-on: ubuntu-latest
     needs: build
@@ -53,7 +68,13 @@ jobs:
         id: coverage
         run: |
           raw="$(ctest --test-dir ${{github.workspace}}/build -T coverage)"
-          echo "percentage=$(echo "$raw" | tail -n 1 | sed 's/.*: //' | sed 's/\..*//')" >> "$GITHUB_OUTPUT"
+          echo "$raw"
+          percentage="$(echo "$raw" | sed -n 's/.*Percentage Coverage: \([0-9][0-9]*\).*/\1/p')"
+          if [ -z "$percentage" ]; then
+            echo "::error::No coverage percentage was reported"
+            exit 1
+          fi
+          echo "percentage=$percentage" >> "$GITHUB_OUTPUT"
 
       - name: Update coverage badge
         if: github.ref == 'refs/heads/main'
