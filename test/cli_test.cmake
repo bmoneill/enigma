@@ -7,6 +7,9 @@
 # EXPECT: the whole output. CONTAINS: text the output must contain. FIRST: text the first
 # line must contain. LACKS: text the output must not contain. LINES: the number of lines.
 # ERROR_EXPECT: the whole standard error. FAIL: the tool must exit with status 1.
+# Script mode starts with old policies, under which "@WORK@" is read as a variable reference
+cmake_minimum_required(VERSION 3.16)
+
 # "@WORK@" in ARGS names the file holding INPUT, which is also the standard input.
 file(WRITE "${WORK}" "${INPUT}\n")
 string(REPLACE "@WORK@" "${WORK}" ARGS "${ARGS}")
