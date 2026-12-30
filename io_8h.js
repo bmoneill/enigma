@@ -10,7 +10,7 @@ var io_8h =
     [ "enigma_load_ngrams", "io_8h.html#a3cfaec41d6825c5fa6627e7bfe9ff96c", null ],
     [ "enigma_load_plugboard_config", "io_8h.html#af75a9b220918eff206c4dbc63bed0b71", null ],
     [ "enigma_load_reflector_config", "io_8h.html#aeb09cccd50205531f5f184c71de6474e", null ],
-    [ "enigma_load_rotor_config", "io_8h.html#a85d37476a208b99b53e9b0647ae97eb1", null ],
+    [ "enigma_load_rotor_config", "io_8h.html#a15479c18a43474b70a7d79e019c47010", null ],
     [ "enigma_load_rotor_positions", "io_8h.html#a0212baf9eaeddb12d4c74214fdebb93c", null ],
     [ "enigma_print_config", "io_8h.html#abd7ca64ffd4deacac05471a14ba3bab3", null ]
 ];

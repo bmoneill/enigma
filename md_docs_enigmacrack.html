@@ -133,6 +133,8 @@ Enigma Settings</h3>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>-s plugboard</code>   </td><td class="markdownTableBodyNone">Set the plugboard pairs (e.g. 'ABCDEF').   </td></tr>
 </table>
+<p>Rotors and positions are listed <b>left to right</b>, as in historical key sheets: the last rotor is the right-hand (fast) one. <code>-w</code> takes 3 or 4 different rotors and <code>-p</code> one letter per rotor. Results are printed the same way.</p>
+<p>Ring settings and the M4's Beta and Gamma rotors and thin reflectors are not supported, so ciphertext made with them cannot be cracked.</p>
 <h3><a class="anchor" id="autotoc_md6"></a>
 Cryptanalysis Settings</h3>
 <table class="markdownTable">
@@ -176,11 +178,11 @@ Targets</h2>
 <tr class="markdownTableHead">
 <th class="markdownTableHeadNone">Target   </th><th class="markdownTableHeadNone">Description    </th></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>rotor[1-3]</code>   </td><td class="markdownTableBodyNone">Crack the rotor (Walzen) configuration. Index indicates which rotor to crack.    </td></tr>
+<td class="markdownTableBodyNone"><code>rotor[1-4]</code>   </td><td class="markdownTableBodyNone">Crack one rotor (Walzen), numbered left to right as in <code>-w</code>.    </td></tr>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>rotors</code>   </td><td class="markdownTableBodyNone">Crack all rotor configurations.    </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>position[1-3]</code>   </td><td class="markdownTableBodyNone">Crack an initial rotor position.    </td></tr>
+<td class="markdownTableBodyNone"><code>position[1-4]</code>   </td><td class="markdownTableBodyNone">Crack one initial rotor position, numbered left to right as in <code>-p</code>.    </td></tr>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>positions</code>   </td><td class="markdownTableBodyNone">Crack all initial rotor positions.    </td></tr>
 <tr class="markdownTableRowOdd">

@@ -471,10 +471,11 @@ Functions</h2></td></tr>
 <p>Load the default configuration for the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </p>
 <p>Default config is as follows:</p><ul>
 <li>Reflector: UKW-B</li>
-<li>Rotors: I, II, III</li>
+<li>Rotors: I, II, III (left to right)</li>
 <li>Rotor positions: A, A, A</li>
 <li>Empty plugboard</li>
 </ul>
+<p>The unused fourth slot is set to rotor IV at position A, so that it is valid if the rotor count is later raised to 4.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <code><a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a></code> to be initialized. </td></tr>
@@ -608,7 +609,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Set the plugboard configuration. </p>
-<p>This function sets the plugboard configuration based on the provided string. The string should contain pairs of uppercase letters representing the connections between the letters. For example, "ABCDEF" would connect A to B, C to D, and E to F.</p>
+<p>This function sets the plugboard configuration based on the provided string. The string should contain pairs of letters representing the connections between the letters. For example, "ABCDEF" would connect A to B, C to D, and E to F. See <a class="el" href="io_8c.html#adbfae7ade6f1999aa00b3ed3f9425396" title="Load plugboard configuration from a string.">enigma_load_plugboard_config()</a> for the exact rules.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </td></tr>

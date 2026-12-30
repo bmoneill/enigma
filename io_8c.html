@@ -135,9 +135,9 @@ Functions</h2></td></tr>
 <tr class="memitem:aa034cfe43d61283518f3cc217c59507d"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8c.html#aa034cfe43d61283518f3cc217c59507d">enigma_load_reflector_config</a> (<a class="el" href="structEnigma.html">Enigma</a> *enigma, const char *s)</td></tr>
 <tr class="memdesc:aa034cfe43d61283518f3cc217c59507d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load reflector configuration from a string.  <br /></td></tr>
 <tr class="separator:aa034cfe43d61283518f3cc217c59507d"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aea615252381fc8363c2b04cb08a7d880"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8c.html#aea615252381fc8363c2b04cb08a7d880">enigma_load_rotor_config</a> (<a class="el" href="structEnigma.html">Enigma</a> *enigma, char *s)</td></tr>
-<tr class="memdesc:aea615252381fc8363c2b04cb08a7d880"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load rotor configuration from a string.  <br /></td></tr>
-<tr class="separator:aea615252381fc8363c2b04cb08a7d880"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac9ebf1b56ea9116c426a92522db820ec"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8c.html#ac9ebf1b56ea9116c426a92522db820ec">enigma_load_rotor_config</a> (<a class="el" href="structEnigma.html">Enigma</a> *enigma, const char *s)</td></tr>
+<tr class="memdesc:ac9ebf1b56ea9116c426a92522db820ec"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load rotor configuration from a string.  <br /></td></tr>
+<tr class="separator:ac9ebf1b56ea9116c426a92522db820ec"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9b50fdca1fd825740cdf291baa9b8fb7"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8c.html#a9b50fdca1fd825740cdf291baa9b8fb7">enigma_load_rotor_positions</a> (<a class="el" href="structEnigma.html">Enigma</a> *enigma, const char *s)</td></tr>
 <tr class="memdesc:a9b50fdca1fd825740cdf291baa9b8fb7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load rotor starting positions from a string.  <br /></td></tr>
 <tr class="separator:a9b50fdca1fd825740cdf291baa9b8fb7"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -220,7 +220,8 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Load an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine configuration from a string. </p>
-<p>The configuration string should be in the format: "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD", where ROTORS is a space-separated list of rotor names, POSITIONS is a string of starting positions for each rotor, REFLECTOR is the reflector name, and PLUGBOARD is a string representing plugboard connections. If there is no plugboard, use "None".</p>
+<p>The configuration string should be in the format: "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD", as produced by <a class="el" href="io_8c.html#a1b5d6d57301aa8b53cc8b82f7e5de043" title="Print the current Enigma machine configuration to out.">enigma_print_config()</a>. All four fields are required. See <a class="el" href="io_8c.html#ac9ebf1b56ea9116c426a92522db820ec" title="Load rotor configuration from a string.">enigma_load_rotor_config()</a>, <a class="el" href="io_8c.html#a9b50fdca1fd825740cdf291baa9b8fb7" title="Load rotor starting positions from a string.">enigma_load_rotor_positions()</a>, <a class="el" href="io_8c.html#aa034cfe43d61283518f3cc217c59507d" title="Load reflector configuration from a string.">enigma_load_reflector_config()</a> and <a class="el" href="io_8c.html#adbfae7ade6f1999aa00b3ed3f9425396" title="Load plugboard configuration from a string.">enigma_load_plugboard_config()</a> for the format of each field. Rotors and positions are given left to right.</p>
+<p>On failure the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> is left unchanged.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine instance. </td></tr>
@@ -476,7 +477,8 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Load plugboard configuration from a string. </p>
-<p>The string should contain non-separated pairs of characters representing the plugboard connections, e.g., "ABCDEF" means A&lt;-&gt;B, C&lt;-&gt;D, E&lt;-&gt;F.</p>
+<p>The string should contain non-separated pairs of letters representing the plugboard connections, e.g., "ABCDEF" means A&lt;-&gt;B, C&lt;-&gt;D, E&lt;-&gt;F. Letters may be in either case, and no letter may be used twice. An empty string or "None" means no connections.</p>
+<p>On failure the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> is left unchanged.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine instance. </td></tr>
@@ -515,10 +517,11 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Load reflector configuration from a string. </p>
+<p>On failure the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> is left unchanged.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine instance. </td></tr>
-    <tr><td class="paramname">s</td><td>String representing plugboard configuration.</td></tr>
+    <tr><td class="paramname">s</td><td>Name of the reflector, in either case (e.g., "B").</td></tr>
   </table>
   </dd>
 </dl>
@@ -526,8 +529,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="aea615252381fc8363c2b04cb08a7d880" name="aea615252381fc8363c2b04cb08a7d880"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aea615252381fc8363c2b04cb08a7d880">&#9670;&#160;</a></span>enigma_load_rotor_config()</h2>
+<a id="ac9ebf1b56ea9116c426a92522db820ec" name="ac9ebf1b56ea9116c426a92522db820ec"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac9ebf1b56ea9116c426a92522db820ec">&#9670;&#160;</a></span>enigma_load_rotor_config()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -541,7 +544,7 @@ Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">char *&#160;</td>
+          <td class="paramtype">const char *&#160;</td>
           <td class="paramname"><em>s</em>&#160;</td>
         </tr>
         <tr>
@@ -553,6 +556,8 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Load rotor configuration from a string. </p>
+<p>The string should contain 3 or 4 different rotor names separated by spaces, in either case. They are listed left to right, as in historical key sheets, so the last one is the fast rotor and goes in slot 0 of the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a>. For example, "I II III" puts rotor III in slot 0.</p>
+<p>On failure the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> is left unchanged.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine instance. </td></tr>
@@ -591,7 +596,8 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Load rotor starting positions from a string. </p>
-<p>This function expects a string of characters representing the initial positions of the rotors, e.g., "ABC" for three rotors. It sets the <code>idx</code> field of each rotor in the <code><a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a></code> structure.</p>
+<p>The string should contain exactly one letter per rotor, in either case. Like the rotors, they are listed left to right, so the last letter is the position of the fast rotor (slot 0).</p>
+<p>On failure the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> is left unchanged.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine instance. </td></tr>
@@ -630,10 +636,11 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Print the current <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine configuration to out. </p>
+<p>The format is "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD", with rotors and positions listed left to right. It can be read back with <a class="el" href="io_8c.html#a6d6029013ae75961c6ad000eadaf5763" title="Load an Enigma machine configuration from a string.">enigma_load_config()</a>.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine instance. </td></tr>
-    <tr><td class="paramname">out</td><td>Buffer to store the configuration string. </td></tr>
+    <tr><td class="paramname">out</td><td>Buffer to store the configuration string (64 bytes is enough for the built-in rotors and reflectors). </td></tr>
   </table>
   </dd>
 </dl>

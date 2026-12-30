@@ -104,10 +104,10 @@ $(document).ready(function(){initNavTree('structEnigma.html',''); initResizable(
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Data Fields</h2></td></tr>
 <tr class="memitem:afebcc41dd83ca62f4ea25d1719bce6f2"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structEnigmaRotor.html">EnigmaRotor</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigma.html#afebcc41dd83ca62f4ea25d1719bce6f2">rotors</a> [4]</td></tr>
-<tr class="memdesc:afebcc41dd83ca62f4ea25d1719bce6f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Array of pointers to rotor configurations.  <br /></td></tr>
+<tr class="memdesc:afebcc41dd83ca62f4ea25d1719bce6f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Rotors in use, right-most (fast) rotor first.  <br /></td></tr>
 <tr class="separator:afebcc41dd83ca62f4ea25d1719bce6f2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8f5d6d2b572b686d33f5b5c8596ff6af"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigma.html#a8f5d6d2b572b686d33f5b5c8596ff6af">rotor_indices</a> [4]</td></tr>
-<tr class="memdesc:a8f5d6d2b572b686d33f5b5c8596ff6af"><td class="mdescLeft">&#160;</td><td class="mdescRight">Array of current rotor indices.  <br /></td></tr>
+<tr class="memdesc:a8f5d6d2b572b686d33f5b5c8596ff6af"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current rotor positions (0-25), right-most rotor first.  <br /></td></tr>
 <tr class="separator:a8f5d6d2b572b686d33f5b5c8596ff6af"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4d023dc9c5dfe3d96c2dda16cbcf64f9"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigma.html#a4d023dc9c5dfe3d96c2dda16cbcf64f9">rotor_flag</a></td></tr>
 <tr class="memdesc:a4d023dc9c5dfe3d96c2dda16cbcf64f9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Flag indicating rotor behavior.  <br /></td></tr>
@@ -126,6 +126,7 @@ Data Fields</h2></td></tr>
 <div class="textblock"><p>Represents the state and configuration of an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </p>
 <p>This structure holds the rotors, reflector, and plugboard settings for an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. It supports up to 4 rotors and includes fields for the rotor count and a flag for rotor behavior.</p>
 <p>The plugboard is represented as a string of character pairs, where each pair indicates two letters that are swapped during encoding.</p>
+<p>Slot 0 of <code>rotors</code> and <code>rotor_indices</code> is the right-most (fast) rotor, the first one the signal passes through. This is the reverse of the conventional left-to-right notation used by the configuration strings in <a class="el" href="io_8h.html">io.h</a>.</p>
 <p>Example plugboard configuration: "ABCD" means A&lt;-&gt;B and C&lt;-&gt;D are swapped. </p>
 </div><h2 class="groupheader">Field Documentation</h2>
 <a id="a6747f9c3bac7960c1519a38b96a31759" name="a6747f9c3bac7960c1519a38b96a31759"></a>
@@ -204,7 +205,7 @@ Data Fields</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Array of current rotor indices. </p>
+<p>Current rotor positions (0-25), right-most rotor first. </p>
 
 </div>
 </div>
@@ -220,7 +221,7 @@ Data Fields</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Array of pointers to rotor configurations. </p>
+<p>Rotors in use, right-most (fast) rotor first. </p>
 
 </div>
 </div>

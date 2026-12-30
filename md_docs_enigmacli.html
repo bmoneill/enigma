@@ -104,16 +104,18 @@ Usage</h2>
 <tr class="markdownTableHead">
 <th class="markdownTableHeadNone">Flag   </th><th class="markdownTableHeadNone">Description    </th></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>-p</code>   </td><td class="markdownTableBodyNone">Set the initial rotor (Walze) positions (e.g. &lsquo;'ABC&rsquo;<code>) \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-s<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Set the plugboard (Steckerbrett) configuration (e.g.</code>'ABCDEF'<code>) \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-u<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Set the reflector (Umkehrwalze) (e.g.</code>'B'<code>) \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-w<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Set the rotor (Walze) configuration (e.g.</code>'I II III'<code>) \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-r`   </td><td class="markdownTableBodyNone">Generate a random <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> configuration.   </td></tr>
+<td class="markdownTableBodyNone"><code>-p</code>   </td><td class="markdownTableBodyNone">Set the initial rotor (Walze) positions (e.g. &lsquo;'ABC&rsquo;<code>), one per rotor \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-s<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Set the plugboard (Steckerbrett) configuration (e.g.</code>'ABCDEF'<code>) \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-u<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Set the reflector (Umkehrwalze) (e.g.</code>'B'<code>) \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-w<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Set the rotor (Walze) configuration (e.g.</code>'I II III'<code>) \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-r`   </td><td class="markdownTableBodyNone">Generate a random <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> configuration.   </td></tr>
 </table>
+<p>Rotors and positions are listed <b>left to right</b>, as in historical key sheets: the last rotor is the right-hand (fast) one. <code>-w</code> takes 3 or 4 different rotors (I-VIII). Without it, the rotors are I II III. Plugboard pairs may not repeat a letter. Invalid settings are reported and nothing is encrypted.</p>
+<p>Ring settings and the M4's Beta and Gamma rotors and thin reflectors are not supported.</p>
 <p>Here is an example encryption/decryption with a custom rotor/plugboard configuration:</p>
 <div class="fragment"><div class="line">$ enigmacli -s &quot;ABCD&quot; -w &quot;I II IV&quot; -u &quot;B&quot; -p &quot;XYZ&quot;</div>
-<div class="line">Rotors: I (X)  II (Y), IV (Z) | Reflector: B | Plugboard: ABCD</div>
+<div class="line">I II IV|XYZ|B|ABCD</div>
 <div class="line">HELLO # user input</div>
-<div class="line">MWQHY # output</div>
+<div class="line">NUCUG # output</div>
 <div class="line">$ enigmacli -s &quot;ABCD&quot; -w &quot;I II IV&quot; -u &quot;B&quot; -p &quot;XYZ&quot; # same configuration</div>
-<div class="line">Rotors: I (X)  II (Y), IV (Z) | Reflector: B | Plugboard: ABCD</div>
-<div class="line">MWQHY</div>
+<div class="line">I II IV|XYZ|B|ABCD</div>
+<div class="line">NUCUG</div>
 <div class="line">HELLO</div>
 </div><!-- fragment --> </div></div><!-- contents -->
 </div><!-- PageDoc -->
