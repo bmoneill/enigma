@@ -84,6 +84,7 @@ static int                print_results(const EnigmaCrackParams*, int, float, fl
 static const char*        g_argv0 = "enigmacrack";
 static EnigmaCrackParams* g_cfg   = NULL;
 static char*              g_text  = NULL;
+static char**             g_opts  = NULL;
 
 int                       main(int argc, char* argv[]) {
     g_argv0 = argv[0];
@@ -150,18 +151,53 @@ int                       main(int argc, char* argv[]) {
     int         showText     = 0;
 
     /*
-     * Options may come before or after the ciphertext. Where getopt stops at the first
-     * non-option argument (BSD), take it as the ciphertext and carry on.
+     * Options may come before or after the ciphertext. getopt implementations differ in how they
+     * treat arguments after a non-option (BSD stops, glibc reorders argv), so take the
+     * non-options out first and give getopt only the options.
      */
-    optind = 3;
-    while (optind < argc) {
-        int opt = getopt(argc, argv, "w:p:u:s:r:c:d:F:k:l:m:M:n:P:t:ox");
-        if (opt == -1) {
-            if (input) {
-                fail("more than one ciphertext argument: %s", argv[optind]);
+    const char* optstring = "w:p:u:s:r:c:d:F:k:l:m:M:n:P:t:ox";
+    char**      opts = g_opts = malloc((size_t) argc * sizeof(char*));
+    int         nopts         = 1;
+    if (!opts) {
+        fail("out of memory%s", "");
+    }
+    opts[0] = argv[0];
+    for (int i = 3; i < argc; i++) {
+        const char* arg = argv[i];
+        if (!strcmp(arg, "--")) {
+            for (i++; i < argc; i++) {
+                if (input) {
+                    fail("more than one ciphertext argument: %s", argv[i]);
+                }
+                input = argv[i];
             }
-            input = argv[optind++];
+            break;
+        }
+        if (arg[0] != '-' || arg[1] == '\0') {
+            if (input) {
+                fail("more than one ciphertext argument: %s", arg);
+            }
+            input = arg;
             continue;
+        }
+        opts[nopts++] = argv[i];
+        // An option that takes a value written as a separate argument brings that argument along
+        for (const char* c = arg + 1; *c; c++) {
+            const char* spec = strchr(optstring, *c);
+            if (spec && spec[1] == ':') {
+                if (c[1] == '\0' && i + 1 < argc) {
+                    opts[nopts++] = argv[++i];
+                }
+                break;
+            }
+        }
+    }
+
+    optind = 1;
+    for (;;) {
+        int opt = getopt(nopts, opts, optstring);
+        if (opt == -1) {
+            break;
         }
         switch (opt) {
         case 'w':
@@ -252,6 +288,9 @@ int                       main(int argc, char* argv[]) {
             fail("invalid option%s", "");
         }
     }
+
+    free(opts);
+    g_opts = NULL;
 
     /* The machine: -w, or a template from -r; then the reflector and positions */
     if (rotors && machine) {
@@ -375,6 +414,7 @@ static void fail(const char* format, const char* arg) {
     fprintf(stderr, "\nRun '%s -h' for help.\n", g_argv0);
     enigma_crack_params_free(g_cfg);
     free(g_text);
+    free(g_opts);
     exit(1);
 }
 

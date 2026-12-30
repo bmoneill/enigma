@@ -55,6 +55,8 @@ add_crack_test(options_after_text "ioc;reflector;${CT};-w;II IV I;-p;QEV;-t;2" -
   "-DFIRST=\tII IV I|QEV|B|None" -DLINES=2)
 add_crack_test(file "ioc;reflector;@WORK@;-w;II IV I;-p;QEV;-t;1" "-DINPUT=${CT_GROUPED}"
   "-DFIRST=\tII IV I|QEV|B|None")
+add_crack_test(double_dash "ioc;reflector;-w;II IV I;-pQEV;-t1;--;${CT}" -DINPUT=
+  "-DFIRST=\tII IV I|QEV|B|None" -DLINES=1)
 add_crack_test(sorted "ioc;position3;-w;II IV I;-p;QEA;-t;3;${CT}" -DINPUT=
   "-DFIRST=II IV I|QEV|B|None" -DLINES=3)
 add_crack_test(known_plaintext "ioc;reflector;-w;II IV I;-p;QEV;-c;weatherreport;-t;1;${CT}"
