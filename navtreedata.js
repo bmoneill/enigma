@@ -26,28 +26,28 @@ var NAVTREE =
 [
   [ "libenigma", "index.html", [
     [ "enigmacli", "md_docs_enigmacli.html", [
-      [ "Table of Contents", "index.html#autotoc_md17", null ],
-      [ "Overview", "index.html#autotoc_md18", null ],
-      [ "Features", "index.html#autotoc_md19", [
-        [ "Limitations", "index.html#autotoc_md20", null ],
-        [ "Rotor order", "index.html#autotoc_md21", null ]
+      [ "Table of Contents", "index.html#autotoc_md19", null ],
+      [ "Overview", "index.html#autotoc_md20", null ],
+      [ "Features", "index.html#autotoc_md21", [
+        [ "Limitations", "index.html#autotoc_md22", null ],
+        [ "Rotor order", "index.html#autotoc_md23", null ]
       ] ],
-      [ "About the Enigma", "index.html#autotoc_md22", null ],
-      [ "Building", "index.html#autotoc_md23", [
-        [ "Prerequisites", "index.html#autotoc_md24", null ],
-        [ "Building and Installing", "index.html#autotoc_md25", null ],
-        [ "Building the Web Demo", "index.html#autotoc_md26", null ]
+      [ "About the Enigma", "index.html#autotoc_md24", null ],
+      [ "Building", "index.html#autotoc_md25", [
+        [ "Prerequisites", "index.html#autotoc_md26", null ],
+        [ "Building and Installing", "index.html#autotoc_md27", null ],
+        [ "Building the Web Demo", "index.html#autotoc_md28", null ]
       ] ],
-      [ "Tutorial: Cracking a Key", "index.html#autotoc_md27", [
-        [ "1. Encrypt a message", "index.html#autotoc_md28", null ],
-        [ "2. Build a trigram table", "index.html#autotoc_md29", null ],
-        [ "3. Search for the key", "index.html#autotoc_md30", null ],
-        [ "4. Decrypt", "index.html#autotoc_md31", null ]
+      [ "Tutorial: Cracking a Key", "index.html#autotoc_md29", [
+        [ "1. Encrypt a message", "index.html#autotoc_md30", null ],
+        [ "2. Build a trigram table", "index.html#autotoc_md31", null ],
+        [ "3. Search for the key", "index.html#autotoc_md32", null ],
+        [ "4. Decrypt", "index.html#autotoc_md33", null ]
       ] ],
-      [ "Testing", "index.html#autotoc_md32", null ],
-      [ "Tool Documentation", "index.html#autotoc_md33", null ],
-      [ "Further Reading", "index.html#autotoc_md34", null ],
-      [ "License", "index.html#autotoc_md35", [
+      [ "Testing", "index.html#autotoc_md34", null ],
+      [ "Tool Documentation", "index.html#autotoc_md35", null ],
+      [ "Further Reading", "index.html#autotoc_md36", null ],
+      [ "License", "index.html#autotoc_md37", [
         [ "Usage", "md_docs_enigmacli.html#autotoc_md0", null ]
       ] ]
     ] ],
