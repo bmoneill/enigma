@@ -112,7 +112,7 @@ random text about 0.038.
 
 ### ngram
 
-Use n-grams for cryptanalysis. n-grams may be generated from a corpus using the [genngrams](../tools/genngrams.sh)
+Use n-grams for cryptanalysis. n-grams may be generated from a corpus using the [genngrams](genngrams.md)
 script. Scores are mean log10 probabilities: they are negative, and higher is
 better.
 

@@ -1,27 +1,13 @@
-project("libenigma" C)
-
 # Global Parameters
-set(PROJECT_NAME "libenigma")
 set(LIBRARY_NAME "enigma")
-#set(LIBRARY_VERSION_MAJOR dev)
 
 include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 
 set(LIBRARY_BASE_PATH ".")
 
-# Warnings
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Werror -Wall -Wextra -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable")
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wno-missing-field-initializers -Wmissing-prototypes -Wshadow")
-
-# Optimization
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3 -ffast-math")
-
-# Debugging and Profiling
-#set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -g -pg -fsanitize=address,undefined -fno-omit-frame-pointer")
-
-INCLUDE_DIRECTORIES (
- "${LIBRARY_BASE_PATH}"
-)
+# Warnings for the library only (-Werror comes from ENIGMA_WERROR)
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wmissing-prototypes -Wshadow")
 
 set(LIBRARY_PUBLIC_SRC
  "${LIBRARY_BASE_PATH}/enigma/brute.c"
@@ -48,13 +34,29 @@ set(LIBRARY_PUBLIC_HEADERS
  "${LIBRARY_BASE_PATH}/enigma/score.h"
 )
 
-add_library (
- ${LIBRARY_NAME} SHARED ${LIBRARY_PUBLIC_SRC}
-)
+add_library(${LIBRARY_NAME} SHARED ${LIBRARY_PUBLIC_SRC})
+add_library(${LIBRARY_NAME}_static STATIC ${LIBRARY_PUBLIC_SRC})
+add_library(enigma::enigma ALIAS ${LIBRARY_NAME})
+add_library(enigma::enigma_static ALIAS ${LIBRARY_NAME}_static)
 
-add_library (
- ${LIBRARY_NAME}_static STATIC ${LIBRARY_PUBLIC_SRC}
-)
+set_target_properties(${LIBRARY_NAME} PROPERTIES
+  VERSION ${PROJECT_VERSION}
+  SOVERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+  EXPORT_NAME enigma)
+# libenigma.a beside libenigma.so; MSVC would give both an enigma.lib
+if(NOT MSVC)
+  set_target_properties(${LIBRARY_NAME}_static PROPERTIES OUTPUT_NAME ${LIBRARY_NAME})
+endif()
+
+foreach(target ${LIBRARY_NAME} ${LIBRARY_NAME}_static)
+  # Consumers write #include <enigma/enigma.h>, from the source tree or the install
+  target_include_directories(${target} PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+  if(TEST)
+    target_compile_definitions(${target} PRIVATE TEST)
+  endif()
+endforeach()
 
 # The n-gram loader uses log10f()
 find_library(MATH_LIBRARY m)
@@ -70,20 +72,44 @@ if(OpenMP_C_FOUND)
     target_link_libraries(${LIBRARY_NAME}_static PUBLIC OpenMP::OpenMP_C)
 endif()
 
-# Compiler definitions
-if(TEST)
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DTEST")
-else()
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3 -ffast-math")
+# Installation: the libraries, headers, a CMake package (find_package(enigma)) and pkg-config
+install(TARGETS ${LIBRARY_NAME} ${LIBRARY_NAME}_static
+  EXPORT enigmaTargets
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES ${LIBRARY_PUBLIC_HEADERS} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/enigma)
+
+set(ENIGMA_CMAKE_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/enigma)
+install(EXPORT enigmaTargets NAMESPACE enigma:: DESTINATION ${ENIGMA_CMAKE_DIR})
+set(ENIGMA_USES_OPENMP ${OpenMP_C_FOUND})
+configure_package_config_file(enigmaConfig.cmake.in
+  ${CMAKE_CURRENT_BINARY_DIR}/enigmaConfig.cmake
+  INSTALL_DESTINATION ${ENIGMA_CMAKE_DIR})
+write_basic_package_version_file(${CMAKE_CURRENT_BINARY_DIR}/enigmaConfigVersion.cmake
+  COMPATIBILITY SameMinorVersion)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/enigmaConfig.cmake
+  ${CMAKE_CURRENT_BINARY_DIR}/enigmaConfigVersion.cmake
+  DESTINATION ${ENIGMA_CMAKE_DIR})
+
+# pkg-config: the static library also needs libm and, when built with it, OpenMP
+set(ENIGMA_PC_LIBS_PRIVATE "")
+if(MATH_LIBRARY)
+  string(APPEND ENIGMA_PC_LIBS_PRIVATE " -lm")
 endif()
-
-# Library installation directives
-INSTALL (
- TARGETS ${LIBRARY_NAME}
- LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-)
-
-foreach(header IN LISTS LIBRARY_PUBLIC_HEADERS)
-    get_filename_component(header_name ${header} NAME)
-    install(FILES ${header} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/enigma RENAME ${header_name})
-endforeach()
+if(OpenMP_C_FOUND)
+  string(APPEND ENIGMA_PC_LIBS_PRIVATE " ${OpenMP_C_FLAGS}")
+endif()
+if(IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
+  set(ENIGMA_PC_LIBDIR "${CMAKE_INSTALL_LIBDIR}")
+else()
+  set(ENIGMA_PC_LIBDIR "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
+endif()
+if(IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}")
+  set(ENIGMA_PC_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}")
+else()
+  set(ENIGMA_PC_INCLUDEDIR "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
+endif()
+configure_file(libenigma.pc.in ${CMAKE_CURRENT_BINARY_DIR}/libenigma.pc @ONLY)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/libenigma.pc
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)

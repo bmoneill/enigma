@@ -1,0 +1,11 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+libdir=@ENIGMA_PC_LIBDIR@
+includedir=@ENIGMA_PC_INCLUDEDIR@
+
+Name: libenigma
+Description: Enigma machine simulator and cryptanalysis library
+Version: @PROJECT_VERSION@
+URL: https://github.com/bmoneill/enigma
+Libs: -L${libdir} -lenigma
+Libs.private:@ENIGMA_PC_LIBS_PRIVATE@
+Cflags: -I${includedir}

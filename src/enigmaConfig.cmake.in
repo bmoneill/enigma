@@ -1,0 +1,9 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+if(@ENIGMA_USES_OPENMP@)
+  find_dependency(OpenMP COMPONENTS C)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/enigmaTargets.cmake")
+check_required_components(enigma)

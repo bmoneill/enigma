@@ -9,3 +9,8 @@ log.txt
 # Editor stuff
 .zed
 .clangd
+
+# Files the README tutorial writes to the repository root
+/ciphertext.txt
+/corpus.txt
+/trigrams.txt

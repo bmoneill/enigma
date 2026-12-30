@@ -1,6 +1,7 @@
 #!/bin/sh
 # Check that an installed copy of libenigma can be used: every public header must compile on its
-# own, and a program linked with the library must run.
+# own, and programs linked with the shared and static libraries, through find_package(enigma)
+# and, where pkg-config is installed, through pkg-config, must run.
 #
 # Usage: install_test.sh <install prefix>
 set -eu
@@ -43,4 +44,41 @@ ${CXX:-c++} -x c++ -I "$prefix/include" "$work/consumer.c" -L "$libdir" -lenigma
   -Wl,-rpath,"$libdir" -o "$work/consumer_cpp"
 "$work/consumer_cpp"
 "$work/consumer"
+
+# The static library, with what it needs from the pkg-config file's Libs.private
+pc=$(find "$prefix" -name libenigma.pc | head -n 1)
+private=$(sed -n 's/^Libs.private://p' "$pc")
+# shellcheck disable=SC2086 # the flags are separate words
+${CC:-cc} -std=c99 -I "$prefix/include" "$work/consumer.c" "$libdir/libenigma.a" $private \
+  -o "$work/consumer_static"
+"$work/consumer_static"
+
+# pkg-config
+if command -v pkg-config > /dev/null 2>&1; then
+  export PKG_CONFIG_PATH="$(dirname "$pc")"
+  # shellcheck disable=SC2046 # the flags are separate words
+  ${CC:-cc} -std=c99 "$work/consumer.c" $(pkg-config --cflags --libs libenigma) \
+    -Wl,-rpath,"$libdir" -o "$work/consumer_pc"
+  "$work/consumer_pc"
+else
+  echo "pkg-config not found: skipping the pkg-config check"
+fi
+
+# A CMake project using find_package(enigma)
+mkdir "$work/cmake"
+cp "$work/consumer.c" "$work/cmake/"
+cat > "$work/cmake/CMakeLists.txt" <<'EOF'
+cmake_minimum_required(VERSION 3.16)
+project(consumer C)
+find_package(enigma 0.1 REQUIRED)
+add_executable(consumer consumer.c)
+target_link_libraries(consumer enigma::enigma)
+add_executable(consumer_static consumer.c)
+target_link_libraries(consumer_static enigma::enigma_static)
+EOF
+cmake -S "$work/cmake" -B "$work/cmake/build" -DCMAKE_PREFIX_PATH="$prefix" > /dev/null
+cmake --build "$work/cmake/build" > /dev/null
+"$work/cmake/build/consumer"
+"$work/cmake/build/consumer_static"
+
 echo "Installed library works"

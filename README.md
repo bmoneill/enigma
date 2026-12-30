@@ -20,6 +20,7 @@
 - [Building](#building)
   - [Prerequisites](#prerequisites)
   - [Building and Installing](#building-and-installing)
+  - [Using the Library](#using-the-library)
   - [Building the Web Demo](#building-the-web-demo)
 - [Tutorial: Cracking a Key](#tutorial-cracking-a-key)
 - [Testing](#testing)
@@ -96,7 +97,7 @@ same key as was used to create it.
 ### Prerequisites
 
 - A C99 compiler
-- [CMake](https://cmake.org) 3.31.6 or later
+- [CMake](https://cmake.org) 3.16 or later
 - [Ruby](https://www.ruby-lang.org) (only to build the tests)
 - [Emscripten](https://emscripten.org/docs/getting_started/downloads.html) (only
   for the web demo; tested with 6.0.4)
@@ -105,13 +106,49 @@ same key as was used to create it.
 ### Building and Installing
 
 ```shell
-# build library and tools
+# build library and tools (optimised; add -DCMAKE_BUILD_TYPE=Debug to debug)
 cmake -S . -B build
 cmake --build build
 
 # install library and tools
 cmake --install build
 ```
+
+`-DLIBONLY=ON` builds only the library, and `-DENIGMA_WERROR=ON` treats compiler
+warnings as errors (CI uses it). The install has the shared and static
+libraries, the headers under `enigma/`, the tools and their man pages, a CMake
+package and a pkg-config file.
+
+### Using the Library
+
+```c
+#include <enigma/io.h>
+#include <stdio.h>
+
+int main(void) {
+    Enigma enigma;
+    char   out[6];
+    // rotors left to right | start positions | reflector | plugboard pairs
+    if (enigma_load_config(&enigma, "II IV I|QEV|B|AVBS")
+        || enigma_encode_string(&enigma, "HELLO", out, 5)) {
+        return 1; // the library prints what was wrong
+    }
+    puts(out);
+    return 0;
+}
+```
+
+Build it against an installed library with pkg-config:
+
+```shell
+cc example.c $(pkg-config --cflags --libs libenigma)
+```
+
+or from CMake, with `find_package(enigma)` and
+`target_link_libraries(app enigma::enigma)` (or `enigma::enigma_static`). A
+project that adds this repository with `add_subdirectory` can link the same
+targets. The headers are documented in the
+[library documentation](https://bmoneill.github.io/enigma/).
 
 ### Building the Web Demo
 
@@ -226,4 +263,4 @@ ctest --verbose
 ## License
 
 Copyright (c) 2025-2026 Ben O'Neill <ben@oneill.sh>. This work is released under
-the terms of the MIT License. See [LICENSE](LICENSE) for the license terms.
+the terms of the MIT License. See [LICENSE](https://github.com/bmoneill/enigma/blob/main/LICENSE) for the license terms.
