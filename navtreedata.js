@@ -25,36 +25,35 @@
 var NAVTREE =
 [
   [ "libenigma", "index.html", [
-    [ "enigmacli", "md_docs_2enigmacli.html", [
-      [ "Table of Contents", "index.html#table-of-contents-1", null ],
-      [ "Overview", "index.html#overview", null ],
-      [ "Features", "index.html#features", [
-        [ "Limitations", "index.html#limitations", null ],
-        [ "Rotor order", "index.html#rotor-order", null ]
+    [ "enigmacli", "md_docs_enigmacli.html", [
+      [ "Table of Contents", "index.html#autotoc_md19", null ],
+      [ "Overview", "index.html#autotoc_md20", null ],
+      [ "Features", "index.html#autotoc_md21", [
+        [ "Limitations", "index.html#autotoc_md22", null ],
+        [ "Rotor order", "index.html#autotoc_md23", null ]
       ] ],
-      [ "About the Enigma", "index.html#about-the-enigma", null ],
-      [ "Building", "index.html#building", [
-        [ "Prerequisites", "index.html#prerequisites", null ],
-        [ "Building and Installing", "index.html#building-and-installing", null ],
-        [ "Using the Library", "index.html#using-the-library", null ],
-        [ "Building the Web Demo", "index.html#building-the-web-demo", null ]
+      [ "About the Enigma", "index.html#autotoc_md24", null ],
+      [ "Building", "index.html#autotoc_md25", [
+        [ "Prerequisites", "index.html#autotoc_md26", null ],
+        [ "Building and Installing", "index.html#autotoc_md27", null ],
+        [ "Building the Web Demo", "index.html#autotoc_md28", null ]
       ] ],
-      [ "Tutorial: Cracking a Key", "index.html#tutorial-cracking-a-key", [
-        [ "1. Encrypt a message", "index.html#autotoc_md1-encrypt-a-message", null ],
-        [ "2. Build a trigram table", "index.html#autotoc_md2-build-a-trigram-table", null ],
-        [ "3. Search for the key", "index.html#autotoc_md3-search-for-the-key", null ],
-        [ "4. Decrypt", "index.html#autotoc_md4-decrypt", null ]
+      [ "Tutorial: Cracking a Key", "index.html#autotoc_md29", [
+        [ "1. Encrypt a message", "index.html#autotoc_md30", null ],
+        [ "2. Build a trigram table", "index.html#autotoc_md31", null ],
+        [ "3. Search for the key", "index.html#autotoc_md32", null ],
+        [ "4. Decrypt", "index.html#autotoc_md33", null ]
       ] ],
-      [ "Testing", "index.html#testing", null ],
-      [ "Tool Documentation", "index.html#tool-documentation", null ],
-      [ "Further Reading", "index.html#further-reading", null ],
-      [ "License", "index.html#license", [
-        [ "Usage", "md_docs_2enigmacli.html#usage", null ]
+      [ "Testing", "index.html#autotoc_md34", null ],
+      [ "Tool Documentation", "index.html#autotoc_md35", null ],
+      [ "Further Reading", "index.html#autotoc_md36", null ],
+      [ "License", "index.html#autotoc_md37", [
+        [ "Usage", "md_docs_enigmacli.html#autotoc_md0", null ]
       ] ]
     ] ],
-    [ "enigmacrack", "md_docs_2enigmacrack.html", null ],
-    [ "genngrams", "md_docs_2genngrams.html", null ],
-    [ "indexgen", "md_docs_2indexgen.html", null ],
+    [ "enigmacrack", "md_docs_enigmacrack.html", null ],
+    [ "genngrams", "md_docs_genngrams.html", null ],
+    [ "indexgen", "md_docs_indexgen.html", null ],
     [ "Data Structures", "annotated.html", [
       [ "Data Structures", "annotated.html", "annotated_dup" ],
       [ "Data Structure Index", "classes.html", null ],
@@ -79,9 +78,8 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "annotated.html",
-"ioc_8h_source.html"
+"md_docs_enigmacli.html"
 ];
 
-var SYNCONMSG = 'click to disable panel synchronization';
-var SYNCOFFMSG = 'click to enable panel synchronization';
-var LISTOFALLMEMBERS = 'List of all members';
+var SYNCONMSG = 'click to disable panel synchronisation';
+var SYNCOFFMSG = 'click to enable panel synchronisation';

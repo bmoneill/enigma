@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['_5fposix_5fc_5fsource_0',['_POSIX_C_SOURCE',['../crack_8c.html#a3024ccd4a9af5109d24e6c57565d74a1',1,'crack.c']]]
+  ['dictionary_0',['dictionary',['../structEnigmaCrackParams.html#a085089ee7649b01ba3695018312d716a',1,'EnigmaCrackParams']]]
 ];
