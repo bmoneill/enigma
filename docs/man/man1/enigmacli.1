@@ -6,6 +6,10 @@ enigmacli \- CLI Enigma simulator
 [-r] [-s plugboard] [-w rotors] [-p rotor_positions] [-u reflector]
 .SH DESCRIPTION
 This is a CLI Enigma simulator. It is case-agnostic, and reads from stdin and outputs to stdout by default.
+.PP
+Rotors and positions are listed left to right, as in historical key sheets: the last one is the right-hand (fast) rotor\.
+.PP
+Ring settings and the M4's Beta and Gamma rotors and thin reflectors are not supported\.
 .SH USAGE
 .TP
 .B -p

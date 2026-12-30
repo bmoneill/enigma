@@ -14,6 +14,8 @@
 
 - [Overview](#overview)
 - [Features](#features)
+  - [Limitations](#limitations)
+  - [Rotor order](#rotor-order)
 - [About the Enigma](#about-the-enigma)
 - [Building](#building)
   - [Prerequisites](#prerequisites)
@@ -27,24 +29,44 @@
 
 ## Overview
 
-This is a full-featured C99 library and toolset (with WebAssembly support) for
-simulating and cracking the Enigma.
+This is a C99 library and toolset (with WebAssembly support) for simulating and
+cracking the Enigma.
 
-The library and toolset currently supports simulating all common 4-rotor military
-Enigma configurations used in World War II. It also supports cracking ciphertext
-utilizing Index of Coincidence and n-gram analysis.
+It simulates the three-rotor Enigma I and M3 with rotors I-VIII, reflectors A, B
+and C, and a plugboard. It also supports cracking ciphertext utilizing Index of
+Coincidence and n-gram analysis. See [Limitations](#limitations) for what is not
+covered, notably ring settings and the four-rotor M4.
 
 An online [demo](https://oneill.sh/apps/enigma) is available.
 
 ## Features
 
-- [x] Simulate all common 4-rotor military Enigma configurations
-- [x] Cracking tools for ciphertext using Index of Coincidence, n-gram analysis,
-      frequency analysis, and brute-force dictionary search
+- [x] Simulate the Enigma I and M3 (rotors I-VIII, reflectors A, B and C, plugboard)
+- [x] Cracking tools for ciphertext using Index of Coincidence and n-gram analysis
+- [x] Mark results that contain dictionary words
 - [x] WebAssembly support for running in the browser
 - [x] Command-line tools for simulating and cracking Enigma ciphertext
 - [x] Interactive shell for cracking Enigma ciphertext
 - [x] C99 library for building your own Enigma tools
+
+### Limitations
+
+- **No ring settings (Ringstellung).** Every ring is fixed at A (01), so messages
+  sent with other ring settings cannot be simulated or cracked directly.
+- **No M4.** The Beta and Gamma rotors and the thin reflectors are missing. A
+  fourth rotor can be configured, but only from rotors I-VIII, which matches no
+  historical machine. It never turns.
+- **No frequency analysis on the command line.** The interactive shell can mark
+  results that match a table of letter frequencies (`ldfreq`).
+
+### Rotor order
+
+Rotors and start positions are always listed left to right, as in historical key
+sheets. With `-w 'I II III' -p ABC`, rotor III is the right-hand (fast) rotor and
+starts at C.
+
+In the C library, slot 0 of an `Enigma` is the right-hand rotor. The functions
+that read and write settings as text convert between the two.
 
 ## About the Enigma
 
@@ -66,6 +88,7 @@ same key as was used to create it.
 
 - A C99 compiler
 - [CMake](https://cmake.org) 3.31.6 or later
+- [Ruby](https://www.ruby-lang.org) (only to build the tests)
 - WSL or [MinGW](https://www.mingw-w64.org) (Windows only)
 
 ### Building and Installing
@@ -131,8 +154,8 @@ Results are listed best first, as `score  rotors|positions|reflector|plugboard`:
 
 ```plaintext
 -3.481992		II IV I|QEV|B|AVBSCGDLFUHZINKMOW
--5.086587		II VIII IV|LTZ|C|AIBGCFDXHYJZLTOVPRSW
--5.088853		I II IV|CLV|A|APBHDNERFGOUQS
+-5.082440		VIII I III|FAP|B|AHBUCGDQEXIKJVLRMPNTYZ
+-5.087110		VI IV II|CAS|C|ATBQCKDOFYGUHJLRMV
 ...
 ```
 
@@ -155,7 +178,7 @@ the options that trade accuracy for speed.
 ## Testing
 
 ```shell
-git submodule update
+git submodule update --init
 cmake -S . -B build -DTEST=ON
 cmake --build build
 cd build
