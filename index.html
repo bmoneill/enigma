@@ -178,10 +178,9 @@ Tutorial: Cracking a Key</h2>
 <p>This walkthrough encrypts a message and then recovers its key from the ciphertext alone. Run the commands from the repository root after building.</p>
 <h3><a class="anchor" id="autotoc_md30"></a>
 1. Encrypt a message</h3>
-<p>Pick a key: rotors II IV I, start positions QEV, reflector B and nine plugboard pairs. <code>enigmacli</code> prints the key on the first line and the ciphertext after it.</p>
+<p>Pick a key: rotors II IV I, start positions QEV, reflector B and nine plugboard pairs. <code>enigmacli</code> prints the key to standard error and the ciphertext to standard output.</p>
 <div class="fragment"><div class="line">echo WEATHERREPORTFORTHENORTHERNSECTORSTRONGWINDSFROMTHEWESTWITHHEAVYRAINEXPECTEDTHROUGHOUTTHENIGHTVISIBILITYISPOORNEARTHECOASTANDALLSHIPSSHOULDREMAININHARBOURUNTILFURTHERNOTICETHENEXTREPORTWILLBESENTATSIXTOMORROWMORNING |</div>
-<div class="line">  ./build/tools/enigmacli -w &#39;II IV I&#39; -p QEV -u B -s AVBSCGDLFUHZINKMOW |</div>
-<div class="line">  tail -n 1 &gt; ciphertext.txt</div>
+<div class="line">  ./build/tools/enigmacli -w &#39;II IV I&#39; -p QEV -u B -s AVBSCGDLFUHZINKMOW &gt; ciphertext.txt</div>
 </div><!-- fragment --><h3><a class="anchor" id="autotoc_md31"></a>
 2. Build a trigram table</h3>
 <p>The cracker needs to know what the target language looks like. Any large sample of it will do; this one uses the Bash manual. The message has no spaces, so strip them from the sample too.</p>

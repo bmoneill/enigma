@@ -97,25 +97,22 @@ $(document).ready(function(){initNavTree('md_docs_enigmacli.html',''); initResiz
 <h4 align="center">A CLI <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> simulator. </h4>
 <h2><a class="anchor" id="autotoc_md0"></a>
 Usage</h2>
-<div class="fragment"><div class="line">enigmacli [-s plugboard] [-w rotors] [-p rotor_positions] [-u reflector]</div>
-</div><!-- fragment --><p><code>enigmacli</code> reads from stdin and outputs to stdout by default, and is case-agnostic.</p>
+<div class="fragment"><div class="line">enigmacli [-q] [-r] [-w rotors] [-p positions] [-u reflector] [-s plugboard]</div>
+<div class="line">enigmacli -h | -v</div>
+</div><!-- fragment --><p><code>enigmacli</code> encrypts standard input to standard output. It prints the settings to standard error first, so the output holds only the text and can be piped or saved. Letters keep their case, and everything else passes through unchanged. The <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> is symmetric, so the same settings decrypt.</p>
 <p>The following options are supported:</p>
 <table class="markdownTable">
 <tr class="markdownTableHead">
 <th class="markdownTableHeadNone">Flag   </th><th class="markdownTableHeadNone">Description    </th></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>-p</code>   </td><td class="markdownTableBodyNone">Set the initial rotor (Walze) positions (e.g. &lsquo;'ABC&rsquo;<code>), one per rotor \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-s<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Set the plugboard (Steckerbrett) configuration (e.g.</code>'ABCDEF'<code>) \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-u<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Set the reflector (Umkehrwalze) (e.g.</code>'B'<code>) \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-w<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Set the rotor (Walze) configuration (e.g.</code>'I II III'<code>) \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-r`   </td><td class="markdownTableBodyNone">Generate a random <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> configuration.   </td></tr>
+<td class="markdownTableBodyNone"><code>-w rotors</code>   </td><td class="markdownTableBodyNone">Rotors (Walzen), left to right (e.g. &lsquo;'I II III&rsquo;<code>). \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-p positions<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Start position of each rotor, left to right (e.g.</code>'ABC'<code>). \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-u reflector<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Reflector (Umkehrwalze):</code>A<code>,</code>B<code>or</code>C<code>, or</code>B-thin<code>or</code>C-thin<code>for an M4. \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-s plugboard<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Plugboard (Steckerbrett) pairs (e.g.</code>'ABCDEF'<code>). \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-r<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Random settings (printed to standard error). \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-q<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Do not print the settings. \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-h<code>,</code>&ndash;help<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; Print the help. \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>-v<code>,</code>&ndash;version`   </td><td class="markdownTableBodyNone">Print the version.   </td></tr>
 </table>
-<p>Rotors and positions are listed <b>left to right</b>, as in historical key sheets: the last rotor is the right-hand (fast) one. <code>-w</code> takes 3 or 4 different rotors (I-VIII). Without it, the rotors are I II III. Plugboard pairs may not repeat a letter. Invalid settings are reported and nothing is encrypted.</p>
-<p>Ring settings and the M4's Beta and Gamma rotors and thin reflectors are not supported.</p>
+<p>Rotors and positions are listed <b>left to right</b>, as in historical key sheets: the last rotor is the right-hand (fast) one. <code>-w</code> takes 3 or 4 different rotors (I-VIII). Without it, the rotors are I II III. For an M4, list Beta or Gamma first and use a thin reflector (&lsquo;-w 'Beta II IV I&rsquo; -u B-thin -p AAAA`). Plugboard pairs may not repeat a letter. Invalid settings are reported, nothing is encrypted, and the exit status is 1. Ring settings are not supported.</p>
 <p>Here is an example encryption/decryption with a custom rotor/plugboard configuration:</p>
-<div class="fragment"><div class="line">$ enigmacli -s &quot;ABCD&quot; -w &quot;I II IV&quot; -u &quot;B&quot; -p &quot;XYZ&quot;</div>
-<div class="line">I II IV|XYZ|B|ABCD</div>
-<div class="line">HELLO # user input</div>
-<div class="line">NUCUG # output</div>
-<div class="line">$ enigmacli -s &quot;ABCD&quot; -w &quot;I II IV&quot; -u &quot;B&quot; -p &quot;XYZ&quot; # same configuration</div>
+<div class="fragment"><div class="line">$ echo HELLO | enigmacli -s &quot;ABCD&quot; -w &quot;I II IV&quot; -u &quot;B&quot; -p &quot;XYZ&quot;</div>
 <div class="line">I II IV|XYZ|B|ABCD</div>
 <div class="line">NUCUG</div>
+<div class="line">$ echo NUCUG | enigmacli -q -s &quot;ABCD&quot; -w &quot;I II IV&quot; -u &quot;B&quot; -p &quot;XYZ&quot;</div>
 <div class="line">HELLO</div>
 </div><!-- fragment --> </div></div><!-- contents -->
 </div><!-- PageDoc -->

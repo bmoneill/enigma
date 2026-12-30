@@ -98,19 +98,20 @@ $(document).ready(function(){initNavTree('md_docs_genngrams.html',''); initResiz
 <h2><a class="anchor" id="autotoc_md16"></a>
 Usage</h2>
 <div class="fragment"><div class="line">genngrams n file</div>
-</div><!-- fragment --><p>This script generates n-grams from a given file. The first option is the n-gram size, and the second is the file to read from.</p>
+</div><!-- fragment --><p>This script counts the n-grams in a text file. <code>n</code> is the n-gram size: 2, 3 or 4, the sizes libenigma reads. N-grams are counted within words, and anything that is not a letter (spaces, tabs, punctuation, digits) separates words. If your ciphertext has no word breaks, remove them from the corpus first (&lsquo;tr -cd &rsquo;[:alpha:]'`) so n-grams across words are counted too.</p>
+<p>Errors (a bad <code>n</code>, an unreadable file, a file with too few letters) are printed to standard error with exit status 1.</p>
 <h2><a class="anchor" id="autotoc_md17"></a>
 Output</h2>
 <p>Output is formatted like so:</p>
-<div class="fragment"><div class="line">n charcount</div>
+<div class="fragment"><div class="line">n lettercount</div>
 <div class="line">count ngram</div>
 <div class="line">count ngram</div>
 <div class="line">...</div>
 </div><!-- fragment --><p>Where:</p>
 <ul>
 <li><code>n</code> is the number of characters in each N-Gram,</li>
-<li><code>charcount</code> is the total number of characters in the input text,</li>
-<li><code>count</code> is the number of occurances of the given N-Gram,</li>
+<li><code>lettercount</code> is the number of letters in the input text,</li>
+<li><code>count</code> is the number of occurrences of the given N-Gram (most common first),</li>
 <li>and <code>ngram</code> is the N-Gram value.</li>
 </ul>
 <p>The output can be directly used by <code>libenigma</code> and <code>enigmacrack</code>. </p>
