@@ -56,10 +56,11 @@ jobs:
 
       - name: Configure, build and test
         run: |
-          ~/.local/bin/cmake --version | grep -q '^cmake version 3.16.3'
-          ~/.local/bin/cmake -B build -DTEST=ON -DENIGMA_WERROR=ON
-          ~/.local/bin/cmake --build build -j 4
-          cd build && ~/.local/bin/ctest --output-on-failure -j 4
+          bin=$(pipx environment --value PIPX_BIN_DIR)
+          "$bin/cmake" --version | tee /dev/stderr | grep -q '^cmake version 3.16.3'
+          "$bin/cmake" -B build -DTEST=ON -DENIGMA_WERROR=ON
+          "$bin/cmake" --build build -j 4
+          cd build && "$bin/ctest" --output-on-failure -j 4
 
   docs:
     # Doxygen must resolve every link in the Markdown pages
