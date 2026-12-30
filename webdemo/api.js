@@ -65,7 +65,12 @@ const enigmaAPI = {
     const inputBuf = Module._malloc(bufSize);
     const outputBuf = Module._malloc(bufSize);
     Module.stringToUTF8(str, inputBuf, bufSize);
-    const failed = Module._enigma_encode_string(ptr, inputBuf, outputBuf, str.length);
+    const failed = Module._enigma_encode_string(
+      ptr,
+      inputBuf,
+      outputBuf,
+      str.length,
+    );
     const result = failed ? null : Module.UTF8ToString(outputBuf);
     Module._free(inputBuf);
     Module._free(outputBuf);
