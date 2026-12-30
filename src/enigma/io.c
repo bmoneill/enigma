@@ -18,6 +18,7 @@
 #include <string.h>
 
 ENIGMA_STATIC int enigma_ipow(int, int);
+ENIGMA_STATIC int enigma_name_matches(const char*, const char*, size_t);
 
 /**
  * @brief Print an error message to stderr.
@@ -42,44 +43,55 @@ int enigma_error_message(const char* func, const char* format, ...) {
  *
  * The configuration string should be in the format:
  * "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD",
- * where ROTORS is a space-separated list of rotor names,
- * POSITIONS is a string of starting positions for each rotor,
- * REFLECTOR is the reflector name, and PLUGBOARD is a string
- * representing plugboard connections. If there is no plugboard,
- * use "None".
+ * as produced by enigma_print_config(). All four fields are required. See
+ * enigma_load_rotor_config(), enigma_load_rotor_positions(),
+ * enigma_load_reflector_config() and enigma_load_plugboard_config() for the
+ * format of each field. Rotors and positions are given left to right.
+ *
+ * On failure the Enigma is left unchanged.
  *
  * @param enigma Pointer to the Enigma machine instance.
  * @param s      String representing the Enigma configuration.
  * @return       ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
  */
 EMSCRIPTEN_KEEPALIVE int enigma_load_config(Enigma* enigma, const char* s) {
+    if (!enigma || !s) {
+        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+    }
+
     char buf[64];
     if (strlen(s) >= sizeof(buf)) {
         return ENIGMA_ERROR("Configuration string too long: %s", s);
     }
     strcpy(buf, s);
 
-    char* rotors    = strtok(buf, "|");
-    char* positions = strtok(NULL, "|");
-    char* reflector = strtok(NULL, "|");
-    char* plugboard = strtok(NULL, "|");
-
-    if (enigma_load_rotor_config(enigma, rotors)) {
-        return ENIGMA_ERROR("Invalid rotor configuration: %s", rotors);
+    /* Not strtok(), which would skip empty fields */
+    char* fields[4];
+    int   count = 0;
+    for (char* field = buf; field; count++) {
+        char* end = strchr(field, '|');
+        if (end) {
+            *end++ = '\0';
+        }
+        if (count < 4) {
+            fields[count] = field;
+        }
+        field = end;
+    }
+    if (count != 4) {
+        return ENIGMA_ERROR("Expected ROTORS|POSITIONS|REFLECTOR|PLUGBOARD: %s", s);
     }
 
-    if (enigma_load_rotor_positions(enigma, positions)) {
-        return ENIGMA_ERROR("Invalid rotor positions: %s", positions);
+    /* The loaders report what is wrong with their field */
+    Enigma parsed = *enigma;
+    if (enigma_load_rotor_config(&parsed, fields[0])
+        || enigma_load_rotor_positions(&parsed, fields[1])
+        || enigma_load_reflector_config(&parsed, fields[2])
+        || enigma_load_plugboard_config(&parsed, fields[3])) {
+        return ENIGMA_FAILURE;
     }
 
-    if (enigma_load_reflector_config(enigma, reflector)) {
-        return ENIGMA_ERROR("Invalid reflector configuration: %s", reflector);
-    }
-
-    if (strcmp(enigma->plugboard, "None")) {
-        strcpy(enigma->plugboard, plugboard);
-    }
-
+    *enigma = parsed;
     return ENIGMA_SUCCESS;
 }
 
@@ -345,8 +357,11 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_ngrams(EnigmaCrackParams* cfg, const char* 
 /**
  * @brief Load plugboard configuration from a string.
  *
- * The string should contain non-separated pairs of characters representing the plugboard
- * connections, e.g., "ABCDEF" means A<->B, C<->D, E<->F.
+ * The string should contain non-separated pairs of letters representing the plugboard
+ * connections, e.g., "ABCDEF" means A<->B, C<->D, E<->F. Letters may be in either case, and no
+ * letter may be used twice. An empty string or "None" means no connections.
+ *
+ * On failure the Enigma is left unchanged.
  *
  * @param enigma Pointer to the Enigma machine instance.
  * @param s      String representing plugboard configuration.
@@ -354,68 +369,125 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_ngrams(EnigmaCrackParams* cfg, const char* 
  * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
  */
 EMSCRIPTEN_KEEPALIVE int enigma_load_plugboard_config(Enigma* enigma, const char* s) {
-    int len = strlen(s);
-    if (len % 2 != 0 || len > ENIGMA_ALPHA_SIZE) {
-        return ENIGMA_ERROR("Invalid plugboard configuration: %s", s);
+    if (!enigma || !s) {
+        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
     }
-    memcpy(enigma->plugboard, s, len);
+
+    /* Never a valid list of pairs, since it repeats N */
+    if (!strcmp(s, "None")) {
+        s = "";
+    }
+
+    size_t len = strlen(s);
+    if (len % 2 != 0 || len > ENIGMA_ALPHA_SIZE) {
+        return ENIGMA_ERROR("Plugboard must be up to 13 pairs of letters: %s", s);
+    }
+
+    char plugboard[ENIGMA_ALPHA_SIZE + 1] = { 0 };
+    for (size_t i = 0; i < len; i++) {
+        char c = (char) toupper((unsigned char) s[i]);
+        if (c < 'A' || c > 'Z') {
+            return ENIGMA_ERROR("Plugboard must contain only letters: %s", s);
+        }
+        if (strchr(plugboard, c)) {
+            return ENIGMA_ERROR("Plugboard uses %c more than once: %s", c, s);
+        }
+        plugboard[i] = c;
+    }
+
+    memcpy(enigma->plugboard, plugboard, sizeof(plugboard));
     return ENIGMA_SUCCESS;
 }
 
 /**
  * @brief Load reflector configuration from a string.
  *
+ * On failure the Enigma is left unchanged.
+ *
  * @param enigma Pointer to the Enigma machine instance.
- * @param s      String representing plugboard configuration.
+ * @param s      Name of the reflector, in either case (e.g., "B").
  *
  * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
  */
 EMSCRIPTEN_KEEPALIVE int enigma_load_reflector_config(Enigma* enigma, const char* s) {
+    if (!enigma || !s) {
+        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+    }
+
     for (int i = 0; i < ENIGMA_REFLECTOR_COUNT; i++) {
-        if (!strcmp(enigma_reflectors[i]->name, s)) {
+        if (enigma_name_matches(enigma_reflectors[i]->name, s, strlen(s))) {
             enigma->reflector = enigma_reflectors[i];
             return ENIGMA_SUCCESS;
         }
     }
-    return ENIGMA_FAILURE;
+    return ENIGMA_ERROR("Unknown reflector: %s", s);
 }
 
 /**
  * @brief Load rotor configuration from a string.
+ *
+ * The string should contain 3 or 4 different rotor names separated by spaces, in either case.
+ * They are listed left to right, as in historical key sheets, so the last one is the fast rotor
+ * and goes in slot 0 of the Enigma. For example, "I II III" puts rotor III in slot 0.
+ *
+ * On failure the Enigma is left unchanged.
  *
  * @param enigma Pointer to the Enigma machine instance.
  * @param s      String representing rotor configuration.
  *
  * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
  */
-EMSCRIPTEN_KEEPALIVE int enigma_load_rotor_config(Enigma* enigma, char* s) {
-    enigma->rotor_count = 0;
+EMSCRIPTEN_KEEPALIVE int enigma_load_rotor_config(Enigma* enigma, const char* s) {
+    if (!enigma || !s) {
+        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+    }
 
-    char* token         = strtok(s, " ");
-    while (token != NULL) {
-        for (int i = 0; i < ENIGMA_ROTOR_COUNT; i++) {
-            if (!strcmp(enigma_rotors[i]->name, token)) {
-                enigma->rotors[enigma->rotor_count++] = enigma_rotors[i];
-                break;
+    const EnigmaRotor* rotors[ENIGMA_MAX_ROTOR_COUNT];
+    int                count = 0;
+
+    for (const char* p = s + strspn(s, " "); *p; p += strspn(p, " ")) {
+        size_t len = strcspn(p, " ");
+        if (count == ENIGMA_MAX_ROTOR_COUNT) {
+            return ENIGMA_ERROR("Expected 3 or 4 rotors: %s", s);
+        }
+
+        const EnigmaRotor* rotor = NULL;
+        for (int i = 0; i < ENIGMA_ROTOR_COUNT && !rotor; i++) {
+            if (enigma_name_matches(enigma_rotors[i]->name, p, len)) {
+                rotor = enigma_rotors[i];
             }
-
-            if (i == ENIGMA_ROTOR_COUNT - 1) {
-                return ENIGMA_ERROR("Invalid rotor configuration: %s", s);
+        }
+        if (!rotor) {
+            return ENIGMA_ERROR("Unknown rotor: %.*s", (int) len, p);
+        }
+        for (int i = 0; i < count; i++) {
+            if (rotors[i] == rotor) {
+                return ENIGMA_ERROR("Rotor %s is used more than once: %s", rotor->name, s);
             }
         }
 
-        token = strtok(NULL, " ");
+        rotors[count++] = rotor;
+        p += len;
     }
 
+    if (count < 3) {
+        return ENIGMA_ERROR("Expected 3 or 4 rotors: %s", s);
+    }
+
+    for (int i = 0; i < count; i++) {
+        enigma->rotors[i] = rotors[count - 1 - i];
+    }
+    enigma->rotor_count = count;
     return ENIGMA_SUCCESS;
 }
 
 /**
  * @brief Load rotor starting positions from a string.
  *
- * This function expects a string of characters representing the initial positions
- * of the rotors, e.g., "ABC" for three rotors. It sets the `idx` field of each rotor
- * in the `Enigma` structure.
+ * The string should contain exactly one letter per rotor, in either case. Like the rotors, they
+ * are listed left to right, so the last letter is the position of the fast rotor (slot 0).
+ *
+ * On failure the Enigma is left unchanged.
  *
  * @param enigma Pointer to the Enigma machine instance.
  * @param s      String representing rotor starting positions.
@@ -423,41 +495,68 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_rotor_config(Enigma* enigma, char* s) {
  * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
  */
 EMSCRIPTEN_KEEPALIVE int enigma_load_rotor_positions(Enigma* enigma, const char* s) {
-    if (enigma->rotor_count == 0) {
+    if (!enigma || !s) {
+        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+    }
+    if (enigma->rotor_count < 1 || enigma->rotor_count > ENIGMA_MAX_ROTOR_COUNT) {
         return ENIGMA_ERROR("%s", "Cannot load rotor positions without rotors");
     }
 
-    for (int i = 0; i < enigma->rotor_count && s[i]; i++) {
-        if (!isalpha(s[i])) {
-            return ENIGMA_FAILURE;
-        }
-        enigma->rotor_indices[i] = toupper(s[i]) - 'A';
+    int count = enigma->rotor_count;
+    if (strlen(s) != (size_t) count) {
+        return ENIGMA_ERROR("Expected %d rotor positions, one per rotor: %s", count, s);
     }
 
+    int positions[ENIGMA_MAX_ROTOR_COUNT];
+    for (int i = 0; i < count; i++) {
+        char c = (char) toupper((unsigned char) s[count - 1 - i]);
+        if (c < 'A' || c > 'Z') {
+            return ENIGMA_ERROR("Rotor positions must be letters: %s", s);
+        }
+        positions[i] = c - 'A';
+    }
+
+    memcpy(enigma->rotor_indices, positions, (size_t) count * sizeof(int));
     return ENIGMA_SUCCESS;
 }
 
 /**
  * @brief Print the current Enigma machine configuration to out.
  *
+ * The format is "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD", with rotors and positions listed left to
+ * right. It can be read back with enigma_load_config().
+ *
  * @param enigma Pointer to the Enigma machine instance.
- * @param out    Buffer to store the configuration string.
+ * @param out    Buffer to store the configuration string (64 bytes is enough for the built-in
+ *               rotors and reflectors).
  */
 EMSCRIPTEN_KEEPALIVE void enigma_print_config(const Enigma* enigma, char* out) {
     int rotorCount = enigma->rotor_count == 4 ? 4 : 3;
     int len        = 0;
 
-    for (int i = 0; i < rotorCount; i++) {
-        len += sprintf(out + len, i ? " %s" : "%s", enigma->rotors[i]->name);
+    for (int i = rotorCount - 1; i >= 0; i--) {
+        len += sprintf(out + len, "%s%s", enigma->rotors[i]->name, i ? " " : "|");
     }
-    out[len++] = '|';
-    for (int i = 0; i < rotorCount; i++) {
+    for (int i = rotorCount - 1; i >= 0; i--) {
         out[len++] = (char) (enigma->rotor_indices[i] + 'A');
     }
     sprintf(out + len,
-            "|%s|%s",
+            "|%s|%.26s",
             enigma->reflector->name,
             enigma->plugboard[0] == '\0' ? "None" : enigma->plugboard);
+}
+
+/* Compare the first `len` characters of `s` with a rotor or reflector name, ignoring case. */
+ENIGMA_STATIC int enigma_name_matches(const char* name, const char* s, size_t len) {
+    if (strlen(name) != len) {
+        return 0;
+    }
+    for (size_t i = 0; i < len; i++) {
+        if (toupper((unsigned char) s[i]) != toupper((unsigned char) name[i])) {
+            return 0;
+        }
+    }
+    return 1;
 }
 
 /**

@@ -26,3 +26,24 @@ add_enigma_test(ngram)
 add_enigma_test(reflector)
 add_enigma_test(rotor)
 add_enigma_test(score)
+
+# Command-line tests. Expected ciphertext comes from an independent model.
+function(add_cli_test name args)
+  add_test(NAME cli_${name} COMMAND ${CMAKE_COMMAND}
+    "-DCLI=$<TARGET_FILE:enigmacli>" "-DARGS=${args}" ${ARGN}
+    "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/cli_${name}.txt"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cli_test.cmake")
+endfunction()
+
+add_cli_test(default "" "-DINPUT=WEATHERREPORTFORTHENORTHERNSECTOR"
+  "-DEXPECT=I II III|AAA|B|None\nKLZFMNNTWLLLNDNFEQOZLQEVCJZQXUATE")
+add_cli_test(settings "-w;II IV V;-p;BLA;-u;C;-s;avbscg" "-DINPUT=WEATHERREPORTFORTHENORTHERNSECTOR"
+  "-DEXPECT=II IV V|BLA|C|AVBSCG\nKVFEOBLCQCNSGBABBAZEKNEZWSVWTKQRM")
+add_cli_test(four_rotors "-w;I II III IV" "-DINPUT=WEATHERREPORTFORTHENORTHERNSECTOR"
+  "-DEXPECT=I II III IV|AAAA|B|None\nRXZDTAJIKHFOBAIHECUSCTIKHAOEDHCJU")
+add_cli_test(too_many_rotors "-w;I I I I I I I I I I I I" -DINPUT=A -DFAIL=ON)
+add_cli_test(positions_mismatch "-w;I II III IV;-p;AAA" -DINPUT=A -DFAIL=ON)
+add_cli_test(odd_plugboard "-s;ABC" -DINPUT=A -DFAIL=ON)
+add_cli_test(repeated_plug "-s;ABAC" -DINPUT=A -DFAIL=ON)
+add_cli_test(long_plugboard "-s;ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ" -DINPUT=A -DFAIL=ON)
+add_cli_test(unknown_reflector "-u;Z" -DINPUT=A -DFAIL=ON)

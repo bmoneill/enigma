@@ -26,22 +26,22 @@ void              test_enigma_load_config(void) {
                                   enigma.rotor_count,
                                   "Expected rotor count to match config string");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("I",
-                                     enigma.rotors[0]->name,
+                                     enigma.rotors[2]->name,
                                      "Expected rotor name to match config string");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("II",
                                      enigma.rotors[1]->name,
                                      "Expected rotor name to match config string");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("III",
-                                     enigma.rotors[2]->name,
+                                     enigma.rotors[0]->name,
                                      "Expected rotor name to match config string");
     TEST_ASSERT_EQUAL_CHAR_MESSAGE('X',
-                                   enigma.rotor_indices[0] + 'A',
+                                   enigma.rotor_indices[2] + 'A',
                                    "Expected rotor index to match config string");
     TEST_ASSERT_EQUAL_CHAR_MESSAGE('Y',
                                    enigma.rotor_indices[1] + 'A',
                                    "Expected rotor index to match config string");
     TEST_ASSERT_EQUAL_CHAR_MESSAGE('Z',
-                                   enigma.rotor_indices[2] + 'A',
+                                   enigma.rotor_indices[0] + 'A',
                                    "Expected rotor index to match config string");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("B",
                                      enigma.reflector->name,
@@ -59,6 +59,7 @@ void test_enigma_load_config_WithLengthyString(void) {
     configStr[99] = '\0';
 
     TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_load_config(&enigma, configStr));
+    free(configStr);
 }
 
 void test_enigma_load_config_WithInvalidRotors(void) {
@@ -77,6 +78,55 @@ void test_enigma_load_config_WithInvalidReflector(void) {
     const char* configStr = "I II III|XYZ|Z|ABCDEF";
 
     TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_load_config(&enigma, configStr));
+}
+
+void test_enigma_load_config_WithInvalidFields_ChangesNothing(void) {
+    const char* configs[] = {
+        "",
+        "I II III",
+        "I II III|XYZ",
+        "I II III|XYZ|B",
+        "I II III||B|ABCDEF",
+        "|XYZ|B|ABCDEF",
+        "I II III|XYZ|B|ABCDEF|",
+        "I II III|XY|B|ABCDEF",
+        "I II III|WXYZ|B|ABCDEF",
+        "I II III IV|XYZ|B|ABCDEF",
+        "I II III|XYZ|C|ABCDE",
+        "I II III|XYZ|C|ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEF",
+    };
+    const char* original = "VI VII VIII|QRS|A|GH";
+    char        buf[64];
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_config(&enigma, original));
+    for (size_t i = 0; i < sizeof(configs) / sizeof(configs[0]); i++) {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE,
+                                      enigma_load_config(&enigma, configs[i]),
+                                      configs[i]);
+        enigma_print_config(&enigma, buf);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(original, buf, configs[i]);
+    }
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_load_config(&enigma, NULL));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_load_config(NULL, original));
+}
+
+void test_enigma_load_config_RoundTripsWithPrintConfig(void) {
+    const char* configs[] = {
+        "I II III|AAA|B|None",
+        "II IV V|BLA|C|AVBSCGDLFUHZINKMOWRX",
+        "VIII VII VI III|QWER|A|ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    };
+    char buf[64];
+
+    for (size_t i = 0; i < sizeof(configs) / sizeof(configs[0]); i++) {
+        TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_config(&enigma, configs[i]));
+        enigma_print_config(&enigma, buf);
+        TEST_ASSERT_EQUAL_STRING(configs[i], buf);
+    }
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_config(&enigma, "I II III|AAA|B|None"));
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("", enigma.plugboard, "Expected None to mean no pairs");
 }
 
 void test_enigma_load_custom_reflector(void) {
@@ -322,6 +372,26 @@ void test_enigma_load_plugboard_config(void) {
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE, result, failure);
 }
 
+void test_enigma_load_plugboard_config_ReplacesLongerPlugboard(void) {
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_plugboard_config(&enigma, "ABCDEF"));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_plugboard_config(&enigma, "gh"));
+    TEST_ASSERT_EQUAL_STRING("GH", enigma.plugboard);
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_plugboard_config(&enigma, ""));
+    TEST_ASSERT_EQUAL_STRING("", enigma.plugboard);
+}
+
+void test_enigma_load_plugboard_config_WithInvalidPairs_ChangesNothing(void) {
+    const char* invalid[] = { "ABC", "AA", "ABAC", "ABca", "A1", "AB CD", "AB\xC3\x84" };
+
+    enigma_load_plugboard_config(&enigma, "XY");
+    for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++) {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE,
+                                      enigma_load_plugboard_config(&enigma, invalid[i]),
+                                      invalid[i]);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("XY", enigma.plugboard, invalid[i]);
+    }
+}
+
 void test_enigma_load_reflector_config(void) {
     int result = enigma_load_reflector_config(&enigma, "B");
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS, result, success);
@@ -340,23 +410,37 @@ void test_enigma_load_reflector_config(void) {
 }
 
 void test_enigma_load_rotor_config(void) {
-    char buf[64];
-    strcpy(buf, "I II III");
-
-    int result = enigma_load_rotor_config(&enigma, buf);
+    int result = enigma_load_rotor_config(&enigma, "I II III");
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS, result, success);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("I",
-                                     enigma.rotors[0]->name,
+                                     enigma.rotors[2]->name,
                                      "Expected rotor to be set properly");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("II",
                                      enigma.rotors[1]->name,
                                      "Expected rotor to be set properly");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("III",
-                                     enigma.rotors[2]->name,
+                                     enigma.rotors[0]->name,
                                      "Expected rotor to be set properly");
 
     result = enigma_load_rotor_config(&enigma, "NonExistentRotor");
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE, result, failure);
+}
+
+void test_enigma_load_rotor_config_WithInvalidRotors_ChangesNothing(void) {
+    const char* invalid[]
+        = { "",        " ",       "I",           "I II", "I II III IV V", "I I I I I I I I I I I I",
+            "I II II", "I II IX", "I II III bad" };
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_rotor_config(&enigma, " v vi  Viii "));
+    for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++) {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE,
+                                      enigma_load_rotor_config(&enigma, invalid[i]),
+                                      invalid[i]);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(3, enigma.rotor_count, invalid[i]);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("V", enigma.rotors[2]->name, invalid[i]);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("VI", enigma.rotors[1]->name, invalid[i]);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("VIII", enigma.rotors[0]->name, invalid[i]);
+    }
 }
 
 void test_enigma_load_rotor_positions(void) {
@@ -365,13 +449,13 @@ void test_enigma_load_rotor_positions(void) {
     int result         = enigma_load_rotor_positions(&enigma, "XYZ");
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS, result, success);
     TEST_ASSERT_EQUAL_CHAR_MESSAGE('X',
-                                   enigma.rotor_indices[0] + 'A',
+                                   enigma.rotor_indices[2] + 'A',
                                    "Expected rotor position to be set properly");
     TEST_ASSERT_EQUAL_CHAR_MESSAGE('Y',
                                    enigma.rotor_indices[1] + 'A',
                                    "Expected rotor position to be set properly");
     TEST_ASSERT_EQUAL_CHAR_MESSAGE('Z',
-                                   enigma.rotor_indices[2] + 'A',
+                                   enigma.rotor_indices[0] + 'A',
                                    "Expected rotor position to be set properly");
 
     result = enigma_load_rotor_positions(&enigma, "X1Z");
@@ -398,7 +482,7 @@ void test_enigma_print_config(void) {
     strcpy(enigma.plugboard, "ABCDEF");
 
     enigma_print_config(&enigma, buf);
-    TEST_ASSERT_EQUAL_STRING_MESSAGE("I II III|ABC|B|ABCDEF",
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("III II I|CBA|B|ABCDEF",
                                      buf,
                                      "Expected configuration string to be printed properly");
 }
@@ -419,7 +503,7 @@ void test_enigma_print_config_WithFourRotors(void) {
     enigma.plugboard[0]     = '\0';
 
     enigma_print_config(&enigma, buf);
-    TEST_ASSERT_EQUAL_STRING_MESSAGE("I II III VIII|ABCZ|B|None",
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("VIII III II I|ZCBA|B|None",
                                      buf,
                                      "Expected the fourth rotor and position to be printed");
 }

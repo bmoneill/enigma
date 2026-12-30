@@ -11,7 +11,6 @@
 #include "io.h"
 #include "rotor.h"
 
-#include <ctype.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -129,9 +128,12 @@ EMSCRIPTEN_KEEPALIVE int enigma_init_rotors(Enigma* enigma, const EnigmaRotor* r
  *
  * Default config is as follows:
  * - Reflector: UKW-B
- * - Rotors: I, II, III
+ * - Rotors: I, II, III (left to right)
  * - Rotor positions: A, A, A
  * - Empty plugboard
+ *
+ * The unused fourth slot is set to rotor IV at position A, so that it is valid if the rotor count
+ * is later raised to 4.
  *
  * @param enigma Pointer to the `Enigma` to be initialized.
  * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
@@ -143,12 +145,14 @@ EMSCRIPTEN_KEEPALIVE int enigma_init_default_config(Enigma* enigma) {
 
     enigma->reflector        = &enigma_UKW_B;
     enigma->rotor_count      = 3;
+    enigma->rotors[3]        = &enigma_rotor_IV;
     enigma->rotors[2]        = &enigma_rotor_I;
     enigma->rotors[1]        = &enigma_rotor_II;
     enigma->rotors[0]        = &enigma_rotor_III;
     enigma->rotor_indices[0] = 0;
     enigma->rotor_indices[1] = 0;
     enigma->rotor_indices[2] = 0;
+    enigma->rotor_indices[3] = 0;
     enigma->rotor_flag       = 0;
     memset(enigma->plugboard, 0, 27);
     return ENIGMA_SUCCESS;
@@ -166,6 +170,7 @@ EMSCRIPTEN_KEEPALIVE int enigma_init_random_config(Enigma* enigma) {
     if (!enigma) {
         return ENIGMA_FAILURE;
     }
+    enigma_init_default_config(enigma);
     srand(time(NULL));
     bool unique = false;
     char c      = '\0';
@@ -337,30 +342,16 @@ EMSCRIPTEN_KEEPALIVE int enigma_get_rotor_index(const Enigma* enigma, int rotor)
  * @brief Set the plugboard configuration.
  *
  * This function sets the plugboard configuration based on the provided string.
- * The string should contain pairs of uppercase letters representing the
- * connections between the letters. For example, "ABCDEF" would connect A to B,
- * C to D, and E to F.
+ * The string should contain pairs of letters representing the connections
+ * between the letters. For example, "ABCDEF" would connect A to B, C to D, and
+ * E to F. See enigma_load_plugboard_config() for the exact rules.
  *
  * @param enigma Pointer to the Enigma machine.
  * @param s Pointer to the string containing the plugboard configuration.
  * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
  */
 EMSCRIPTEN_KEEPALIVE int enigma_set_plugboard(Enigma* enigma, const char* s) {
-    if (!enigma || !s || strlen(s) % 2 != 0 || strlen(s) > 26) {
-        return ENIGMA_FAILURE;
-    }
-    int i = 0;
-    while (s[i] != '\0') {
-        char c = toupper(s[i]);
-        if (c >= 'A' && c <= 'Z') {
-            enigma->plugboard[i] = s[i];
-            i++;
-        } else {
-            return ENIGMA_FAILURE;
-        }
-    }
-    enigma->plugboard[i] = '\0';
-    return ENIGMA_SUCCESS;
+    return enigma_load_plugboard_config(enigma, s);
 }
 
 /**
@@ -469,16 +460,16 @@ ENIGMA_STATIC ENIGMA_ALWAYS_INLINE void enigma_rotate(int* idx) {
 /**
  * @brief Rotate the rotors of the Enigma machine.
  *
- * This function rotates the first rotor by one position and checks if the
- * next rotors need to be rotated based on the notches.
+ * The first (right-most) rotor steps on every key press. The second steps when the first leaves
+ * a notch position, and also when it is itself on a notch position, in which case it carries the
+ * third rotor with it (the "double step"). A fourth rotor never moves.
  *
  * @param enigma Pointer to the Enigma machine structure.
  */
 ENIGMA_STATIC ENIGMA_ALWAYS_INLINE void enigma_rotate_rotors(Enigma* enigma) {
     int turned = 0;
     for (int i = 0; i < enigma->rotors[1]->notches_count; i++) {
-        if (enigma->rotors[1]->fwd_indices[enigma->rotor_indices[1]]
-            == enigma->rotors[1]->notches[i]) {
+        if (enigma->rotor_indices[1] == enigma->rotors[1]->notches[i]) {
             enigma_rotate(&enigma->rotor_indices[1]);
             enigma_rotate(&enigma->rotor_indices[2]);
             turned = 1;
@@ -488,8 +479,7 @@ ENIGMA_STATIC ENIGMA_ALWAYS_INLINE void enigma_rotate_rotors(Enigma* enigma) {
 
     if (!turned) {
         for (int i = 0; i < enigma->rotors[0]->notches_count; i++) {
-            if (enigma->rotors[0]->fwd_indices[enigma->rotor_indices[0]]
-                == enigma->rotors[0]->notches[i]) {
+            if (enigma->rotor_indices[0] == enigma->rotors[0]->notches[i]) {
                 enigma_rotate(&enigma->rotor_indices[1]);
                 break;
             }

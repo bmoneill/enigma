@@ -355,12 +355,10 @@ static void cmd_set(const char* args) {
 
     } else if (!strcmp(attr, "rotors") || !strcmp(attr, "rots") || !strcmp(attr, "w")) {
         if (!val || !*val) {
-            printf("Usage: set rotors <I II III>  (e.g. 'I II III', 'IV V VI')\n");
+            printf("Usage: set rotors <I II III>  (3 or 4 rotors, left to right)\n");
             return;
         }
-        char buf[64] = { 0 };
-        strncpy(buf, val, sizeof(buf) - 1);
-        if (enigma_load_rotor_config(&g_cfg.enigma, buf)) {
+        if (enigma_load_rotor_config(&g_cfg.enigma, val)) {
             printf("Error: invalid rotor spec '%s'.\n", val);
             printf("Valid rotor names: I, II, III, IV, V, VI, VII, VIII\n");
         } else {
@@ -369,11 +367,13 @@ static void cmd_set(const char* args) {
 
     } else if (!strcmp(attr, "positions") || !strcmp(attr, "pos") || !strcmp(attr, "p")) {
         if (!val || !*val) {
-            printf("Usage: set positions <ABC>  (one letter per rotor, e.g. 'AAA')\n");
+            printf("Usage: set positions <ABC>  (one letter per rotor, left to right)\n");
             return;
         }
         if (enigma_load_rotor_positions(&g_cfg.enigma, val)) {
-            printf("Error: invalid positions '%s'. Must be one alpha char per rotor.\n", val);
+            printf("Error: invalid positions '%s'. Must be one letter per rotor (%d).\n",
+                   val,
+                   g_cfg.enigma.rotor_count);
         } else {
             printf("Rotor positions set to: %s\n", val);
         }
@@ -395,7 +395,7 @@ static void cmd_set(const char* args) {
             return;
         }
         if (enigma_load_plugboard_config(&g_cfg.enigma, val)) {
-            printf("Error: invalid plugboard '%s'. Must be an even-length all-alpha string.\n",
+            printf("Error: invalid plugboard '%s'. Must be pairs of letters, each used once.\n",
                    val);
         } else {
             printf("Plugboard set to: %s\n", val);
@@ -665,13 +665,14 @@ static void cmd_help(void) {
            "  set minscore <f>                         Minimum IOC score\n"
            "  set maxscore <f>                         Maximum IOC score\n"
            "  set cipher  <text>                       Ciphertext (inline)\n"
-           "  set rotors  <I II III>                   Rotor configuration\n"
-           "  set positions <ABC>                      Rotor starting positions\n"
+           "  set rotors  <I II III>                   Rotors, left to right (last is fastest)\n"
+           "  set positions <ABC>                      Starting positions, left to right\n"
            "  set reflector <A|B|C>                    Reflector (UKW)\n"
            "  set plugboard <ABCD>                     Plugboard pairs\n\n"
            "Vary attributes  (attribute / attr):\n"
            "  attribute <name> on|off\n"
-           "  Names: r0  r1  r2  r3            rotor in slot 0-3\n"
+           "  Names: r0  r1  r2  r3            rotor in slot 0-3 (slot 0 is right-most,\n"
+           "                                          the last one in 'set rotors')\n"
            "         r0p r1p r2p r3p           starting position of slot 0-3\n"
            "         reflector  plugboard\n"
            "  When ALL slots for the current rotor count are ON, an exhaustive\n"
