@@ -139,12 +139,6 @@ Data Fields</h2></td></tr>
 <tr class="memitem:ad5ce61f736f9a2961945949de4531a54"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigmaCrackParams.html#ad5ce61f736f9a2961945949de4531a54">max_score</a></td></tr>
 <tr class="memdesc:ad5ce61f736f9a2961945949de4531a54"><td class="mdescLeft">&#160;</td><td class="mdescRight">The maximum score for a configuration to be considered.  <br /></td></tr>
 <tr class="separator:ad5ce61f736f9a2961945949de4531a54"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af2cdfacec81749daabee2053b96aacc3"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigmaCrackParams.html#af2cdfacec81749daabee2053b96aacc3">target_score</a></td></tr>
-<tr class="memdesc:af2cdfacec81749daabee2053b96aacc3"><td class="mdescLeft">&#160;</td><td class="mdescRight">The target score for a configuration to be considered.  <br /></td></tr>
-<tr class="separator:af2cdfacec81749daabee2053b96aacc3"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ad2e5853a2a78ece356747d30a10a6da3"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigmaCrackParams.html#ad2e5853a2a78ece356747d30a10a6da3">target_frequency</a></td></tr>
-<tr class="memdesc:ad2e5853a2a78ece356747d30a10a6da3"><td class="mdescLeft">&#160;</td><td class="mdescRight">The target frequency for a configuration to be considered.  <br /></td></tr>
-<tr class="separator:ad2e5853a2a78ece356747d30a10a6da3"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ad1a24a769e2555235422ac4ee81998b3"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigmaCrackParams.html#ad1a24a769e2555235422ac4ee81998b3">frequency_offset</a></td></tr>
 <tr class="memdesc:ad1a24a769e2555235422ac4ee81998b3"><td class="mdescLeft">&#160;</td><td class="mdescRight">The maximum offset from the target frequency that a scored configuration may have to be considered valid.  <br /></td></tr>
 <tr class="separator:ad1a24a769e2555235422ac4ee81998b3"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -154,6 +148,9 @@ Data Fields</h2></td></tr>
 <tr class="memitem:a2b026b4edf7d2ca016447ea1d415d633"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigmaCrackParams.html#a2b026b4edf7d2ca016447ea1d415d633">known_plaintext_length</a></td></tr>
 <tr class="memdesc:a2b026b4edf7d2ca016447ea1d415d633"><td class="mdescLeft">&#160;</td><td class="mdescRight">The length of the known plaintext.  <br /></td></tr>
 <tr class="separator:a2b026b4edf7d2ca016447ea1d415d633"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a86dfe359cca7409a5923c131a5bf68a9"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigmaCrackParams.html#a86dfe359cca7409a5923c131a5bf68a9">fixed</a></td></tr>
+<tr class="memdesc:a86dfe359cca7409a5923c131a5bf68a9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Settings <a class="el" href="crack_8c.html#a3781f43b13336c90e99087d2628ce810" title="Search rotor order, reflector, rotor positions and plugboard together.">enigma_crack_all()</a> takes from <code>enigma</code> instead of searching: any of ENIGMA_ROTORS_DEFINED (the rotor order, and an M4's Greek wheel) and ENIGMA_REFLECTOR_DEFINED.  <br /></td></tr>
+<tr class="separator:a86dfe359cca7409a5923c131a5bf68a9"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>A structure representing a configuration for cracking an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> cipher. </p>
@@ -219,6 +216,22 @@ Data Fields</h2></td></tr>
 </div><div class="memdoc">
 
 <p>The base enigma machine configuration. </p>
+
+</div>
+</div>
+<a id="a86dfe359cca7409a5923c131a5bf68a9" name="a86dfe359cca7409a5923c131a5bf68a9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a86dfe359cca7409a5923c131a5bf68a9">&#9670;&#160;</a></span>fixed</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int fixed</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Settings <a class="el" href="crack_8c.html#a3781f43b13336c90e99087d2628ce810" title="Search rotor order, reflector, rotor positions and plugboard together.">enigma_crack_all()</a> takes from <code>enigma</code> instead of searching: any of ENIGMA_ROTORS_DEFINED (the rotor order, and an M4's Greek wheel) and ENIGMA_REFLECTOR_DEFINED. </p>
 
 </div>
 </div>
@@ -395,38 +408,6 @@ Data Fields</h2></td></tr>
 </div><div class="memdoc">
 
 <p>A list of scored configurations. </p>
-
-</div>
-</div>
-<a id="ad2e5853a2a78ece356747d30a10a6da3" name="ad2e5853a2a78ece356747d30a10a6da3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad2e5853a2a78ece356747d30a10a6da3">&#9670;&#160;</a></span>target_frequency</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">float target_frequency</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>The target frequency for a configuration to be considered. </p>
-
-</div>
-</div>
-<a id="af2cdfacec81749daabee2053b96aacc3" name="af2cdfacec81749daabee2053b96aacc3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af2cdfacec81749daabee2053b96aacc3">&#9670;&#160;</a></span>target_score</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">float target_score</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>The target score for a configuration to be considered. </p>
 
 </div>
 </div>

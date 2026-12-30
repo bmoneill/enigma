@@ -134,7 +134,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Score text using Index of Coincidence. </p>
-<p>This function calculates the Index of Coincidence for the given text and returns</p>
+<p>This function calculates the Index of Coincidence of the first <code>cfg-&gt;ciphertext_length</code> characters of the text. Only the letters A-Z count, and fewer than two letters score 0.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. </td></tr>
@@ -142,6 +142,7 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section return"><dt>Returns</dt><dd>The Index of Coincidence. </dd></dl>
 
 </div>
 </div>

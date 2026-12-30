@@ -93,7 +93,8 @@ $(document).ready(function(){initNavTree('reflector_8h.html',''); initResizable(
   <div class="summary">
 <a href="#nested-classes">Data Structures</a> &#124;
 <a href="#define-members">Macros</a> &#124;
-<a href="#func-members">Functions</a>  </div>
+<a href="#func-members">Functions</a> &#124;
+<a href="#var-members">Variables</a>  </div>
   <div class="headertitle"><div class="title">reflector.h File Reference</div></div>
 </div><!--header-->
 <div class="contents">
@@ -112,24 +113,51 @@ Macros</h2></td></tr>
 <tr class="memitem:a076c516101d818406c4cf369d70095c8"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#a076c516101d818406c4cf369d70095c8">ENIGMA_REFLECTOR_COUNT</a>&#160;&#160;&#160;3</td></tr>
 <tr class="memdesc:a076c516101d818406c4cf369d70095c8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Total number of available reflectors.  <br /></td></tr>
 <tr class="separator:a076c516101d818406c4cf369d70095c8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7e59f0934de101d18df186bf138a9412"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#a7e59f0934de101d18df186bf138a9412">ENIGMA_THIN_REFLECTOR_COUNT</a>&#160;&#160;&#160;2</td></tr>
+<tr class="memdesc:a7e59f0934de101d18df186bf138a9412"><td class="mdescLeft">&#160;</td><td class="mdescRight">Number of thin reflectors (B and C) for the M4.  <br /></td></tr>
+<tr class="separator:a7e59f0934de101d18df186bf138a9412"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
-<tr class="memitem:a78b6b6f33fe3884e22641235433be9a5"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#a78b6b6f33fe3884e22641235433be9a5">enigma_reflector_generate_indices</a> (<a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *, const char *)</td></tr>
-<tr class="memdesc:a78b6b6f33fe3884e22641235433be9a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Generate the indices for the reflector.  <br /></td></tr>
-<tr class="separator:a78b6b6f33fe3884e22641235433be9a5"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aaa11e161a5e106de9fa8a54594eab8eb"><td class="memItemLeft" align="right" valign="top">const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#aaa11e161a5e106de9fa8a54594eab8eb">enigma_reflector_get_name</a> (const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *)</td></tr>
-<tr class="memdesc:aaa11e161a5e106de9fa8a54594eab8eb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the name of the reflector.  <br /></td></tr>
-<tr class="separator:aaa11e161a5e106de9fa8a54594eab8eb"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a1ed6c486bf4a84e8c210f8b49443a1b5"><td class="memItemLeft" align="right" valign="top">const int *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#a1ed6c486bf4a84e8c210f8b49443a1b5">enigma_reflector_get_indices</a> (const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *)</td></tr>
-<tr class="memdesc:a1ed6c486bf4a84e8c210f8b49443a1b5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the indices of the reflector.  <br /></td></tr>
-<tr class="separator:a1ed6c486bf4a84e8c210f8b49443a1b5"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a9a968cb25bb618966deedfbdb44667dc"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#a9a968cb25bb618966deedfbdb44667dc">enigma_reflector_set_name</a> (<a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *, const char *)</td></tr>
-<tr class="memdesc:a9a968cb25bb618966deedfbdb44667dc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the name of the reflector.  <br /></td></tr>
-<tr class="separator:a9a968cb25bb618966deedfbdb44667dc"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a416b566aee4342bb7291554d316238a2"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#a416b566aee4342bb7291554d316238a2">enigma_reflector_set_indices</a> (<a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *, const int *)</td></tr>
-<tr class="memdesc:a416b566aee4342bb7291554d316238a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the indices of the reflector.  <br /></td></tr>
-<tr class="separator:a416b566aee4342bb7291554d316238a2"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae4b93635b0089cb46681fd0098032750"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#ae4b93635b0089cb46681fd0098032750">enigma_reflector_generate_indices</a> (<a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *reflector, const char *alphabet)</td></tr>
+<tr class="memdesc:ae4b93635b0089cb46681fd0098032750"><td class="mdescLeft">&#160;</td><td class="mdescRight">Generate the indices for the reflector.  <br /></td></tr>
+<tr class="separator:ae4b93635b0089cb46681fd0098032750"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a69f448d5d7a92fa9f1ba72f44926a39f"><td class="memItemLeft" align="right" valign="top">const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#a69f448d5d7a92fa9f1ba72f44926a39f">enigma_reflector_get_name</a> (const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *reflector)</td></tr>
+<tr class="memdesc:a69f448d5d7a92fa9f1ba72f44926a39f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the name of the reflector.  <br /></td></tr>
+<tr class="separator:a69f448d5d7a92fa9f1ba72f44926a39f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a919a6563871d95a1e33b0b9ec6fbeb91"><td class="memItemLeft" align="right" valign="top">const int *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#a919a6563871d95a1e33b0b9ec6fbeb91">enigma_reflector_get_indices</a> (const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *reflector)</td></tr>
+<tr class="memdesc:a919a6563871d95a1e33b0b9ec6fbeb91"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the indices of the reflector.  <br /></td></tr>
+<tr class="separator:a919a6563871d95a1e33b0b9ec6fbeb91"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2da648be0102f0812c7ef26df96e1e83"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#a2da648be0102f0812c7ef26df96e1e83">enigma_reflector_set_name</a> (<a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *reflector, const char *name)</td></tr>
+<tr class="memdesc:a2da648be0102f0812c7ef26df96e1e83"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the name of the reflector.  <br /></td></tr>
+<tr class="separator:a2da648be0102f0812c7ef26df96e1e83"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0b41425cd3c31738863ab2122e7b3797"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#a0b41425cd3c31738863ab2122e7b3797">enigma_reflector_set_indices</a> (<a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *reflector, const int *indices)</td></tr>
+<tr class="memdesc:a0b41425cd3c31738863ab2122e7b3797"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the indices of the reflector.  <br /></td></tr>
+<tr class="separator:a0b41425cd3c31738863ab2122e7b3797"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
+Variables</h2></td></tr>
+<tr class="memitem:ac22ef6a2339103fc7c1079402a55ba4b"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#ac22ef6a2339103fc7c1079402a55ba4b">enigma_UKW_A</a></td></tr>
+<tr class="memdesc:ac22ef6a2339103fc7c1079402a55ba4b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reflector A.  <br /></td></tr>
+<tr class="separator:ac22ef6a2339103fc7c1079402a55ba4b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:add5b41ab36c990788e338b2c22c75074"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#add5b41ab36c990788e338b2c22c75074">enigma_UKW_B</a></td></tr>
+<tr class="memdesc:add5b41ab36c990788e338b2c22c75074"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reflector B.  <br /></td></tr>
+<tr class="separator:add5b41ab36c990788e338b2c22c75074"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abf66848229b1b82d15eb6132075d4205"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#abf66848229b1b82d15eb6132075d4205">enigma_UKW_C</a></td></tr>
+<tr class="memdesc:abf66848229b1b82d15eb6132075d4205"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reflector C.  <br /></td></tr>
+<tr class="separator:abf66848229b1b82d15eb6132075d4205"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acbd52bf536c96ec4ca09b388ab943253"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#acbd52bf536c96ec4ca09b388ab943253">enigma_UKW_B_thin</a></td></tr>
+<tr class="memdesc:acbd52bf536c96ec4ca09b388ab943253"><td class="mdescLeft">&#160;</td><td class="mdescRight">M4 thin reflector B.  <br /></td></tr>
+<tr class="separator:acbd52bf536c96ec4ca09b388ab943253"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a79bd85d50052a7b757a11ca36f4e4413"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#a79bd85d50052a7b757a11ca36f4e4413">enigma_UKW_C_thin</a></td></tr>
+<tr class="memdesc:a79bd85d50052a7b757a11ca36f4e4413"><td class="mdescLeft">&#160;</td><td class="mdescRight">M4 thin reflector C.  <br /></td></tr>
+<tr class="separator:a79bd85d50052a7b757a11ca36f4e4413"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a106b6bd80340e572a95e0bc9fd705b42"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *const&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#a106b6bd80340e572a95e0bc9fd705b42">enigma_reflectors</a> [3]</td></tr>
+<tr class="memdesc:a106b6bd80340e572a95e0bc9fd705b42"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reflectors A, B and C, in that order.  <br /></td></tr>
+<tr class="separator:a106b6bd80340e572a95e0bc9fd705b42"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a176a0f66aeb1587319759932ca0d8b9d"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *const&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="reflector_8h.html#a176a0f66aeb1587319759932ca0d8b9d">enigma_thin_reflectors</a> [2]</td></tr>
+<tr class="memdesc:a176a0f66aeb1587319759932ca0d8b9d"><td class="mdescLeft">&#160;</td><td class="mdescRight">The M4's thin reflectors B and C, in that order. They need a Greek wheel.  <br /></td></tr>
+<tr class="separator:a176a0f66aeb1587319759932ca0d8b9d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>This file defines the standard reflectors used in the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </p>
@@ -150,9 +178,25 @@ Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="a7e59f0934de101d18df186bf138a9412" name="a7e59f0934de101d18df186bf138a9412"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7e59f0934de101d18df186bf138a9412">&#9670;&#160;</a></span>ENIGMA_THIN_REFLECTOR_COUNT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define ENIGMA_THIN_REFLECTOR_COUNT&#160;&#160;&#160;2</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Number of thin reflectors (B and C) for the M4. </p>
+
+</div>
+</div>
 <h2 class="groupheader">Function Documentation</h2>
-<a id="a78b6b6f33fe3884e22641235433be9a5" name="a78b6b6f33fe3884e22641235433be9a5"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a78b6b6f33fe3884e22641235433be9a5">&#9670;&#160;</a></span>enigma_reflector_generate_indices()</h2>
+<a id="ae4b93635b0089cb46681fd0098032750" name="ae4b93635b0089cb46681fd0098032750"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae4b93635b0089cb46681fd0098032750">&#9670;&#160;</a></span>enigma_reflector_generate_indices()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -178,19 +222,20 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Generate the indices for the reflector. </p>
+<p>A reflector connects the letters in 13 pairs, so its alphabet must swap letters pairwise: if A is wired to E, E must be wired to A, and no letter may be wired to itself.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">reflector</td><td>The reflector to generate the indices for. </td></tr>
-    <tr><td class="paramname">alphabet</td><td>The alphabet to generate the indices from. </td></tr>
+    <tr><td class="paramname">alphabet</td><td>The alphabet to generate the indices from, in either case. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE (leaving the reflector unchanged) if the alphabet does not pair up the letters. </dd></dl>
 
 </div>
 </div>
-<a id="a1ed6c486bf4a84e8c210f8b49443a1b5" name="a1ed6c486bf4a84e8c210f8b49443a1b5"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a1ed6c486bf4a84e8c210f8b49443a1b5">&#9670;&#160;</a></span>enigma_reflector_get_indices()</h2>
+<a id="a919a6563871d95a1e33b0b9ec6fbeb91" name="a919a6563871d95a1e33b0b9ec6fbeb91"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a919a6563871d95a1e33b0b9ec6fbeb91">&#9670;&#160;</a></span>enigma_reflector_get_indices()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -216,8 +261,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="aaa11e161a5e106de9fa8a54594eab8eb" name="aaa11e161a5e106de9fa8a54594eab8eb"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aaa11e161a5e106de9fa8a54594eab8eb">&#9670;&#160;</a></span>enigma_reflector_get_name()</h2>
+<a id="a69f448d5d7a92fa9f1ba72f44926a39f" name="a69f448d5d7a92fa9f1ba72f44926a39f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a69f448d5d7a92fa9f1ba72f44926a39f">&#9670;&#160;</a></span>enigma_reflector_get_name()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -243,8 +288,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a416b566aee4342bb7291554d316238a2" name="a416b566aee4342bb7291554d316238a2"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a416b566aee4342bb7291554d316238a2">&#9670;&#160;</a></span>enigma_reflector_set_indices()</h2>
+<a id="a0b41425cd3c31738863ab2122e7b3797" name="a0b41425cd3c31738863ab2122e7b3797"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0b41425cd3c31738863ab2122e7b3797">&#9670;&#160;</a></span>enigma_reflector_set_indices()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -281,8 +326,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a9a968cb25bb618966deedfbdb44667dc" name="a9a968cb25bb618966deedfbdb44667dc"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9a968cb25bb618966deedfbdb44667dc">&#9670;&#160;</a></span>enigma_reflector_set_name()</h2>
+<a id="a2da648be0102f0812c7ef26df96e1e83" name="a2da648be0102f0812c7ef26df96e1e83"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2da648be0102f0812c7ef26df96e1e83">&#9670;&#160;</a></span>enigma_reflector_set_name()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -317,6 +362,187 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure. </dd></dl>
+
+</div>
+</div>
+<h2 class="groupheader">Variable Documentation</h2>
+<a id="a106b6bd80340e572a95e0bc9fd705b42" name="a106b6bd80340e572a95e0bc9fd705b42"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a106b6bd80340e572a95e0bc9fd705b42">&#9670;&#160;</a></span>enigma_reflectors</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a>* const enigma_reflectors[3]</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">extern</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reflectors A, B and C, in that order. </p>
+<p>Reflectors A, B and C, in that order. </p>
+
+</div>
+</div>
+<a id="a176a0f66aeb1587319759932ca0d8b9d" name="a176a0f66aeb1587319759932ca0d8b9d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a176a0f66aeb1587319759932ca0d8b9d">&#9670;&#160;</a></span>enigma_thin_reflectors</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a>* const enigma_thin_reflectors[2]</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">extern</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The M4's thin reflectors B and C, in that order. They need a Greek wheel. </p>
+<p>The M4's thin reflectors B and C, in that order. They need a Greek wheel. </p>
+
+</div>
+</div>
+<a id="ac22ef6a2339103fc7c1079402a55ba4b" name="ac22ef6a2339103fc7c1079402a55ba4b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac22ef6a2339103fc7c1079402a55ba4b">&#9670;&#160;</a></span>enigma_UKW_A</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> enigma_UKW_A</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">extern</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reflector A. </p>
+<p>Reflector A.</p>
+<p>Alphabet: "EJMZALYXVBWFCRQUONTSPIKHGD" </p>
+
+</div>
+</div>
+<a id="add5b41ab36c990788e338b2c22c75074" name="add5b41ab36c990788e338b2c22c75074"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#add5b41ab36c990788e338b2c22c75074">&#9670;&#160;</a></span>enigma_UKW_B</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> enigma_UKW_B</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">extern</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reflector B. </p>
+<p>Reflector B.</p>
+<p>Alphabet: "YRUHQSLDPXNGOKMIEBFZCWVJAT" </p>
+
+</div>
+</div>
+<a id="acbd52bf536c96ec4ca09b388ab943253" name="acbd52bf536c96ec4ca09b388ab943253"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acbd52bf536c96ec4ca09b388ab943253">&#9670;&#160;</a></span>enigma_UKW_B_thin</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> enigma_UKW_B_thin</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">extern</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>M4 thin reflector B. </p>
+<p>M4 thin reflector B.</p>
+<p>Alphabet: "ENKQAUYWJICOPBLMDXZVFTHRGS" </p>
+
+</div>
+</div>
+<a id="abf66848229b1b82d15eb6132075d4205" name="abf66848229b1b82d15eb6132075d4205"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abf66848229b1b82d15eb6132075d4205">&#9670;&#160;</a></span>enigma_UKW_C</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> enigma_UKW_C</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">extern</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reflector C. </p>
+<p>Reflector C.</p>
+<p>Alphabet: "FVPJIAOYEDRZXWGCTKUQSBNMHL" </p>
+
+</div>
+</div>
+<a id="a79bd85d50052a7b757a11ca36f4e4413" name="a79bd85d50052a7b757a11ca36f4e4413"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a79bd85d50052a7b757a11ca36f4e4413">&#9670;&#160;</a></span>enigma_UKW_C_thin</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> enigma_UKW_C_thin</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">extern</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>M4 thin reflector C. </p>
+<p>M4 thin reflector C.</p>
+<p>Alphabet: "RDOBJNTKVEHMLFCWZAXGYIPSUQ" </p>
 
 </div>
 </div>

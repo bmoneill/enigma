@@ -111,8 +111,14 @@ Data Fields</h2></td></tr>
 <tr class="memdesc:a190d2e6251dd342727c4aafbe1d99b47"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initial rotor positions.  <br /></td></tr>
 <tr class="separator:a190d2e6251dd342727c4aafbe1d99b47"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aaa47a019afc23fc30fc08fe80145f549"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigmaCandidate.html#aaa47a019afc23fc30fc08fe80145f549">reflector</a></td></tr>
-<tr class="memdesc:aaa47a019afc23fc30fc08fe80145f549"><td class="mdescLeft">&#160;</td><td class="mdescRight">Index into <code>enigma_reflectors</code>  <br /></td></tr>
+<tr class="memdesc:aaa47a019afc23fc30fc08fe80145f549"><td class="mdescLeft">&#160;</td><td class="mdescRight">Index into <code>enigma_reflectors</code>, or <code>enigma_thin_reflectors</code> for an M4.  <br /></td></tr>
 <tr class="separator:aaa47a019afc23fc30fc08fe80145f549"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab89b85fc92cad27ebc9fa0f8448d1f76"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigmaCandidate.html#ab89b85fc92cad27ebc9fa0f8448d1f76">greek</a></td></tr>
+<tr class="memdesc:ab89b85fc92cad27ebc9fa0f8448d1f76"><td class="mdescLeft">&#160;</td><td class="mdescRight">For an M4, index into <code>enigma_greek_rotors</code>; otherwise -1.  <br /></td></tr>
+<tr class="separator:ab89b85fc92cad27ebc9fa0f8448d1f76"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1a502e2024d0e2128547450b02489974"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigmaCandidate.html#a1a502e2024d0e2128547450b02489974">greek_position</a></td></tr>
+<tr class="memdesc:a1a502e2024d0e2128547450b02489974"><td class="mdescLeft">&#160;</td><td class="mdescRight">For an M4, the Greek wheel's position (it never moves)  <br /></td></tr>
+<tr class="separator:a1a502e2024d0e2128547450b02489974"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a6ed1292f8bde8937a997c98449d0c023"><td class="memItemLeft" align="right" valign="top">unsigned char&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structEnigmaCandidate.html#a6ed1292f8bde8937a997c98449d0c023">plugs</a> [26]</td></tr>
 <tr class="memdesc:a6ed1292f8bde8937a997c98449d0c023"><td class="mdescLeft">&#160;</td><td class="mdescRight">Plugboard estimate, as an involution of 0..25.  <br /></td></tr>
 <tr class="separator:a6ed1292f8bde8937a997c98449d0c023"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -120,6 +126,38 @@ Data Fields</h2></td></tr>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>A coarse-stage candidate: rotor settings plus a plugboard estimate. </p>
 </div><h2 class="groupheader">Field Documentation</h2>
+<a id="ab89b85fc92cad27ebc9fa0f8448d1f76" name="ab89b85fc92cad27ebc9fa0f8448d1f76"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab89b85fc92cad27ebc9fa0f8448d1f76">&#9670;&#160;</a></span>greek</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int greek</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>For an M4, index into <code>enigma_greek_rotors</code>; otherwise -1. </p>
+
+</div>
+</div>
+<a id="a1a502e2024d0e2128547450b02489974" name="a1a502e2024d0e2128547450b02489974"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1a502e2024d0e2128547450b02489974">&#9670;&#160;</a></span>greek_position</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int greek_position</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>For an M4, the Greek wheel's position (it never moves) </p>
+
+</div>
+</div>
 <a id="a6ed1292f8bde8937a997c98449d0c023" name="a6ed1292f8bde8937a997c98449d0c023"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a6ed1292f8bde8937a997c98449d0c023">&#9670;&#160;</a></span>plugs</h2>
 
@@ -164,7 +202,7 @@ Data Fields</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Index into <code>enigma_reflectors</code> </p>
+<p>Index into <code>enigma_reflectors</code>, or <code>enigma_thin_reflectors</code> for an M4. </p>
 
 </div>
 </div>

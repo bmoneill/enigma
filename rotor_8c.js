@@ -10,5 +10,17 @@ var rotor_8c =
     [ "enigma_rotor_set_name", "rotor_8c.html#a11926f6b3f8a896022fc6ff867192929", null ],
     [ "enigma_rotor_set_notches", "rotor_8c.html#a1c82a04162019ce9e0e7d4097bc8168a", null ],
     [ "enigma_rotor_set_notches_count", "rotor_8c.html#a6af7a5159f9a7937d05492271c25abc2", null ],
-    [ "enigma_rotor_set_rev_indices", "rotor_8c.html#a9bd9da29e2ca21109513dd40e1844086", null ]
+    [ "enigma_rotor_set_rev_indices", "rotor_8c.html#a9bd9da29e2ca21109513dd40e1844086", null ],
+    [ "enigma_greek_rotors", "rotor_8c.html#a5e0d57b2494cd45bb808d1fd79fb6dcf", null ],
+    [ "enigma_rotor_Beta", "rotor_8c.html#a1ac489338c0b50e463351aa92edf71f5", null ],
+    [ "enigma_rotor_Gamma", "rotor_8c.html#a218b899218253999ebb18a55f4654174", null ],
+    [ "enigma_rotor_I", "rotor_8c.html#ad4e0f8954404aad67c3b19198736cb96", null ],
+    [ "enigma_rotor_II", "rotor_8c.html#a09a3fe24a70efb83ba5bafe51c94b379", null ],
+    [ "enigma_rotor_III", "rotor_8c.html#a736085c83cecd3fa2b27f5cf8ba0e45a", null ],
+    [ "enigma_rotor_IV", "rotor_8c.html#a056f6c6278c2bd90b4f0dccc4865384a", null ],
+    [ "enigma_rotor_V", "rotor_8c.html#a981b24d4e174c88c240e822f1d0aae55", null ],
+    [ "enigma_rotor_VI", "rotor_8c.html#af5d5af03d7abe4ed17788db56ce6c738", null ],
+    [ "enigma_rotor_VII", "rotor_8c.html#a1ff4d828dbfa119eff236803305ccea8", null ],
+    [ "enigma_rotor_VIII", "rotor_8c.html#aec3860c00b68ebd403bca63ebcb602a9", null ],
+    [ "enigma_rotors", "rotor_8c.html#a49ac60977160d9a2ed8b13aadfa1dfd1", null ]
 ];

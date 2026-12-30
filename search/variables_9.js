@@ -1,7 +1,10 @@
 var searchData=
 [
-  ['perm_0',['perm',['../structEnigmaCoarseScratch.html#af52711bcb79358d4322b09d7984d4139',1,'EnigmaCoarseScratch']]],
-  ['plugboard_1',['plugboard',['../structEnigma.html#a6747f9c3bac7960c1519a38b96a31759',1,'Enigma']]],
-  ['plugs_2',['plugs',['../structEnigmaCandidate.html#a6ed1292f8bde8937a997c98449d0c023',1,'EnigmaCandidate']]],
-  ['positions_3',['positions',['../structEnigmaCandidate.html#a190d2e6251dd342727c4aafbe1d99b47',1,'EnigmaCandidate']]]
+  ['n_0',['n',['../structEnigmaCrackParams.html#a76f11d9a0a47b94f72c2d0e77fb32240',1,'EnigmaCrackParams']]],
+  ['name_1',['name',['../structEnigmaReflector.html#a8f8f80d37794cde9472343e4487ba3eb',1,'EnigmaReflector::name()'],['../structEnigmaRotor.html#a8f8f80d37794cde9472343e4487ba3eb',1,'EnigmaRotor::name()']]],
+  ['next_2',['next',['../structEnigmaCoarseScratch.html#a8470dd53b4c28061113da21aa9799a4f',1,'EnigmaCoarseScratch']]],
+  ['ngrams_3',['ngrams',['../structEnigmaCrackParams.html#a3a75aa32bcc305b7b1968ea884730a38',1,'EnigmaCrackParams']]],
+  ['ngrams_5flength_4',['ngrams_length',['../structEnigmaCrackParams.html#af8d1ba0c46bc97c981469ad52201948c',1,'EnigmaCrackParams']]],
+  ['notches_5',['notches',['../structEnigmaRotor.html#a550a1fc91f9880c8311c35507596ed76',1,'EnigmaRotor']]],
+  ['notches_5fcount_6',['notches_count',['../structEnigmaRotor.html#a91f2c7161273ec66e4ceccc3efa9ff86',1,'EnigmaRotor']]]
 ];

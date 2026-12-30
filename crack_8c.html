@@ -105,6 +105,7 @@ $(document).ready(function(){initNavTree('crack_8c.html',''); initResizable(); }
 <code>#include &quot;<a class="el" href="rotor_8h_source.html">rotor.h</a>&quot;</code><br />
 <code>#include &lt;ctype.h&gt;</code><br />
 <code>#include &lt;float.h&gt;</code><br />
+<code>#include &lt;limits.h&gt;</code><br />
 <code>#include &lt;math.h&gt;</code><br />
 <code>#include &lt;stdint.h&gt;</code><br />
 <code>#include &lt;stdio.h&gt;</code><br />
@@ -142,11 +143,14 @@ Functions</h2></td></tr>
 <tr class="memitem:a1103c8f1b06818e73fbf317d970cb99e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a1103c8f1b06818e73fbf317d970cb99e">enigma_crack_params_new</a> (void)</td></tr>
 <tr class="memdesc:a1103c8f1b06818e73fbf317d970cb99e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a new <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> structure.  <br /></td></tr>
 <tr class="separator:a1103c8f1b06818e73fbf317d970cb99e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a20f6884de79a1920181105be436c8580"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a20f6884de79a1920181105be436c8580">enigma_crack_params_free</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg)</td></tr>
+<tr class="memdesc:a20f6884de79a1920181105be436c8580"><td class="mdescLeft">&#160;</td><td class="mdescRight">Free an <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> structure and what it owns.  <br /></td></tr>
+<tr class="separator:a20f6884de79a1920181105be436c8580"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af9990332b1b1a5ab5c7386f4233c4318"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#af9990332b1b1a5ab5c7386f4233c4318">enigma_crack_params_validate</a> (const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg)</td></tr>
 <tr class="memdesc:af9990332b1b1a5ab5c7386f4233c4318"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check what capabilities the <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> structure has.  <br /></td></tr>
 <tr class="separator:af9990332b1b1a5ab5c7386f4233c4318"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1497525c17eb1aa5c16ac4a045e124bb"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a1497525c17eb1aa5c16ac4a045e124bb">enigma_crack_plugboard</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg, float(*scoreFunc)(const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, const char *))</td></tr>
-<tr class="memdesc:a1497525c17eb1aa5c16ac4a045e124bb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Crack the plugboard using a scoring function.  <br /></td></tr>
+<tr class="memdesc:a1497525c17eb1aa5c16ac4a045e124bb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Crack one more plugboard pair using a scoring function.  <br /></td></tr>
 <tr class="separator:a1497525c17eb1aa5c16ac4a045e124bb"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1c6eed9959ed3dde877fd770465522d5"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a1c6eed9959ed3dde877fd770465522d5">enigma_crack_reflector</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg, float(*scoreFunc)(const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, const char *))</td></tr>
 <tr class="memdesc:a1c6eed9959ed3dde877fd770465522d5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Crack the reflector using a scoring function.  <br /></td></tr>
@@ -167,13 +171,13 @@ Functions</h2></td></tr>
 <tr class="memdesc:a3781f43b13336c90e99087d2628ce810"><td class="mdescLeft">&#160;</td><td class="mdescRight">Search rotor order, reflector, rotor positions and plugboard together.  <br /></td></tr>
 <tr class="separator:a3781f43b13336c90e99087d2628ce810"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a23758da213b560207bf2e06855015024"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a23758da213b560207bf2e06855015024">enigma_dict_match</a> (const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg, const char *plaintext)</td></tr>
-<tr class="memdesc:a23758da213b560207bf2e06855015024"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks if multiple words from the dictionary are present in the plaintext.  <br /></td></tr>
+<tr class="memdesc:a23758da213b560207bf2e06855015024"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks if at least two dictionary words are present in the plaintext.  <br /></td></tr>
 <tr class="separator:a23758da213b560207bf2e06855015024"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aeb52ca7c1ef25dd2c7b05aa9c0209453"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#aeb52ca7c1ef25dd2c7b05aa9c0209453">enigma_find_potential_indices</a> (const char *ciphertext, const char *plaintext, int *indices)</td></tr>
 <tr class="memdesc:aeb52ca7c1ef25dd2c7b05aa9c0209453"><td class="mdescLeft">&#160;</td><td class="mdescRight">Finds potential indices in the ciphertext where the known plaintext may exist.  <br /></td></tr>
 <tr class="separator:aeb52ca7c1ef25dd2c7b05aa9c0209453"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a6ecd2a6a89c785fc0b292b7947f06ceb"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a6ecd2a6a89c785fc0b292b7947f06ceb">enigma_free_dict</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg)</td></tr>
-<tr class="memdesc:a6ecd2a6a89c785fc0b292b7947f06ceb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Free all dictionary nodes in cfg.  <br /></td></tr>
+<tr class="memdesc:a6ecd2a6a89c785fc0b292b7947f06ceb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Free the dictionary in cfg.  <br /></td></tr>
 <tr class="separator:a6ecd2a6a89c785fc0b292b7947f06ceb"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aff46e90c0d6462b6d34f6f92b1398010"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#aff46e90c0d6462b6d34f6f92b1398010">enigma_freq</a> (const char *plaintext, int len)</td></tr>
 <tr class="memdesc:aff46e90c0d6462b6d34f6f92b1398010"><td class="mdescLeft">&#160;</td><td class="mdescRight">Calculate the frequency of characters in the plaintext.  <br /></td></tr>
@@ -223,9 +227,6 @@ Functions</h2></td></tr>
 <tr class="memitem:a55d001843fc6d367ff8f17980e89fb85"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a55d001843fc6d367ff8f17980e89fb85">enigma_crack_get_max_score</a> (const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg)</td></tr>
 <tr class="memdesc:a55d001843fc6d367ff8f17980e89fb85"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the max_score field in the given <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> struct.  <br /></td></tr>
 <tr class="separator:a55d001843fc6d367ff8f17980e89fb85"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a8be170fbd70ef2b969df0138506ab35a"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a8be170fbd70ef2b969df0138506ab35a">enigma_crack_get_target_score</a> (const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg)</td></tr>
-<tr class="memdesc:a8be170fbd70ef2b969df0138506ab35a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the target_score field in the given <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> struct.  <br /></td></tr>
-<tr class="separator:a8be170fbd70ef2b969df0138506ab35a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa2e87667ff5f4f7048325145fa38671c"><td class="memItemLeft" align="right" valign="top">const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#aa2e87667ff5f4f7048325145fa38671c">enigma_crack_get_known_plaintext</a> (const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg)</td></tr>
 <tr class="memdesc:aa2e87667ff5f4f7048325145fa38671c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the known_plaintext field in the given <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> struct.  <br /></td></tr>
 <tr class="separator:aa2e87667ff5f4f7048325145fa38671c"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -262,9 +263,6 @@ Functions</h2></td></tr>
 <tr class="memitem:a7eb7cc21aea001ac92192a3719f66d4c"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a7eb7cc21aea001ac92192a3719f66d4c">enigma_crack_set_max_score</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg, float maxScore)</td></tr>
 <tr class="memdesc:a7eb7cc21aea001ac92192a3719f66d4c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the maximum score field in the given <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> struct.  <br /></td></tr>
 <tr class="separator:a7eb7cc21aea001ac92192a3719f66d4c"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ac4c656413ff55938a4b359f1f6ca1826"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#ac4c656413ff55938a4b359f1f6ca1826">enigma_crack_set_target_score</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg, float targetScore)</td></tr>
-<tr class="memdesc:ac4c656413ff55938a4b359f1f6ca1826"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the target score field in the given <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> struct.  <br /></td></tr>
-<tr class="separator:ac4c656413ff55938a4b359f1f6ca1826"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2388d1384238085aa94aaa58d766ef1a"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="crack_8c.html#a2388d1384238085aa94aaa58d766ef1a">enigma_crack_set_known_plaintext</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg, const char *knownPlaintext, size_t length)</td></tr>
 <tr class="memdesc:a2388d1384238085aa94aaa58d766ef1a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the known plaintext field in the given <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> struct.  <br /></td></tr>
 <tr class="separator:a2388d1384238085aa94aaa58d766ef1a"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -401,7 +399,9 @@ Functions</h2></td></tr>
 <li>Coarse stage: every rotor order, reflector and initial position is scored by the Index of Coincidence reached after hill-climbing the plugboard for up to <code>plugMoves</code> moves. Index of Coincidence ignores the plugboard on the output side, so only the input side has to be estimated, and each move is evaluated in constant time from per-letter histograms (see enigma_all_coarse_score()). The rotor core is tabulated once per rotor order and reflector. Without the climb (<code>plugMoves</code> = 0) the correct setting is lost in noise once about 7 plug pairs are in use; with it, it ranks at or near the top even with 10. The best <code>candidates</code> are kept, with their plugboard estimates. This stage runs in parallel when built with OpenMP.</li>
 <li>Refinement stage: each surviving candidate's plugboard is refined by hill-climbing with <code>fineFunc</code> (an n-gram score), starting from the coarse estimate.</li>
 </ol>
-<p>The number of rotors searched (3 or 4) is taken from <code>cfg-&gt;enigma.rotor_count</code>. A plugboard already set in <code>cfg-&gt;enigma</code> is used as the starting point. Results are appended to the score list, best first, up to ENIGMA_ALL_MAX_RESULTS.</p>
+<p>The number of rotors searched (3 or 4) is taken from <code>cfg-&gt;enigma.rotor_count</code>. If <code>cfg-&gt;enigma</code> is an M4 (a Greek wheel in the left-most slot, or a thin reflector), the search covers real M4 keys: three moving rotors from I-VIII, Beta or Gamma at any position, and B-thin or C-thin. That is 104 times the three-rotor reflector choices, so it takes about 35 times as long as a three-rotor search. Otherwise a fourth rotor comes from I-VIII and every one of 26^4 positions is tried, which takes far longer still.</p>
+<p>Settings named in <code>cfg-&gt;fixed</code> are taken from <code>cfg-&gt;enigma</code> instead of searched: with ENIGMA_ROTORS_DEFINED, the rotor order (and an M4's Greek wheel, though not its position); with ENIGMA_REFLECTOR_DEFINED, the reflector. Fixing both leaves only the positions and the plugboard, a few hundred times less work for three rotors.</p>
+<p>A plugboard already set in <code>cfg-&gt;enigma</code> is used as the starting point. Results are appended to the score list, best first, up to ENIGMA_ALL_MAX_RESULTS.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. The ciphertext must be uppercase letters only. </td></tr>
@@ -794,30 +794,30 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a8be170fbd70ef2b969df0138506ab35a" name="a8be170fbd70ef2b969df0138506ab35a"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a8be170fbd70ef2b969df0138506ab35a">&#9670;&#160;</a></span>enigma_crack_get_target_score()</h2>
+<a id="a20f6884de79a1920181105be436c8580" name="a20f6884de79a1920181105be436c8580"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a20f6884de79a1920181105be436c8580">&#9670;&#160;</a></span>enigma_crack_params_free()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">float enigma_crack_get_target_score </td>
+          <td class="memname">void enigma_crack_params_free </td>
           <td>(</td>
-          <td class="paramtype">const <a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *&#160;</td>
+          <td class="paramtype"><a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *&#160;</td>
           <td class="paramname"><em>cfg</em></td><td>)</td>
           <td></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p>Get the target_score field in the given <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> struct. </p>
+<p>Free an <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> structure and what it owns. </p>
+<p>Frees the dictionary, the n-gram table, the score list and its scores, and the structure itself. The ciphertext and known plaintext belong to the caller and are not freed.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">cfg</td><td>The <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> struct instance </td></tr>
+    <tr><td class="paramname">cfg</td><td>Pointer to the structure, from <a class="el" href="crack_8h.html#a1103c8f1b06818e73fbf317d970cb99e" title="Create a new EnigmaCrackParams structure.">enigma_crack_params_new()</a>, or NULL. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>The target_score field, or ENIGMA_FAILURE if cfg is NULL </dd></dl>
 
 </div>
 </div>
@@ -838,7 +838,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Create a new <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> structure. </p>
-<p>This function allocates memory for a new <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> structure.</p>
+<p>Every field starts at zero or NULL, except that the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> has the default configuration (<a class="el" href="enigma_8c.html#ad7d1fb5161fba3cc4b76da097327e8e7" title="Load the default configuration for the Enigma machine.">enigma_init_default_config()</a>) and the score list is allocated, empty. Free it with <a class="el" href="crack_8h.html#a20f6884de79a1920181105be436c8580" title="Free an EnigmaCrackParams structure and what it owns.">enigma_crack_params_free()</a>.</p>
 <dl class="section return"><dt>Returns</dt><dd>Pointer to the newly created <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> structure, or NULL on failure. </dd></dl>
 
 </div>
@@ -903,8 +903,8 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Crack the plugboard using a scoring function. </p>
-<p>This function attempts to determine the plugboard settings used in the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine by evaluating all possible plugboard configurations and scoring the resulting plaintext using the provided scoring function.</p>
+<p>Crack one more plugboard pair using a scoring function. </p>
+<p>Keeps the plugs already set in <code>cfg-&gt;enigma</code> and tries every pair of the letters still free as one extra plug, scoring each. This finds a single pair at a time: call it again with the best result to add another, or use <a class="el" href="crack_8h.html#a3781f43b13336c90e99087d2628ce810" title="Search rotor order, reflector, rotor positions and plugboard together.">enigma_crack_all()</a> to search the whole plugboard.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. </td></tr>
@@ -943,7 +943,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Crack the reflector using a scoring function. </p>
-<p>This function attempts to determine the reflector used in the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine by evaluating all possible reflectors and scoring the resulting plaintext using the provided scoring function.</p>
+<p>Tries each reflector that fits the machine: A, B and C, or for an M4 (a Greek wheel in the left-most slot), B-thin and C-thin.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. </td></tr>
@@ -988,11 +988,11 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Crack the rotor using a scoring function. </p>
-<p>This function attempts to determine the rotor used in the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine by evaluating all possible rotors and scoring the resulting plaintext using the provided scoring function.</p>
+<p>Tries each rotor in one slot, skipping rotors already used in the other slots. For an M4's left-most slot (slot 3, with a Greek wheel or a thin reflector) the candidates are Beta and Gamma; otherwise they are I-VIII.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. </td></tr>
-    <tr><td class="paramname">targetRotor</td><td>The index of the rotor to crack (0-based). </td></tr>
+    <tr><td class="paramname">targetRotor</td><td>The slot of the rotor to crack (0 is the right-most rotor), below the rotor count. </td></tr>
     <tr><td class="paramname">scoreFunc</td><td>Function pointer to the scoring function to use.</td></tr>
   </table>
   </dd>
@@ -1038,6 +1038,7 @@ Functions</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. </td></tr>
+    <tr><td class="paramname">rotor</td><td>The slot of the rotor (0 is the right-most rotor), below the rotor count. </td></tr>
     <tr><td class="paramname">scoreFunc</td><td>Function pointer to the scoring function to use.</td></tr>
   </table>
   </dd>
@@ -1073,7 +1074,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Crack the rotor positions using a scoring function. </p>
-<p>This function attempts to determine the rotor starting positions of the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine by evaluating all possible rotor positions and scoring the resulting plaintext using the provided scoring function.</p>
+<p>Tries every combination of start positions for all the rotors (26^3 or 26^4 settings).</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. </td></tr>
@@ -1112,7 +1113,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Crack the rotor order using a scoring function. </p>
-<p>This function attempts to determine the order of rotors used in the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine by evaluating all possible rotor orders and scoring the resulting plaintext using the provided scoring function.</p>
+<p>Tries every ordering of different rotors from I-VIII. For an M4 (a Greek wheel in slot 3, or a thin reflector) the three moving rotors come from I-VIII and the left-most is Beta or Gamma; otherwise a fourth rotor, if there is one, also comes from I-VIII.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. </td></tr>
@@ -1570,44 +1571,6 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="ac4c656413ff55938a4b359f1f6ca1826" name="ac4c656413ff55938a4b359f1f6ca1826"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac4c656413ff55938a4b359f1f6ca1826">&#9670;&#160;</a></span>enigma_crack_set_target_score()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">int enigma_crack_set_target_score </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *&#160;</td>
-          <td class="paramname"><em>cfg</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">float&#160;</td>
-          <td class="paramname"><em>targetScore</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Set the target score field in the given <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> struct. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">cfg</td><td>The <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> struct instance </td></tr>
-    <tr><td class="paramname">targetScore</td><td>The target score value </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure </dd></dl>
-
-</div>
-</div>
 <a id="a23758da213b560207bf2e06855015024" name="a23758da213b560207bf2e06855015024"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a23758da213b560207bf2e06855015024">&#9670;&#160;</a></span>enigma_dict_match()</h2>
 
@@ -1634,17 +1597,16 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Checks if multiple words from the dictionary are present in the plaintext. </p>
-<p>This function checks the plaintext against a dictionary of words and returns 1 if multiple words are found, otherwise returns 0.</p>
-<p>The dictionary must be uppercase and sorted.</p>
+<p>Checks if at least two dictionary words are present in the plaintext. </p>
+<p>Without ENIGMA_FLAG_X_SEPARATED in <code>cfg-&gt;flags</code>, words may start anywhere: at each position the longest dictionary word found there counts, and the search goes on after it, so words do not overlap and a word is not counted again through its own prefix. With the flag, the plaintext is split into words at each X (and at anything that is not a letter A-Z), and each word must be in the dictionary as a whole. Lowercase letters are treated as uppercase.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">cfg</td><td>The <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> struct containing the dictionary and its size </td></tr>
+    <tr><td class="paramname">cfg</td><td>The <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> struct containing the dictionary </td></tr>
     <tr><td class="paramname">plaintext</td><td>The plaintext to check</td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>1 if multiple words are found, 0 if not, <code>ENIGMA_FAILURE</code> on error </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>1 if at least two words are found, 0 if not, <code>ENIGMA_FAILURE</code> on error </dd></dl>
 
 </div>
 </div>
@@ -1710,14 +1672,15 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Free all dictionary nodes in cfg. </p>
+<p>Free the dictionary in cfg. </p>
+<p>Afterwards <code>cfg-&gt;dictionary</code> is NULL and dictionary matching (ENIGMA_FLAG_DICTIONARY_MATCH) is turned off, so it is safe to call twice or to load a new dictionary.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">cfg</td><td>the config to free dictionary nodes from </td></tr>
+    <tr><td class="paramname">cfg</td><td>The config to free the dictionary of. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS, or ENIGMA_FAILURE if cfg is NULL. </dd></dl>
 
 </div>
 </div>
@@ -1749,6 +1712,7 @@ Functions</h2></td></tr>
 
 <p>Calculate the frequency of characters in the plaintext. </p>
 <p>This function calculates the frequency of each character in the plaintext and returns a score based on the frequencies.</p>
+<p>Only the letters A-Z count. The score is the Index of Coincidence, 0 for fewer than two letters.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">plaintext</td><td>The plaintext to analyze </td></tr>
@@ -1788,6 +1752,7 @@ Functions</h2></td></tr>
 
 <p>Check if the letter frequencies in the plaintext match target frequencies within an offset. </p>
 <p>This function checks if the frequency of each letter in the plaintext is within the specified offset of the target frequencies. If more than ten letters deviate from the target frequencies, the function returns 0 (false). Otherwise, it returns 1 (true).</p>
+<p>Only the letters A-Z among the first <code>cfg-&gt;ciphertext_length</code> characters count; the plaintext may end sooner.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>The <a class="el" href="structEnigmaCrackParams.html" title="A structure representing a configuration for cracking an Enigma cipher.">EnigmaCrackParams</a> struct containing the target frequencies and offset </td></tr>
@@ -1838,7 +1803,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Append a score to an <a class="el" href="structEnigmaScoreList.html" title="A structure representing a list of scored Enigma configurations.">EnigmaScoreList</a>. </p>
-<p>If the scores array is full, it will be resized to double its current size.</p>
+<p>If the scores array is full, it grows (to 16 entries at first, then doubling). On failure the list is unchanged.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. </td></tr>

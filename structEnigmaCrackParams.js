@@ -4,6 +4,7 @@ var structEnigmaCrackParams =
     [ "ciphertext_length", "structEnigmaCrackParams.html#ac9c5f151bfccefc05e9d52af8b0406fa", null ],
     [ "dictionary", "structEnigmaCrackParams.html#a085089ee7649b01ba3695018312d716a", null ],
     [ "enigma", "structEnigmaCrackParams.html#a072769d3a0087516590b227766d57294", null ],
+    [ "fixed", "structEnigmaCrackParams.html#a86dfe359cca7409a5923c131a5bf68a9", null ],
     [ "flags", "structEnigmaCrackParams.html#ac8bf36fe0577cba66bccda3a6f7e80a4", null ],
     [ "frequency_offset", "structEnigmaCrackParams.html#ad1a24a769e2555235422ac4ee81998b3", null ],
     [ "frequency_targets", "structEnigmaCrackParams.html#a9dbb1a2f94a0c18269a7ff74230c2e69", null ],
@@ -14,7 +15,5 @@ var structEnigmaCrackParams =
     [ "n", "structEnigmaCrackParams.html#a76f11d9a0a47b94f72c2d0e77fb32240", null ],
     [ "ngrams", "structEnigmaCrackParams.html#a3a75aa32bcc305b7b1968ea884730a38", null ],
     [ "ngrams_length", "structEnigmaCrackParams.html#af8d1ba0c46bc97c981469ad52201948c", null ],
-    [ "score_list", "structEnigmaCrackParams.html#a6cc6eaaf88ff3d94c666b014b5bc66e8", null ],
-    [ "target_frequency", "structEnigmaCrackParams.html#ad2e5853a2a78ece356747d30a10a6da3", null ],
-    [ "target_score", "structEnigmaCrackParams.html#af2cdfacec81749daabee2053b96aacc3", null ]
+    [ "score_list", "structEnigmaCrackParams.html#a6cc6eaaf88ff3d94c666b014b5bc66e8", null ]
 ];

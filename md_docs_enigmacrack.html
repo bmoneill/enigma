@@ -201,7 +201,7 @@ Joint search</h2>
 <li><b>Coarse stage.</b> Every rotor order, reflector and initial position is scored by the Index of Coincidence reached after hill-climbing the plugboard for up to <code>-P</code> moves (default 13), and the best <code>-k</code> are kept along with their plugboard estimates.</li>
 <li><b>Refinement stage.</b> The plugboard of each survivor is refined by hill-climbing on the n-gram score, starting from the coarse estimate.</li>
 </ol>
-<p>Results are sorted best first; a correct solution scores far above the rest. The number of rotors (3 or 4) comes from <code>-w</code> (default 3).</p>
+<p>Results are sorted best first; a correct solution scores far above the rest. The number of rotors (3 or 4) comes from <code>-w</code> (default 3). If <code>-w</code> lists a Greek wheel first (for example &lsquo;-w 'Beta I II III&rsquo;`), the search covers real M4 keys: Beta or Gamma at any position with B-thin or C-thin.</p>
 <h3><a class="anchor" id="autotoc_md12"></a>
 Why the coarse stage climbs the plugboard</h3>
 <p>Without a plugboard estimate, the correct rotor setting decrypts to text whose Index of Coincidence is barely above noise once about 7 plug pairs are in use. On ~250 letters with 10 pairs it typically ranks somewhere in the middle of the 17,576 start positions of its own rotor order. Climbing the plugboard for every setting fixes that (the correct setting then ranks first or second with 10 pairs), and it is affordable because:</p>
@@ -216,24 +216,25 @@ Cost and tuning</h3>
 <tr class="markdownTableHead">
 <th class="markdownTableHeadNone">Option   </th><th class="markdownTableHeadNone">Effect    </th></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>-P moves</code>   </td><td class="markdownTableBodyNone">Plugboard moves per setting in the coarse stage. <code>-P 0</code> disables the climb: about 50x faster, but only reliable up to ~6 pairs.    </td></tr>
+<td class="markdownTableBodyNone"><code>-P moves</code>   </td><td class="markdownTableBodyNone">Plugboard moves per setting in the coarse stage. <code>-P 0</code> disables the climb: about 24 times less CPU time, but only reliable up to ~6 pairs (it missed the README tutorial's 9-pair key).    </td></tr>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>-F percent</code>   </td><td class="markdownTableBodyNone">Only climb this share of each rotor order's start positions, picked by plain IOC. Faster, but plain IOC ranks heavily plugged settings poorly, so this can drop the correct setting; leave at 100 unless the plugboard is known to be light.    </td></tr>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>-k count</code>   </td><td class="markdownTableBodyNone">Candidates passed to the refinement stage (default 20000).   </td></tr>
 </table>
-<p>Measured on a 4-core machine with ~250 letters:</p>
+<p>Measured on the <a href="../README.md#tutorial-cracking-a-key">README tutorial</a> (215 letters, 9 plug pairs), on 6 cores of an Apple A18 Pro with GCC 15, <code>-O3</code> and OpenMP:</p>
 <table class="markdownTable">
 <tr class="markdownTableHead">
-<th class="markdownTableHeadNone">Search   </th><th class="markdownTableHeadNone">Time    </th></tr>
+<th class="markdownTableHeadNone">Search   </th><th class="markdownTableHeadNone">Wall time   </th><th class="markdownTableHeadNone">CPU time   </th><th class="markdownTableHeadNone">Found the key    </th></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone">3 rotors, defaults   </td><td class="markdownTableBodyNone">5.5 minutes    </td></tr>
+<td class="markdownTableBodyNone">3 rotors, defaults   </td><td class="markdownTableBodyNone">4.0 minutes   </td><td class="markdownTableBodyNone">22.4 minutes   </td><td class="markdownTableBodyNone">Yes    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone">3 rotors, <code>-F 5</code>   </td><td class="markdownTableBodyNone">25 seconds    </td></tr>
+<td class="markdownTableBodyNone">3 rotors, <code>-F 5</code>   </td><td class="markdownTableBodyNone">21 seconds   </td><td class="markdownTableBodyNone">115 seconds   </td><td class="markdownTableBodyNone">Yes, but not reliably: it missed in another run of the same tutorial    </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone">4 rotors, <code>-F 5</code>   </td><td class="markdownTableBodyNone">80 minutes   </td></tr>
+<td class="markdownTableBodyNone">3 rotors, <code>-P 0</code>   </td><td class="markdownTableBodyNone">10 seconds   </td><td class="markdownTableBodyNone">57 seconds   </td><td class="markdownTableBodyNone">No   </td></tr>
 </table>
-<p>A 4-rotor search covers 130 times as many settings as a 3-rotor one, so with the defaults it would take roughly 12 hours.</p>
+<p>Without OpenMP the wall time is about the CPU time. Times grow with the message length.</p>
+<p>An M4 search (a Greek wheel and a thin reflector) treats the Greek wheel's 26 positions, the 2 Greek wheels and the 2 thin reflectors as 104 reflector choices, so it covers about 35 times as many settings as a 3-rotor search: estimated at 13 CPU-hours with the defaults, before <code>-F</code>. A 4-rotor machine from rotors I-VIII (not a historical one) covers about 130 times as many settings as a 3-rotor one.</p>
 <p>Build n-gram files with <a class="el" href="md_docs_genngrams.html">genngrams</a> from text with the spaces removed if your ciphertext has none. Scores are mean log10 probabilities, so they are negative and higher is better. </p>
 </div></div><!-- contents -->
 </div><!-- PageDoc -->

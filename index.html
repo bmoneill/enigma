@@ -120,12 +120,13 @@ Table of Contents</h2>
 <h2><a class="anchor" id="autotoc_md18"></a>
 Overview</h2>
 <p>This is a C99 library and toolset (with WebAssembly support) for simulating and cracking the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a>.</p>
-<p>It simulates the three-rotor <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> I and M3 with rotors I-VIII, reflectors A, B and C, and a plugboard. It also supports cracking ciphertext utilizing Index of Coincidence and n-gram analysis. See Limitations for what is not covered, notably ring settings and the four-rotor M4.</p>
+<p>It simulates the three-rotor <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> I and M3 with rotors I-VIII, reflectors A, B and C, and a plugboard, and the four-rotor M4 with the Beta and Gamma wheels and the thin reflectors. It also supports cracking ciphertext utilizing Index of Coincidence and n-gram analysis. See Limitations for what is not covered, notably ring settings.</p>
 <p>An online <a href="https://oneill.sh/apps/enigma">demo</a> is available.</p>
 <h2><a class="anchor" id="autotoc_md19"></a>
 Features</h2>
 <ul>
 <li>[x] Simulate the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> I and M3 (rotors I-VIII, reflectors A, B and C, plugboard)</li>
+<li>[x] Simulate the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> M4 (Beta or Gamma, then three of rotors I-VIII, with reflector B-thin or C-thin)</li>
 <li>[x] Cracking tools for ciphertext using Index of Coincidence and n-gram analysis</li>
 <li>[x] Mark results that contain dictionary words</li>
 <li>[x] WebAssembly support for running in the browser</li>
@@ -137,13 +138,14 @@ Features</h2>
 Limitations</h3>
 <ul>
 <li><b>No ring settings (Ringstellung).</b> Every ring is fixed at A (01), so messages sent with other ring settings cannot be simulated or cracked directly.</li>
-<li><b>No M4.</b> The Beta and Gamma rotors and the thin reflectors are missing. A fourth rotor can be configured, but only from rotors I-VIII, which matches no historical machine. It never turns.</li>
+<li><b>Cracking an M4 is slow.</b> The <code>all</code> target searches real M4 keys when <code>-w</code> lists a Greek wheel first, but that covers about 35 times as many settings as a three-rotor search. A four-rotor setting from rotors I-VIII with reflector A, B or C is also accepted, although no historical machine had one; as on the M4, the fourth (left-most) rotor never turns.</li>
 <li><b>No frequency analysis on the command line.</b> The interactive shell can mark results that match a table of letter frequencies (<code>ldfreq</code>).</li>
 </ul>
 <h3><a class="anchor" id="autotoc_md21"></a>
 Rotor order</h3>
-<p>Rotors and start positions are always listed left to right, as in historical key sheets. With &lsquo;-w 'I II III&rsquo; -p ABC`, rotor III is the right-hand (fast) rotor and starts at C.</p>
-<p>In the C library, slot 0 of an <code><a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a></code> is the right-hand rotor. The functions that read and write settings as text convert between the two.</p>
+<p>Rotors and start positions are always listed left to right, as in historical key sheets. With &lsquo;-w 'I II III&rsquo; -p ABC`, rotor III is the right-hand (fast) rotor and starts at C. For an M4, the Greek wheel comes first:</p>
+<div class="fragment"><div class="line">echo WEATHERREPORT | enigmacli -w &#39;Beta II IV I&#39; -u B-thin -p AAAA</div>
+</div><!-- fragment --><p>In the C library, slot 0 of an <code><a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a></code> is the right-hand rotor. The functions that read and write settings as text convert between the two.</p>
 <h2><a class="anchor" id="autotoc_md22"></a>
 About the Enigma</h2>
 <p>The <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> was a cipher device used by the Germans during World War II to encrypt military communication. It uses a very complex wiring system to scramble the input.</p>
@@ -188,7 +190,7 @@ Tutorial: Cracking a Key</h2>
 </div><!-- fragment --><h3><a class="anchor" id="autotoc_md30"></a>
 3. Search for the key</h3>
 <div class="fragment"><div class="line">./build/tools/enigmacrack ngram all -w &#39;I II III&#39; -n trigrams.txt &quot;$(cat ciphertext.txt)&quot;</div>
-</div><!-- fragment --><p>The <code>all</code> target searches every rotor order, reflector, start position and plugboard. Here <code>-w</code> only says that the machine has three rotors. The search takes a while: this example ran for about 9 minutes on one core. It runs on several cores when the build finds OpenMP.</p>
+</div><!-- fragment --><p>The <code>all</code> target searches every rotor order, reflector, start position and plugboard. Here <code>-w</code> only says that the machine has three rotors. The search takes a while: this example used about 22 CPU-minutes (4 minutes on 6 cores of an Apple A18 Pro, built with GCC 15 and OpenMP). It runs on several cores when the build finds OpenMP; otherwise expect the CPU time as the wait. See <a href="docs/enigmacrack.md#cost-and-tuning">Cost and tuning</a> for faster options.</p>
 <p>Results are listed best first, as <code>score rotors|positions|reflector|plugboard</code>:</p>
 <div class="fragment"><div class="line">-3.481992       II IV I|QEV|B|AVBSCGDLFUHZINKMOW</div>
 <div class="line">-5.082440       VIII I III|FAP|B|AHBUCGDQEXIKJVLRMPNTYZ</div>

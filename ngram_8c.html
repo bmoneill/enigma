@@ -141,6 +141,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Score text using bigram frequencies. </p>
+<p>The text must be at least <code>cfg-&gt;ciphertext_length</code> characters long. N-grams with a character outside A-Z are skipped. Text shorter than one n-gram scores 0.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. </td></tr>
@@ -179,6 +180,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Score text using quadgram frequencies. </p>
+<p>The text must be at least <code>cfg-&gt;ciphertext_length</code> characters long. N-grams with a character outside A-Z are skipped. Text shorter than one n-gram scores 0.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. </td></tr>
@@ -217,6 +219,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Score text using trigram frequencies. </p>
+<p>The text must be at least <code>cfg-&gt;ciphertext_length</code> characters long. N-grams with a character outside A-Z are skipped. Text shorter than one n-gram scores 0.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. </td></tr>

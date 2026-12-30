@@ -92,7 +92,8 @@ $(document).ready(function(){initNavTree('io_8h.html',''); initResizable(); });
 <div class="header">
   <div class="summary">
 <a href="#define-members">Macros</a> &#124;
-<a href="#func-members">Functions</a>  </div>
+<a href="#func-members">Functions</a> &#124;
+<a href="#var-members">Variables</a>  </div>
   <div class="headertitle"><div class="title">io.h File Reference</div></div>
 </div><!--header-->
 <div class="contents">
@@ -109,41 +110,48 @@ Macros</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
-<tr class="memitem:a00ad21cde50a8e72401a9be828ec2f98"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a00ad21cde50a8e72401a9be828ec2f98">enigma_error_message</a> (const char *, const char *,...)</td></tr>
-<tr class="memdesc:a00ad21cde50a8e72401a9be828ec2f98"><td class="mdescLeft">&#160;</td><td class="mdescRight">Print an error message to stderr.  <br /></td></tr>
-<tr class="separator:a00ad21cde50a8e72401a9be828ec2f98"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a848956d3319034b78906afe564a93e02"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a848956d3319034b78906afe564a93e02">enigma_load_config</a> (<a class="el" href="structEnigma.html">Enigma</a> *, const char *)</td></tr>
-<tr class="memdesc:a848956d3319034b78906afe564a93e02"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine configuration from a string.  <br /></td></tr>
-<tr class="separator:a848956d3319034b78906afe564a93e02"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aeb3d904adb4b0214ed45fb8de664fad8"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#aeb3d904adb4b0214ed45fb8de664fad8">enigma_load_custom_reflector</a> (<a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *, const char *, const char *)</td></tr>
-<tr class="memdesc:aeb3d904adb4b0214ed45fb8de664fad8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load a custom reflector alphabet from the given alphabet and name.  <br /></td></tr>
-<tr class="separator:aeb3d904adb4b0214ed45fb8de664fad8"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a2323c1b957210951363c993f75642f20"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a2323c1b957210951363c993f75642f20">enigma_load_custom_rotor</a> (<a class="el" href="structEnigmaRotor.html">EnigmaRotor</a> *, const char *, const char *, int *, int)</td></tr>
-<tr class="memdesc:a2323c1b957210951363c993f75642f20"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load a custom rotor alphabet from the given alphabet, name, and notches.  <br /></td></tr>
-<tr class="separator:a2323c1b957210951363c993f75642f20"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:afa295f891aac287a5737130c76abf028"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#afa295f891aac287a5737130c76abf028">enigma_load_dict_f</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, const char *)</td></tr>
-<tr class="separator:afa295f891aac287a5737130c76abf028"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0438084578983a38e2530a730fa329f0"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a0438084578983a38e2530a730fa329f0">enigma_load_dict_s</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, const char *, size_t)</td></tr>
-<tr class="memdesc:a0438084578983a38e2530a730fa329f0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load newline-separated words from a string into the cracking configuration.  <br /></td></tr>
-<tr class="separator:a0438084578983a38e2530a730fa329f0"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a3cfaec41d6825c5fa6627e7bfe9ff96c"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a3cfaec41d6825c5fa6627e7bfe9ff96c">enigma_load_ngrams</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *, const char *)</td></tr>
-<tr class="memdesc:a3cfaec41d6825c5fa6627e7bfe9ff96c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load ngrams from a file.  <br /></td></tr>
-<tr class="separator:a3cfaec41d6825c5fa6627e7bfe9ff96c"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af75a9b220918eff206c4dbc63bed0b71"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#af75a9b220918eff206c4dbc63bed0b71">enigma_load_plugboard_config</a> (<a class="el" href="structEnigma.html">Enigma</a> *, const char *)</td></tr>
-<tr class="memdesc:af75a9b220918eff206c4dbc63bed0b71"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load plugboard configuration from a string.  <br /></td></tr>
-<tr class="separator:af75a9b220918eff206c4dbc63bed0b71"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aeb09cccd50205531f5f184c71de6474e"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#aeb09cccd50205531f5f184c71de6474e">enigma_load_reflector_config</a> (<a class="el" href="structEnigma.html">Enigma</a> *, const char *)</td></tr>
-<tr class="memdesc:aeb09cccd50205531f5f184c71de6474e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load reflector configuration from a string.  <br /></td></tr>
-<tr class="separator:aeb09cccd50205531f5f184c71de6474e"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a15479c18a43474b70a7d79e019c47010"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a15479c18a43474b70a7d79e019c47010">enigma_load_rotor_config</a> (<a class="el" href="structEnigma.html">Enigma</a> *, const char *)</td></tr>
-<tr class="memdesc:a15479c18a43474b70a7d79e019c47010"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load rotor configuration from a string.  <br /></td></tr>
-<tr class="separator:a15479c18a43474b70a7d79e019c47010"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0212baf9eaeddb12d4c74214fdebb93c"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a0212baf9eaeddb12d4c74214fdebb93c">enigma_load_rotor_positions</a> (<a class="el" href="structEnigma.html">Enigma</a> *, const char *)</td></tr>
-<tr class="memdesc:a0212baf9eaeddb12d4c74214fdebb93c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load rotor starting positions from a string.  <br /></td></tr>
-<tr class="separator:a0212baf9eaeddb12d4c74214fdebb93c"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:abd7ca64ffd4deacac05471a14ba3bab3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#abd7ca64ffd4deacac05471a14ba3bab3">enigma_print_config</a> (const <a class="el" href="structEnigma.html">Enigma</a> *, char *)</td></tr>
-<tr class="memdesc:abd7ca64ffd4deacac05471a14ba3bab3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Print the current <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine configuration to out.  <br /></td></tr>
-<tr class="separator:abd7ca64ffd4deacac05471a14ba3bab3"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a03adc5495fbea025fe7f648e816bc8f5"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a03adc5495fbea025fe7f648e816bc8f5">enigma_error_message</a> (const char *func, const char *format,...)</td></tr>
+<tr class="memdesc:a03adc5495fbea025fe7f648e816bc8f5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Print an error message to stderr.  <br /></td></tr>
+<tr class="separator:a03adc5495fbea025fe7f648e816bc8f5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6d6029013ae75961c6ad000eadaf5763"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a6d6029013ae75961c6ad000eadaf5763">enigma_load_config</a> (<a class="el" href="structEnigma.html">Enigma</a> *enigma, const char *s)</td></tr>
+<tr class="memdesc:a6d6029013ae75961c6ad000eadaf5763"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine configuration from a string.  <br /></td></tr>
+<tr class="separator:a6d6029013ae75961c6ad000eadaf5763"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1b5d6d57301aa8b53cc8b82f7e5de043"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a1b5d6d57301aa8b53cc8b82f7e5de043">enigma_print_config</a> (const <a class="el" href="structEnigma.html">Enigma</a> *enigma, char *out)</td></tr>
+<tr class="memdesc:a1b5d6d57301aa8b53cc8b82f7e5de043"><td class="mdescLeft">&#160;</td><td class="mdescRight">Print the current <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine configuration to out.  <br /></td></tr>
+<tr class="separator:a1b5d6d57301aa8b53cc8b82f7e5de043"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a241befd30d08cdaee1f14baf7c31d027"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a241befd30d08cdaee1f14baf7c31d027">enigma_load_custom_reflector</a> (<a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *reflector, const char *alphabet, const char *name)</td></tr>
+<tr class="memdesc:a241befd30d08cdaee1f14baf7c31d027"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load a custom reflector alphabet from the given alphabet and name.  <br /></td></tr>
+<tr class="separator:a241befd30d08cdaee1f14baf7c31d027"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af45e5e475f0128ffecd9ac5c86744fc5"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#af45e5e475f0128ffecd9ac5c86744fc5">enigma_load_custom_rotor</a> (<a class="el" href="structEnigmaRotor.html">EnigmaRotor</a> *rotor, const char *alphabet, const char *name, const int *notches, int numNotches)</td></tr>
+<tr class="memdesc:af45e5e475f0128ffecd9ac5c86744fc5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load a custom rotor alphabet from the given alphabet, name, and notches.  <br /></td></tr>
+<tr class="separator:af45e5e475f0128ffecd9ac5c86744fc5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac4ab47b32a6b2dae3115b06d051286a5"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#ac4ab47b32a6b2dae3115b06d051286a5">enigma_load_dict_f</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg, const char *path)</td></tr>
+<tr class="memdesc:ac4ab47b32a6b2dae3115b06d051286a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load a dictionary from a file, one word per line, into the cracking configuration.  <br /></td></tr>
+<tr class="separator:ac4ab47b32a6b2dae3115b06d051286a5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a554ba4044fa550a1a00121f2f471ae86"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a554ba4044fa550a1a00121f2f471ae86">enigma_load_dict_s</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg, const char *s, size_t length)</td></tr>
+<tr class="memdesc:a554ba4044fa550a1a00121f2f471ae86"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load newline-separated words from a string into the cracking configuration.  <br /></td></tr>
+<tr class="separator:a554ba4044fa550a1a00121f2f471ae86"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab8fb6094bf0e51031d81bc74902f8d3e"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#ab8fb6094bf0e51031d81bc74902f8d3e">enigma_load_ngrams</a> (<a class="el" href="structEnigmaCrackParams.html">EnigmaCrackParams</a> *cfg, const char *path)</td></tr>
+<tr class="memdesc:ab8fb6094bf0e51031d81bc74902f8d3e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load ngrams from a file.  <br /></td></tr>
+<tr class="separator:ab8fb6094bf0e51031d81bc74902f8d3e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:adbfae7ade6f1999aa00b3ed3f9425396"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#adbfae7ade6f1999aa00b3ed3f9425396">enigma_load_plugboard_config</a> (<a class="el" href="structEnigma.html">Enigma</a> *enigma, const char *s)</td></tr>
+<tr class="memdesc:adbfae7ade6f1999aa00b3ed3f9425396"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load plugboard configuration from a string.  <br /></td></tr>
+<tr class="separator:adbfae7ade6f1999aa00b3ed3f9425396"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa034cfe43d61283518f3cc217c59507d"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#aa034cfe43d61283518f3cc217c59507d">enigma_load_reflector_config</a> (<a class="el" href="structEnigma.html">Enigma</a> *enigma, const char *s)</td></tr>
+<tr class="memdesc:aa034cfe43d61283518f3cc217c59507d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load reflector configuration from a string.  <br /></td></tr>
+<tr class="separator:aa034cfe43d61283518f3cc217c59507d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac9ebf1b56ea9116c426a92522db820ec"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#ac9ebf1b56ea9116c426a92522db820ec">enigma_load_rotor_config</a> (<a class="el" href="structEnigma.html">Enigma</a> *enigma, const char *s)</td></tr>
+<tr class="memdesc:ac9ebf1b56ea9116c426a92522db820ec"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load rotor configuration from a string.  <br /></td></tr>
+<tr class="separator:ac9ebf1b56ea9116c426a92522db820ec"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9b50fdca1fd825740cdf291baa9b8fb7"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a9b50fdca1fd825740cdf291baa9b8fb7">enigma_load_rotor_positions</a> (<a class="el" href="structEnigma.html">Enigma</a> *enigma, const char *s)</td></tr>
+<tr class="memdesc:a9b50fdca1fd825740cdf291baa9b8fb7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load rotor starting positions from a string.  <br /></td></tr>
+<tr class="separator:a9b50fdca1fd825740cdf291baa9b8fb7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
+Variables</h2></td></tr>
+<tr class="memitem:a576c21a2e31c3e028324c0de24c36be4"><td class="memItemLeft" align="right" valign="top">const char *const&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="io_8h.html#a576c21a2e31c3e028324c0de24c36be4">enigma_invalid_argument_message</a></td></tr>
+<tr class="memdesc:a576c21a2e31c3e028324c0de24c36be4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Generic invalid argument error message.  <br /></td></tr>
+<tr class="separator:a576c21a2e31c3e028324c0de24c36be4"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>This file declares input/output functions. </p>
@@ -179,8 +187,8 @@ Functions</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Function Documentation</h2>
-<a id="a00ad21cde50a8e72401a9be828ec2f98" name="a00ad21cde50a8e72401a9be828ec2f98"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a00ad21cde50a8e72401a9be828ec2f98">&#9670;&#160;</a></span>enigma_error_message()</h2>
+<a id="a03adc5495fbea025fe7f648e816bc8f5" name="a03adc5495fbea025fe7f648e816bc8f5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a03adc5495fbea025fe7f648e816bc8f5">&#9670;&#160;</a></span>enigma_error_message()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -224,8 +232,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a848956d3319034b78906afe564a93e02" name="a848956d3319034b78906afe564a93e02"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a848956d3319034b78906afe564a93e02">&#9670;&#160;</a></span>enigma_load_config()</h2>
+<a id="a6d6029013ae75961c6ad000eadaf5763" name="a6d6029013ae75961c6ad000eadaf5763"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6d6029013ae75961c6ad000eadaf5763">&#9670;&#160;</a></span>enigma_load_config()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -251,7 +259,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Load an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine configuration from a string. </p>
-<p>The configuration string should be in the format: "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD", as produced by <a class="el" href="io_8c.html#a1b5d6d57301aa8b53cc8b82f7e5de043" title="Print the current Enigma machine configuration to out.">enigma_print_config()</a>. All four fields are required. See <a class="el" href="io_8c.html#ac9ebf1b56ea9116c426a92522db820ec" title="Load rotor configuration from a string.">enigma_load_rotor_config()</a>, <a class="el" href="io_8c.html#a9b50fdca1fd825740cdf291baa9b8fb7" title="Load rotor starting positions from a string.">enigma_load_rotor_positions()</a>, <a class="el" href="io_8c.html#aa034cfe43d61283518f3cc217c59507d" title="Load reflector configuration from a string.">enigma_load_reflector_config()</a> and <a class="el" href="io_8c.html#adbfae7ade6f1999aa00b3ed3f9425396" title="Load plugboard configuration from a string.">enigma_load_plugboard_config()</a> for the format of each field. Rotors and positions are given left to right.</p>
+<p>The configuration string should be in the format: "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD", as produced by <a class="el" href="io_8h.html#a1b5d6d57301aa8b53cc8b82f7e5de043" title="Print the current Enigma machine configuration to out.">enigma_print_config()</a>. All four fields are required. See <a class="el" href="io_8h.html#ac9ebf1b56ea9116c426a92522db820ec" title="Load rotor configuration from a string.">enigma_load_rotor_config()</a>, <a class="el" href="io_8h.html#a9b50fdca1fd825740cdf291baa9b8fb7" title="Load rotor starting positions from a string.">enigma_load_rotor_positions()</a>, <a class="el" href="io_8h.html#aa034cfe43d61283518f3cc217c59507d" title="Load reflector configuration from a string.">enigma_load_reflector_config()</a> and <a class="el" href="io_8h.html#adbfae7ade6f1999aa00b3ed3f9425396" title="Load plugboard configuration from a string.">enigma_load_plugboard_config()</a> for the format of each field. Rotors and positions are given left to right. The combination must also pass <a class="el" href="enigma_8c.html#a01b9ada4198041844d32c7014ffc7198" title="Check that an Enigma machine&#39;s settings are complete and consistent.">enigma_validate_config()</a>, so for example a Greek wheel needs a thin reflector.</p>
 <p>On failure the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> is left unchanged.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
@@ -264,8 +272,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="aeb3d904adb4b0214ed45fb8de664fad8" name="aeb3d904adb4b0214ed45fb8de664fad8"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aeb3d904adb4b0214ed45fb8de664fad8">&#9670;&#160;</a></span>enigma_load_custom_reflector()</h2>
+<a id="a241befd30d08cdaee1f14baf7c31d027" name="a241befd30d08cdaee1f14baf7c31d027"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a241befd30d08cdaee1f14baf7c31d027">&#9670;&#160;</a></span>enigma_load_custom_reflector()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -300,17 +308,17 @@ Functions</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">reflector</td><td>Pointer to the reflector structure to be populated. </td></tr>
-    <tr><td class="paramname">alphabet</td><td>The custom reflector alphabet (must be 26 characters long). </td></tr>
-    <tr><td class="paramname">name</td><td>The name of the custom reflector.</td></tr>
+    <tr><td class="paramname">alphabet</td><td>The custom reflector alphabet (see <a class="el" href="reflector_8c.html#ae4b93635b0089cb46681fd0098032750" title="Generate the indices for the reflector.">enigma_reflector_generate_indices()</a>). </td></tr>
+    <tr><td class="paramname">name</td><td>The name of the custom reflector. It is not copied, so it must outlive the reflector.</td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE (leaving the reflector unchanged) on failure. </dd></dl>
 
 </div>
 </div>
-<a id="a2323c1b957210951363c993f75642f20" name="a2323c1b957210951363c993f75642f20"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a2323c1b957210951363c993f75642f20">&#9670;&#160;</a></span>enigma_load_custom_rotor()</h2>
+<a id="af45e5e475f0128ffecd9ac5c86744fc5" name="af45e5e475f0128ffecd9ac5c86744fc5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af45e5e475f0128ffecd9ac5c86744fc5">&#9670;&#160;</a></span>enigma_load_custom_rotor()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -336,7 +344,7 @@ Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">int *&#160;</td>
+          <td class="paramtype">const int *&#160;</td>
           <td class="paramname"><em>notches</em>, </td>
         </tr>
         <tr>
@@ -357,19 +365,19 @@ Functions</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">rotor</td><td>Pointer to the rotor structure to be populated. </td></tr>
-    <tr><td class="paramname">alphabet</td><td>The custom rotor alphabet (must be 26 characters long). </td></tr>
-    <tr><td class="paramname">name</td><td>The name of the custom rotor. </td></tr>
-    <tr><td class="paramname">notches</td><td>Array of notch positions (length must match numNotches). </td></tr>
-    <tr><td class="paramname">numNotches</td><td>Number of notches.</td></tr>
+    <tr><td class="paramname">alphabet</td><td>The custom rotor alphabet (see <a class="el" href="rotor_8c.html#af2feef1a59e87c7c2b71da148c71e53f" title="Generate the indices for the rotor.">enigma_rotor_generate_indices()</a>). </td></tr>
+    <tr><td class="paramname">name</td><td>The name of the custom rotor. It is not copied, so it must outlive the rotor. </td></tr>
+    <tr><td class="paramname">notches</td><td>Array of notch positions, each 0-25: the positions from which the next key press turns over the next rotor. May be NULL if numNotches is 0. </td></tr>
+    <tr><td class="paramname">numNotches</td><td>Number of notches (0-2).</td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE (leaving the rotor unchanged) on failure. </dd></dl>
 
 </div>
 </div>
-<a id="afa295f891aac287a5737130c76abf028" name="afa295f891aac287a5737130c76abf028"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#afa295f891aac287a5737130c76abf028">&#9670;&#160;</a></span>enigma_load_dict_f()</h2>
+<a id="ac4ab47b32a6b2dae3115b06d051286a5" name="ac4ab47b32a6b2dae3115b06d051286a5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac4ab47b32a6b2dae3115b06d051286a5">&#9670;&#160;</a></span>enigma_load_dict_f()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -394,10 +402,21 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
+<p>Load a dictionary from a file, one word per line, into the cracking configuration. </p>
+<p>Words are matched by <a class="el" href="crack_8c.html#a23758da213b560207bf2e06855015024" title="Checks if at least two dictionary words are present in the plaintext.">enigma_dict_match()</a>. See <a class="el" href="io_8h.html#a554ba4044fa550a1a00121f2f471ae86" title="Load newline-separated words from a string into the cracking configuration.">enigma_load_dict_s()</a> for the format.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">cfg</td><td>Pointer to the cracking configuration structure. </td></tr>
+    <tr><td class="paramname">path</td><td>Path to the dictionary file. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure. </dd></dl>
+
 </div>
 </div>
-<a id="a0438084578983a38e2530a730fa329f0" name="a0438084578983a38e2530a730fa329f0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0438084578983a38e2530a730fa329f0">&#9670;&#160;</a></span>enigma_load_dict_s()</h2>
+<a id="a554ba4044fa550a1a00121f2f471ae86" name="a554ba4044fa550a1a00121f2f471ae86"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a554ba4044fa550a1a00121f2f471ae86">&#9670;&#160;</a></span>enigma_load_dict_s()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -441,8 +460,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a3cfaec41d6825c5fa6627e7bfe9ff96c" name="a3cfaec41d6825c5fa6627e7bfe9ff96c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a3cfaec41d6825c5fa6627e7bfe9ff96c">&#9670;&#160;</a></span>enigma_load_ngrams()</h2>
+<a id="ab8fb6094bf0e51031d81bc74902f8d3e" name="ab8fb6094bf0e51031d81bc74902f8d3e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab8fb6094bf0e51031d81bc74902f8d3e">&#9670;&#160;</a></span>enigma_load_ngrams()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -481,8 +500,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="af75a9b220918eff206c4dbc63bed0b71" name="af75a9b220918eff206c4dbc63bed0b71"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af75a9b220918eff206c4dbc63bed0b71">&#9670;&#160;</a></span>enigma_load_plugboard_config()</h2>
+<a id="adbfae7ade6f1999aa00b3ed3f9425396" name="adbfae7ade6f1999aa00b3ed3f9425396"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adbfae7ade6f1999aa00b3ed3f9425396">&#9670;&#160;</a></span>enigma_load_plugboard_config()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -521,8 +540,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="aeb09cccd50205531f5f184c71de6474e" name="aeb09cccd50205531f5f184c71de6474e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aeb09cccd50205531f5f184c71de6474e">&#9670;&#160;</a></span>enigma_load_reflector_config()</h2>
+<a id="aa034cfe43d61283518f3cc217c59507d" name="aa034cfe43d61283518f3cc217c59507d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa034cfe43d61283518f3cc217c59507d">&#9670;&#160;</a></span>enigma_load_reflector_config()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -552,7 +571,7 @@ Functions</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine instance. </td></tr>
-    <tr><td class="paramname">s</td><td>Name of the reflector, in either case (e.g., "B").</td></tr>
+    <tr><td class="paramname">s</td><td>Name of the reflector, in either case: A, B, C, or for an M4, B-thin or C-thin.</td></tr>
   </table>
   </dd>
 </dl>
@@ -560,8 +579,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a15479c18a43474b70a7d79e019c47010" name="a15479c18a43474b70a7d79e019c47010"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a15479c18a43474b70a7d79e019c47010">&#9670;&#160;</a></span>enigma_load_rotor_config()</h2>
+<a id="ac9ebf1b56ea9116c426a92522db820ec" name="ac9ebf1b56ea9116c426a92522db820ec"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac9ebf1b56ea9116c426a92522db820ec">&#9670;&#160;</a></span>enigma_load_rotor_config()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -587,7 +606,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Load rotor configuration from a string. </p>
-<p>The string should contain 3 or 4 different rotor names separated by spaces, in either case. They are listed left to right, as in historical key sheets, so the last one is the fast rotor and goes in slot 0 of the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a>. For example, "I II III" puts rotor III in slot 0.</p>
+<p>The string should contain 3 or 4 different rotor names separated by spaces, in either case: I to VIII, or for an M4, Beta or Gamma followed by three of those. They are listed left to right, as in historical key sheets, so the last one is the fast rotor and goes in slot 0 of the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a>. For example, "I II III" puts rotor III in slot 0.</p>
 <p>On failure the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> is left unchanged.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
@@ -600,8 +619,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a0212baf9eaeddb12d4c74214fdebb93c" name="a0212baf9eaeddb12d4c74214fdebb93c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0212baf9eaeddb12d4c74214fdebb93c">&#9670;&#160;</a></span>enigma_load_rotor_positions()</h2>
+<a id="a9b50fdca1fd825740cdf291baa9b8fb7" name="a9b50fdca1fd825740cdf291baa9b8fb7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9b50fdca1fd825740cdf291baa9b8fb7">&#9670;&#160;</a></span>enigma_load_rotor_positions()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -640,8 +659,8 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="abd7ca64ffd4deacac05471a14ba3bab3" name="abd7ca64ffd4deacac05471a14ba3bab3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#abd7ca64ffd4deacac05471a14ba3bab3">&#9670;&#160;</a></span>enigma_print_config()</h2>
+<a id="a1b5d6d57301aa8b53cc8b82f7e5de043" name="a1b5d6d57301aa8b53cc8b82f7e5de043"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1b5d6d57301aa8b53cc8b82f7e5de043">&#9670;&#160;</a></span>enigma_print_config()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -667,7 +686,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Print the current <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine configuration to out. </p>
-<p>The format is "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD", with rotors and positions listed left to right. It can be read back with <a class="el" href="io_8c.html#a6d6029013ae75961c6ad000eadaf5763" title="Load an Enigma machine configuration from a string.">enigma_load_config()</a>.</p>
+<p>The format is "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD", with rotors and positions listed left to right. It can be read back with <a class="el" href="io_8h.html#a6d6029013ae75961c6ad000eadaf5763" title="Load an Enigma machine configuration from a string.">enigma_load_config()</a>.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine instance. </td></tr>
@@ -675,6 +694,31 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
+
+</div>
+</div>
+<h2 class="groupheader">Variable Documentation</h2>
+<a id="a576c21a2e31c3e028324c0de24c36be4" name="a576c21a2e31c3e028324c0de24c36be4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a576c21a2e31c3e028324c0de24c36be4">&#9670;&#160;</a></span>enigma_invalid_argument_message</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const char* const enigma_invalid_argument_message</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">extern</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Generic invalid argument error message. </p>
 
 </div>
 </div>

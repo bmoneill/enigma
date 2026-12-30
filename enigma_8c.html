@@ -104,7 +104,6 @@ $(document).ready(function(){initNavTree('enigma_8c.html',''); initResizable(); 
 <code>#include &lt;stdlib.h&gt;</code><br />
 <code>#include &lt;string.h&gt;</code><br />
 <code>#include &lt;time.h&gt;</code><br />
-<code>#include &lt;stdio.h&gt;</code><br />
 </div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="define-members" name="define-members"></a>
 Macros</h2></td></tr>
@@ -131,6 +130,18 @@ Functions</h2></td></tr>
 <tr class="memitem:ad83c3e14ebf650fd6eb35be24acaa741"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structEnigma.html">Enigma</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="enigma_8c.html#ad83c3e14ebf650fd6eb35be24acaa741">enigma_new</a> (void)</td></tr>
 <tr class="memdesc:ad83c3e14ebf650fd6eb35be24acaa741"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a new <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine.  <br /></td></tr>
 <tr class="separator:ad83c3e14ebf650fd6eb35be24acaa741"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7fc4744fe1b91ad3e6b31e7dbdcc5ea8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="enigma_8c.html#a7fc4744fe1b91ad3e6b31e7dbdcc5ea8">enigma_free</a> (<a class="el" href="structEnigma.html">Enigma</a> *enigma)</td></tr>
+<tr class="memdesc:a7fc4744fe1b91ad3e6b31e7dbdcc5ea8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Free an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine created with <a class="el" href="enigma_8h.html#ad83c3e14ebf650fd6eb35be24acaa741" title="Create a new Enigma machine.">enigma_new()</a>.  <br /></td></tr>
+<tr class="separator:a7fc4744fe1b91ad3e6b31e7dbdcc5ea8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a01b9ada4198041844d32c7014ffc7198"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="enigma_8c.html#a01b9ada4198041844d32c7014ffc7198">enigma_validate_config</a> (const <a class="el" href="structEnigma.html">Enigma</a> *enigma)</td></tr>
+<tr class="memdesc:a01b9ada4198041844d32c7014ffc7198"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check that an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine's settings are complete and consistent.  <br /></td></tr>
+<tr class="separator:a01b9ada4198041844d32c7014ffc7198"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9bd7fdda52e9aef925ca1fa06a33f182"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="enigma_8c.html#a9bd7fdda52e9aef925ca1fa06a33f182">enigma_is_greek_rotor</a> (const <a class="el" href="structEnigmaRotor.html">EnigmaRotor</a> *rotor)</td></tr>
+<tr class="memdesc:a9bd7fdda52e9aef925ca1fa06a33f182"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check whether a rotor is one of the M4's Greek wheels (Beta or Gamma).  <br /></td></tr>
+<tr class="separator:a9bd7fdda52e9aef925ca1fa06a33f182"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abf87512cdd3a2ce189f27cf6a2405b43"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="enigma_8c.html#abf87512cdd3a2ce189f27cf6a2405b43">enigma_is_thin_reflector</a> (const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *reflector)</td></tr>
+<tr class="memdesc:abf87512cdd3a2ce189f27cf6a2405b43"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check whether a reflector is one of the M4's thin reflectors.  <br /></td></tr>
+<tr class="separator:abf87512cdd3a2ce189f27cf6a2405b43"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af00441736b8c9d971cae64905ed2ccb6"><td class="memItemLeft" align="right" valign="top">const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="enigma_8c.html#af00441736b8c9d971cae64905ed2ccb6">enigma_version</a> (void)</td></tr>
 <tr class="memdesc:af00441736b8c9d971cae64905ed2ccb6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the version of the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> library.  <br /></td></tr>
 <tr class="separator:af00441736b8c9d971cae64905ed2ccb6"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -271,17 +282,44 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Encode a string using the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </p>
-<p>This function encodes a string of characters using the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. It processes each character through the machine and stores the result in the output string. Assumes the input string is uppercase and null-terminated.</p>
+<p>This function encodes a string of characters using the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. It processes each character through the machine and stores the result in the output string, followed by a terminating NUL.</p>
+<p>Every input character must be an uppercase letter A-Z. If one is not, nothing is written and the rotors do not move.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine structure. </td></tr>
     <tr><td class="paramname">input</td><td>The input string to encode. </td></tr>
-    <tr><td class="paramname">output</td><td>The output string to store the encoded result. </td></tr>
-    <tr><td class="paramname">length</td><td>The length of the input string (the output buffer should be at least the same length). </td></tr>
+    <tr><td class="paramname">output</td><td>The buffer to store the encoded result in. It must hold at least length + 1 bytes, for the terminating NUL. </td></tr>
+    <tr><td class="paramname">length</td><td>The number of characters to encode (0 or more). </td></tr>
   </table>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure. </dd></dl>
+
+</div>
+</div>
+<a id="a7fc4744fe1b91ad3e6b31e7dbdcc5ea8" name="a7fc4744fe1b91ad3e6b31e7dbdcc5ea8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7fc4744fe1b91ad3e6b31e7dbdcc5ea8">&#9670;&#160;</a></span>enigma_free()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void enigma_free </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="structEnigma.html">Enigma</a> *&#160;</td>
+          <td class="paramname"><em>enigma</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Free an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine created with <a class="el" href="enigma_8h.html#ad83c3e14ebf650fd6eb35be24acaa741" title="Create a new Enigma machine.">enigma_new()</a>. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine, or NULL. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -372,11 +410,11 @@ Functions</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </td></tr>
-    <tr><td class="paramname">rotorIndex</td><td>Index of the rotor to retrieve. </td></tr>
+    <tr><td class="paramname">rotorIndex</td><td>Slot of the rotor to retrieve (0 is the right-most rotor), below the rotor count. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>Pointer to the rotor configuration. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>Pointer to the rotor configuration, or NULL on failure. </dd></dl>
 
 </div>
 </div>
@@ -467,11 +505,11 @@ Functions</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </td></tr>
-    <tr><td class="paramname">rotor</td><td>Pointer to the rotor configuration. </td></tr>
+    <tr><td class="paramname">rotor</td><td>Slot of the rotor (0 is the right-most rotor), below the rotor count. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>Index of the rotor, or ENIGMA_FAILURE if the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine is invalid. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>Position of the rotor (0-25), or ENIGMA_FAILURE if an argument is invalid. </dd></dl>
 
 </div>
 </div>
@@ -571,15 +609,72 @@ Functions</h2></td></tr>
 
 <p>Initialize the rotors of the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </p>
 <p>This populates the <code>rotors</code> array in the specified <code><a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a></code> by copying the provided array of rotors. It also sets the rotor flag and count.</p>
+<p>The rotors are not copied, so the array must outlive the <code><a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a></code>. Slot 0 is the right-most rotor.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <code><a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a></code>. </td></tr>
-    <tr><td class="paramname">rotors</td><td>Array of <code><a class="el" href="structEnigmaRotor.html" title="Represents a rotor configuration for the Enigma machine.">EnigmaRotor</a></code>s to copy to the <code><a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a></code>. </td></tr>
-    <tr><td class="paramname">count</td><td>Number of rotors to copy. </td></tr>
+    <tr><td class="paramname">rotors</td><td>Array of <code><a class="el" href="structEnigmaRotor.html" title="Represents a rotor configuration for the Enigma machine.">EnigmaRotor</a></code>s to use, right-most first. </td></tr>
+    <tr><td class="paramname">count</td><td>Number of rotors (3 or 4). </td></tr>
   </table>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure. </dd></dl>
+
+</div>
+</div>
+<a id="a9bd7fdda52e9aef925ca1fa06a33f182" name="a9bd7fdda52e9aef925ca1fa06a33f182"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9bd7fdda52e9aef925ca1fa06a33f182">&#9670;&#160;</a></span>enigma_is_greek_rotor()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int enigma_is_greek_rotor </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structEnigmaRotor.html">EnigmaRotor</a> *&#160;</td>
+          <td class="paramname"><em>rotor</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Check whether a rotor is one of the M4's Greek wheels (Beta or Gamma). </p>
+<p>Rotors are compared by name, so copies of the built-in wheels count too.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">rotor</td><td>Pointer to the rotor. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>1 if it is a Greek wheel, 0 if not. </dd></dl>
+
+</div>
+</div>
+<a id="abf87512cdd3a2ce189f27cf6a2405b43" name="abf87512cdd3a2ce189f27cf6a2405b43"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abf87512cdd3a2ce189f27cf6a2405b43">&#9670;&#160;</a></span>enigma_is_thin_reflector()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int enigma_is_thin_reflector </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *&#160;</td>
+          <td class="paramname"><em>reflector</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Check whether a reflector is one of the M4's thin reflectors. </p>
+<p>Reflectors are compared by name, so copies of the built-in reflectors count too.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">reflector</td><td>Pointer to the reflector. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>1 if it is a thin reflector, 0 if not. </dd></dl>
 
 </div>
 </div>
@@ -601,7 +696,7 @@ Functions</h2></td></tr>
 
 <p>Create a new <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </p>
 <p>This function allocates memory for a new <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine and initializes it with default configuration.</p>
-<dl class="section return"><dt>Returns</dt><dd>Pointer to the new <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>Pointer to the new <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine, to be freed with <a class="el" href="enigma_8h.html#a7fc4744fe1b91ad3e6b31e7dbdcc5ea8" title="Free an Enigma machine created with enigma_new().">enigma_free()</a>, or NULL if memory could not be allocated. </dd></dl>
 
 </div>
 </div>
@@ -759,7 +854,7 @@ Functions</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </td></tr>
-    <tr><td class="paramname">count</td><td>Number of rotors. </td></tr>
+    <tr><td class="paramname">count</td><td>Number of rotors (3 or 4). </td></tr>
   </table>
   </dd>
 </dl>
@@ -849,6 +944,39 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure. </dd></dl>
+
+</div>
+</div>
+<a id="a01b9ada4198041844d32c7014ffc7198" name="a01b9ada4198041844d32c7014ffc7198"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a01b9ada4198041844d32c7014ffc7198">&#9670;&#160;</a></span>enigma_validate_config()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int enigma_validate_config </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structEnigma.html">Enigma</a> *&#160;</td>
+          <td class="paramname"><em>enigma</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Check that an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine's settings are complete and consistent. </p>
+<p>The setters and loaders check one setting at a time; this checks the combination:</p><ul>
+<li>3 or 4 different rotors, each at a position from 0 to 25, and a reflector.</li>
+<li>A Greek wheel (Beta or Gamma) only as the left-most of four rotors (slot 3), and only with a thin reflector; a thin reflector only with a Greek wheel. This is how the M4 was built. Four rotors from I-VIII with reflector A, B or C are also allowed, although no historical machine had them.</li>
+<li>A valid plugboard (see <a class="el" href="io_8c.html#adbfae7ade6f1999aa00b3ed3f9425396" title="Load plugboard configuration from a string.">enigma_load_plugboard_config()</a>).</li>
+</ul>
+<p>Call it after changing settings one at a time, before encoding. <a class="el" href="io_8c.html#a6d6029013ae75961c6ad000eadaf5763" title="Load an Enigma machine configuration from a string.">enigma_load_config()</a> calls it.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS if the settings are valid, ENIGMA_FAILURE (with a message on stderr) if not. </dd></dl>
 
 </div>
 </div>
