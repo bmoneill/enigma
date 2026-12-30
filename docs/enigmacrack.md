@@ -40,6 +40,13 @@ cryptanalysis methods and managing settings.
 | `-u reflector` | Set the reflector (e.g. 'B').                  |
 | `-s plugboard` | Set the plugboard pairs (e.g. 'ABCDEF').       |
 
+Rotors and positions are listed **left to right**, as in historical key sheets:
+the last rotor is the right-hand (fast) one. `-w` takes 3 or 4 different rotors
+and `-p` one letter per rotor. Results are printed the same way.
+
+Ring settings and the M4's Beta and Gamma rotors and thin reflectors are not
+supported, so ciphertext made with them cannot be cracked.
+
 ### Cryptanalysis Settings
 
 | Flag           | Description                                                                                                                           |
@@ -78,9 +85,9 @@ script.
 
 | Target          | Description                                                                   |
 | --------------- | ----------------------------------------------------------------------------- |
-| `rotor[1-3]`    | Crack the rotor (Walzen) configuration. Index indicates which rotor to crack. |
+| `rotor[1-4]`    | Crack one rotor (Walzen), numbered left to right as in `-w`.                  |
 | `rotors`        | Crack all rotor configurations.                                               |
-| `position[1-3]` | Crack an initial rotor position.                                              |
+| `position[1-4]` | Crack one initial rotor position, numbered left to right as in `-p`.          |
 | `positions`     | Crack all initial rotor positions.                                            |
 | `reflector`     | Crack the reflector (Umkehrwalze).                                            |
 | `plugboard`     | Crack a plugboard (Steckerbrett) setting.                                     |
