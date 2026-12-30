@@ -47,25 +47,138 @@ typedef struct {
     int          max_scores; //!< The maximum number of scores that can be stored in the array.
 } EnigmaScoreList;
 
-int enigma_score_print(const EnigmaScoreList*);
-int enigma_score_list_sort(EnigmaScoreList*);
+/**
+ * @brief Print the scores in an EnigmaScoreList.
+ *
+ * @param list Pointer to the EnigmaScoreList structure.
+ * @return ENIGMA_SUCCESS on success, or ENIGMA_FAILURE on failure.
+ */
+int enigma_score_print(const EnigmaScoreList* list);
+
+/**
+ * @brief Sort an array of EnigmaScore by score in descending order.
+ *
+ * @param list The array of EnigmaScore to sort.
+ *
+ * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
+ */
+int enigma_score_list_sort(EnigmaScoreList* list);
 
 /* --- EnigmaScore getters and setters --- */
-Enigma* enigma_score_get_enigma(EnigmaScore*);
-float   enigma_score_get_score(EnigmaScore*);
-int     enigma_score_get_flags(EnigmaScore*);
-int     enigma_score_set_enigma(EnigmaScore*, Enigma*);
-int     enigma_score_set_score(EnigmaScore*, float);
-int     enigma_score_set_flags(EnigmaScore*, int);
+
+/**
+  * @brief Get the enigma field in the given EnigmaScore
+  *
+  * @param score The EnigmaScore instance
+  * @return The enigma field, or NULL if score is NULL
+  */
+Enigma* enigma_score_get_enigma(EnigmaScore* score);
+
+/**
+ * @brief Get the score field in the given EnigmaScore
+ *
+ * @param score The EnigmaScore instance
+ * @return The score field, or ENIGMA_FAILURE if score is NULL
+ */
+float enigma_score_get_score(EnigmaScore* score);
+
+/**
+ * @brief Get the flags field in the given EnigmaScore
+ *
+ * @param score The EnigmaScore instance
+ * @return The flags field, or ENIGMA_FAILURE if score is NULL
+ */
+int enigma_score_get_flags(EnigmaScore* score);
+
+/**
+ * @brief Set the enigma field in the given EnigmaScore
+ *
+ * @param score The EnigmaScore instance
+ * @param enigma The Enigma instance to set
+ * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
+ */
+int enigma_score_set_enigma(EnigmaScore* score, Enigma* enigma);
+
+/**
+ * @brief Set the score field in the given EnigmaScore
+ *
+ * @param score The EnigmaScore instance
+ * @param value The score value to set
+ * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
+ */
+int enigma_score_set_score(EnigmaScore* score, float value);
+
+/**
+ * @brief Set the flags field in the given EnigmaScore
+ *
+ * @param score The EnigmaScore instance
+ * @param flags The flags value to set
+ * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
+ */
+int enigma_score_set_flags(EnigmaScore* score, int flags);
 
 /* --- EnigmaScoreList getters and setters --- */
-EnigmaScore* enigma_score_list_get_scores(EnigmaScoreList*);
-EnigmaScore* enigma_score_list_get_score(EnigmaScoreList*, int);
-int          enigma_score_list_get_score_count(EnigmaScoreList*);
-int          enigma_score_list_get_max_scores(EnigmaScoreList*);
-int          enigma_score_list_set_score(EnigmaScoreList*, int, EnigmaScore*);
-int          enigma_score_list_set_score_count(EnigmaScoreList*, int);
-int          enigma_score_list_set_max_scores(EnigmaScoreList*, int);
+
+/**
+ * @brief Get the scores array from the given EnigmaScoreList
+ *
+ * @param list The EnigmaScoreList instance
+ * @return EnigmaScore* The scores array
+ */
+EnigmaScore* enigma_score_list_get_scores(EnigmaScoreList* list);
+
+/**
+ * @brief Get the score at the given index from the given EnigmaScoreList
+ *
+ * @param list The EnigmaScoreList instance
+ * @param index The index of the score to get
+ * @return EnigmaScore* The score at the given index
+ */
+EnigmaScore* enigma_score_list_get_score(EnigmaScoreList* list, int index);
+
+/**
+ * @brief Get the score count from the given EnigmaScoreList
+ *
+ * @param list The EnigmaScoreList instance
+ * @return int The score count
+ */
+int enigma_score_list_get_score_count(EnigmaScoreList* list);
+
+/**
+ * @brief Get the maximum number of scores from the given EnigmaScoreList
+ *
+ * @param list The EnigmaScoreList instance
+ * @return int The maximum number of scores
+ */
+int enigma_score_list_get_max_scores(EnigmaScoreList* list);
+
+/**
+ * @brief Set the score at the given index in the given EnigmaScoreList
+ *
+ * @param list The EnigmaScoreList instance
+ * @param index The index of the score to set
+ * @param score The EnigmaScore instance to set
+ * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
+ */
+int enigma_score_list_set_score(EnigmaScoreList* list, int index, EnigmaScore* score);
+
+/**
+ * @brief Set the score count in the given EnigmaScoreList
+ *
+ * @param list The EnigmaScoreList instance
+ * @param count The new score count
+ * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
+ */
+int enigma_score_list_set_score_count(EnigmaScoreList* list, int count);
+
+/**
+ * @brief Set the maximum number of scores in the given EnigmaScoreList
+ *
+ * @param list The EnigmaScoreList instance
+ * @param max The new maximum number of scores
+ * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
+ */
+int enigma_score_list_set_max_scores(EnigmaScoreList* list, int max);
 
 #ifdef __cplusplus
 }

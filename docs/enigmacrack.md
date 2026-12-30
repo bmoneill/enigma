@@ -113,7 +113,9 @@ It works in two stages:
    hill-climbing on the n-gram score, starting from the coarse estimate.
 
 Results are sorted best first; a correct solution scores far above the rest.
-The number of rotors (3 or 4) comes from `-w` (default 3).
+The number of rotors (3 or 4) comes from `-w` (default 3). If `-w` lists a
+Greek wheel first (for example `-w 'Beta I II III'`), the search covers real M4
+keys: Beta or Gamma at any position with B-thin or C-thin.
 
 ### Why the coarse stage climbs the plugboard
 
@@ -139,20 +141,28 @@ every setting fixes that (the correct setting then ranks first or second with
 
 | Option | Effect |
 | ------ | ------ |
-| `-P moves` | Plugboard moves per setting in the coarse stage. `-P 0` disables the climb: about 50x faster, but only reliable up to ~6 pairs. |
+| `-P moves` | Plugboard moves per setting in the coarse stage. `-P 0` disables the climb: about 24 times less CPU time, but only reliable up to ~6 pairs (it missed the README tutorial's 9-pair key). |
 | `-F percent` | Only climb this share of each rotor order's start positions, picked by plain IOC. Faster, but plain IOC ranks heavily plugged settings poorly, so this can drop the correct setting; leave at 100 unless the plugboard is known to be light. |
 | `-k count` | Candidates passed to the refinement stage (default 20000). |
 
-Measured on a 4-core machine with ~250 letters:
+Measured on the [README tutorial](../README.md#tutorial-cracking-a-key) (215 letters,
+9 plug pairs), on 6 cores of an Apple A18 Pro with GCC 15, `-O3` and OpenMP:
 
-| Search | Time |
-| ------ | ---- |
-| 3 rotors, defaults | 5.5 minutes |
-| 3 rotors, `-F 5` | 25 seconds |
-| 4 rotors, `-F 5` | 80 minutes |
+| Search | Wall time | CPU time | Found the key |
+| ------ | --------- | -------- | ------------- |
+| 3 rotors, defaults | 4.0 minutes | 22.4 minutes | Yes |
+| 3 rotors, `-F 5` | 21 seconds | 115 seconds | Yes, but not reliably: it missed in another run of the same tutorial |
+| 3 rotors, `-P 0` | 10 seconds | 57 seconds | No |
 
-A 4-rotor search covers 130 times as many settings as a 3-rotor one, so with
-the defaults it would take roughly 12 hours.
+Without OpenMP the wall time is about the CPU time. Times grow with the
+message length.
+
+An M4 search (a Greek wheel and a thin reflector) treats the Greek wheel's 26
+positions, the 2 Greek wheels and the 2 thin reflectors as 104 reflector
+choices, so it covers about 35 times as many settings as a 3-rotor search:
+estimated at 13 CPU-hours with the defaults, before `-F`. A 4-rotor machine
+from rotors I-VIII (not a historical one) covers about 130 times as many
+settings as a 3-rotor one.
 
 Build n-gram files with [genngrams](genngrams.md) from text with the spaces
 removed if your ciphertext has none. Scores are mean log10 probabilities, so

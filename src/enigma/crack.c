@@ -22,49 +22,103 @@
 
 #include <ctype.h>
 #include <float.h>
+#include <limits.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-ENIGMA_STATIC int  enigma_dict_match_word(const EnigmaCrackParams*, char*);
-ENIGMA_STATIC void enigma_free_dictionary_node(EnigmaTrie*);
+ENIGMA_STATIC int   enigma_dict_letter(char);
+ENIGMA_STATIC int   enigma_crack_is_m4(const Enigma*);
+ENIGMA_STATIC char* enigma_crack_begin(const EnigmaCrackParams*,
+                                       float (*)(const EnigmaCrackParams*, const char*));
+ENIGMA_STATIC int   enigma_crack_try(EnigmaCrackParams*,
+                                     const Enigma*,
+                                     char*,
+                                     float (*)(const EnigmaCrackParams*, const char*));
+ENIGMA_STATIC int   enigma_dict_match_word(const EnigmaCrackParams*, const char*, size_t);
+ENIGMA_STATIC void  enigma_free_dictionary_node(EnigmaTrie*);
 
-/**
- * @brief Create a new EnigmaCrackParams structure.
- *
- * This function allocates memory for a new EnigmaCrackParams structure.
- *
- * @return Pointer to the newly created EnigmaCrackParams structure, or NULL on failure.
- */
 EMSCRIPTEN_KEEPALIVE EnigmaCrackParams* enigma_crack_params_new(void) {
-    EnigmaCrackParams* params = malloc(sizeof(EnigmaCrackParams));
+    EnigmaCrackParams* params = calloc(1, sizeof(EnigmaCrackParams));
     if (!params) {
+        ENIGMA_ERROR("%s", "Out of memory");
         return NULL;
     }
+    params->score_list = calloc(1, sizeof(EnigmaScoreList));
+    if (!params->score_list) {
+        free(params);
+        ENIGMA_ERROR("%s", "Out of memory");
+        return NULL;
+    }
+    enigma_init_default_config(&params->enigma);
     return params;
 }
 
-/**
- * @brief Check what capabilities the EnigmaCrackParams structure has.
- *
- * This function checks if the EnigmaCrackParams structure is able to
- * be used to perform cracking operations.
- * The following flags are checked:
- * - ENIGMA_DICTIONARY_EXISTS: The dictionary exists and is not empty.
- * - ENIGMA_N_GRAMS_EXIST: The n-grams exist and are valid.
- * - ENIGMA_IOC_FREQS_EXIST: The IOC frequencies exist and are valid.
- * - ENIGMA_CIPHERTEXT_EXISTS: The ciphertext exists and is not empty.
- * - ENIGMA_SCORE_BOUNDS_EXIST: The score bounds exist and are valid.
- *
- * @param cfg Pointer to the EnigmaCrackParams structure.
- * @return A bitmask indicating the capabilities of the EnigmaCrackParams structure.
+EMSCRIPTEN_KEEPALIVE void enigma_crack_params_free(EnigmaCrackParams* cfg) {
+    if (!cfg) {
+        return;
+    }
+    enigma_free_dict(cfg);
+    free(cfg->ngrams);
+    if (cfg->score_list) {
+        free(cfg->score_list->scores);
+        free(cfg->score_list);
+    }
+    free(cfg);
+}
+
+/* Whether a machine is an M4: four rotors with a Greek wheel or a thin reflector. */
+ENIGMA_STATIC int enigma_crack_is_m4(const Enigma* enigma) {
+    return enigma->rotor_count == 4
+           && (enigma_is_greek_rotor(enigma->rotors[3])
+               || enigma_is_thin_reflector(enigma->reflector));
+}
+
+/*
+ * Check the arguments every single-component cracker needs and allocate its plaintext buffer.
+ * The ciphertext must be uppercase letters only, since enigma_encode_string() rejects anything
+ * else.
  */
+ENIGMA_STATIC char* enigma_crack_begin(const EnigmaCrackParams* cfg,
+                                       float (*scoreFunc)(const EnigmaCrackParams*, const char*)) {
+    if (!cfg || !scoreFunc || !cfg->score_list || !cfg->ciphertext || cfg->ciphertext_length == 0
+        || cfg->ciphertext_length > INT_MAX - 1) {
+        ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+        return NULL;
+    }
+    for (size_t i = 0; i < cfg->ciphertext_length; i++) {
+        if (cfg->ciphertext[i] < 'A' || cfg->ciphertext[i] > 'Z') {
+            ENIGMA_ERROR("%s", "The ciphertext must contain only uppercase letters A-Z");
+            return NULL;
+        }
+    }
+    char* plaintext = malloc(cfg->ciphertext_length + 1);
+    if (!plaintext) {
+        ENIGMA_ERROR("%s", "Out of memory");
+    }
+    return plaintext;
+}
+
+/* Decrypt the ciphertext with one setting and append its score. */
+ENIGMA_STATIC int enigma_crack_try(EnigmaCrackParams* cfg,
+                                   const Enigma*      enigma,
+                                   char*              plaintext,
+                                   float (*scoreFunc)(const EnigmaCrackParams*, const char*)) {
+    Enigma tmp    = *enigma;
+    Enigma result = *enigma;
+    if (enigma_encode_string(&tmp, cfg->ciphertext, plaintext, (int) cfg->ciphertext_length)) {
+        return ENIGMA_FAILURE;
+    }
+    return enigma_score_append(cfg, &result, plaintext, scoreFunc(cfg, plaintext));
+}
+
 EMSCRIPTEN_KEEPALIVE int enigma_crack_params_validate(const EnigmaCrackParams* cfg) {
-    int    flags = 0;
-    Enigma defaultEnigma;
-    enigma_init_default_config(&defaultEnigma);
+    if (!cfg) {
+        return 0;
+    }
+    int flags = 0;
 
     if (cfg->dictionary) {
         flags |= ENIGMA_DICTIONARY_EXISTS;
@@ -92,12 +146,14 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_params_validate(const EnigmaCrackParams* c
         flags |= ENIGMA_SCORE_BOUNDS_EXIST;
     }
 
-    /*
-     * TODO figure out a better way to do this. Default enigma may be passed to enigma_crack_auto(),
-     * or a hypothesized enigma may contain the same values as the default enigma.
-     */
+    /* A configuration equal to the default one still counts as defined */
+    int rotorCount = cfg->enigma.rotor_count;
+    if (rotorCount < 0 || rotorCount > ENIGMA_MAX_ROTOR_COUNT) {
+        rotorCount = 0;
+    }
+
     flags |= ENIGMA_ROTORS_DEFINED;
-    for (int i = 0; i < cfg->enigma.rotor_count; i++) {
+    for (int i = 0; i < rotorCount; i++) {
         if (cfg->enigma.rotors[i] == NULL) {
             flags ^= ENIGMA_ROTORS_DEFINED;
             break;
@@ -105,7 +161,7 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_params_validate(const EnigmaCrackParams* c
     }
 
     flags |= ENIGMA_ROTOR_POSITIONS_DEFINED;
-    for (int i = 0; i < cfg->enigma.rotor_count; i++) {
+    for (int i = 0; i < rotorCount; i++) {
         if (cfg->enigma.rotor_indices[i] < 0 || cfg->enigma.rotor_indices[i] > 25) {
             flags ^= ENIGMA_ROTOR_POSITIONS_DEFINED;
             break;
@@ -126,302 +182,201 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_params_validate(const EnigmaCrackParams* c
     return flags;
 }
 
-/**
- * @brief Crack the plugboard using a scoring function.
- *
- * This function attempts to determine the plugboard settings used in the Enigma
- * machine by evaluating all possible plugboard configurations and scoring the
- * resulting plaintext using the provided scoring function.
- *
- * @param cfg Pointer to the cracking configuration structure.
- * @param scoreFunc Function pointer to the scoring function to use.
- *
- * @return `ENIGMA_SUCCESS` on success, `ENIGMA_FAILURE` on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_plugboard(EnigmaCrackParams* cfg,
                                                 float (*scoreFunc)(const EnigmaCrackParams*,
                                                                    const char*)) {
-    if (!cfg || !scoreFunc) {
-        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+    char* plaintext = enigma_crack_begin(cfg, scoreFunc);
+    if (!plaintext) {
+        return ENIGMA_FAILURE;
     }
 
+    /* Normalise and check the existing plugs (upper case, valid pairs) */
     Enigma enigma = cfg->enigma;
-    Enigma enigmaTmp;
-    int    curSettings   = strlen(cfg->enigma.plugboard) / 2;
-
-    char*  plaintext     = malloc((cfg->ciphertext_length + 1) * sizeof(char));
-    int    remaining[26] = { 0 };
-
-    memset(remaining, 1, sizeof(remaining));
-    for (int i = 0; i < curSettings * 2; i++) {
-        if (enigma.plugboard[i] < 'A' || enigma.plugboard[i] > 'Z') {
-            return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-        }
-        remaining[toupper(enigma.plugboard[i]) - 'A'] = 0;
+    if (enigma_load_plugboard_config(&enigma, cfg->enigma.plugboard)) {
+        free(plaintext);
+        return ENIGMA_FAILURE;
     }
 
-    for (char a = 'A'; a < 'Z'; a++) {
-        if (!remaining[a - 'A']) {
+    size_t used          = strlen(enigma.plugboard);
+    int    remaining[26] = { 0 };
+    for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
+        remaining[i] = 1;
+    }
+    for (size_t i = 0; i < used; i++) {
+        remaining[enigma.plugboard[i] - 'A'] = 0;
+    }
+
+    int ret = ENIGMA_SUCCESS;
+    for (int a = 0; a < ENIGMA_ALPHA_SIZE && ret == ENIGMA_SUCCESS; a++) {
+        if (!remaining[a]) {
             continue;
         }
-        for (char b = 'A'; b <= 'Z'; b++) {
-            if (a == b || !remaining[b - 'A']) {
+        for (int b = a + 1; b < ENIGMA_ALPHA_SIZE && ret == ENIGMA_SUCCESS; b++) {
+            if (!remaining[b]) {
                 continue;
             }
-
-            enigma.plugboard[curSettings * 2]     = a;
-            enigma.plugboard[curSettings * 2 + 1] = b;
-            enigma.plugboard[curSettings * 2 + 2] = '\0';
-            enigmaTmp                             = enigma;
-
-            enigma_encode_string(&enigmaTmp, cfg->ciphertext, plaintext, cfg->ciphertext_length);
-            enigma_score_append(cfg, &enigma, plaintext, scoreFunc(cfg, plaintext));
+            enigma.plugboard[used]     = (char) ('A' + a);
+            enigma.plugboard[used + 1] = (char) ('A' + b);
+            enigma.plugboard[used + 2] = '\0';
+            ret                        = enigma_crack_try(cfg, &enigma, plaintext, scoreFunc);
         }
     }
 
     free(plaintext);
-
-    return ENIGMA_SUCCESS;
+    return ret;
 }
 
-/**
- * @brief Crack the reflector using a scoring function.
- *
- * This function attempts to determine the reflector used in the Enigma machine
- * by evaluating all possible reflectors and scoring the resulting plaintext
- * using the provided scoring function.
- *
- * @param cfg Pointer to the cracking configuration structure.
- * @param scoreFunc Function pointer to the scoring function to use.
- *
- * @return `ENIGMA_SUCCESS` on success, `ENIGMA_FAILURE` on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_reflector(EnigmaCrackParams* cfg,
                                                 float (*scoreFunc)(const EnigmaCrackParams*,
                                                                    const char*)) {
-    if (!cfg || !scoreFunc) {
-        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+    char* plaintext = enigma_crack_begin(cfg, scoreFunc);
+    if (!plaintext) {
+        return ENIGMA_FAILURE;
     }
 
-    Enigma enigma;
-    Enigma enigmaTmp;
-    char*  plaintext = malloc((cfg->ciphertext_length + 1) * sizeof(char));
+    Enigma                        enigma = cfg->enigma;
+    int                           m4     = enigma_crack_is_m4(&enigma);
+    const EnigmaReflector* const* list   = m4 ? enigma_thin_reflectors : enigma_reflectors;
+    int                           count = m4 ? ENIGMA_THIN_REFLECTOR_COUNT : ENIGMA_REFLECTOR_COUNT;
+    int                           ret   = ENIGMA_SUCCESS;
 
-    enigma           = cfg->enigma;
-    for (int i = 0; i < ENIGMA_REFLECTOR_COUNT; i++) {
-        enigma.reflector = enigma_reflectors[i];
-        enigmaTmp        = enigma;
-
-        enigma_encode_string(&enigmaTmp, cfg->ciphertext, plaintext, cfg->ciphertext_length);
-        enigma_score_append(cfg, &enigma, plaintext, scoreFunc(cfg, plaintext));
+    for (int i = 0; i < count && ret == ENIGMA_SUCCESS; i++) {
+        enigma.reflector = list[i];
+        ret              = enigma_crack_try(cfg, &enigma, plaintext, scoreFunc);
     }
 
     free(plaintext);
-
-    return ENIGMA_SUCCESS;
+    return ret;
 }
 
-/**
- * @brief Crack the rotor using a scoring function.
- *
- * This function attempts to determine the rotor used in the Enigma machine
- * by evaluating all possible rotors and scoring the resulting plaintext
- * using the provided scoring function.
- *
- * @param cfg Pointer to the cracking configuration structure.
- * @param targetRotor The index of the rotor to crack (0-based).
- * @param scoreFunc Function pointer to the scoring function to use.
- *
- * @return `ENIGMA_SUCCESS` on success, `ENIGMA_FAILURE` on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_rotor(EnigmaCrackParams* cfg,
                                             int                targetRotor,
                                             float (*scoreFunc)(const EnigmaCrackParams*,
                                                                const char*)) {
-    if (!cfg || !scoreFunc || targetRotor > 3) {
+    if (!cfg || targetRotor < 0 || targetRotor >= cfg->enigma.rotor_count
+        || cfg->enigma.rotor_count > ENIGMA_MAX_ROTOR_COUNT) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
     }
+    char* plaintext = enigma_crack_begin(cfg, scoreFunc);
+    if (!plaintext) {
+        return ENIGMA_FAILURE;
+    }
 
-    Enigma enigma;
-    Enigma enigmaTmp;
-    char*  plaintext = malloc((cfg->ciphertext_length + 1) * sizeof(char));
+    Enigma                    enigma = cfg->enigma;
+    int                       greek  = targetRotor == 3 && enigma_crack_is_m4(&enigma);
+    const EnigmaRotor* const* list   = greek ? enigma_greek_rotors : enigma_rotors;
+    int                       count  = greek ? ENIGMA_GREEK_ROTOR_COUNT : ENIGMA_ROTOR_COUNT;
+    int                       ret    = ENIGMA_SUCCESS;
 
-    enigma           = cfg->enigma;
-    for (int i = 0; i < ENIGMA_ROTOR_COUNT; i++) {
-        enigma.rotors[targetRotor] = enigma_rotors[i];
-        enigmaTmp                  = enigma;
-        enigma_encode_string(&enigmaTmp, cfg->ciphertext, plaintext, cfg->ciphertext_length);
-        enigma_score_append(cfg, &enigma, plaintext, scoreFunc(cfg, plaintext));
+    for (int i = 0; i < count && ret == ENIGMA_SUCCESS; i++) {
+        int used = 0;
+        for (int j = 0; j < enigma.rotor_count; j++) {
+            used |= j != targetRotor && enigma.rotors[j] == list[i];
+        }
+        if (used) {
+            continue;
+        }
+        enigma.rotors[targetRotor] = list[i];
+        ret                        = enigma_crack_try(cfg, &enigma, plaintext, scoreFunc);
     }
 
     free(plaintext);
-
-    return ENIGMA_SUCCESS;
+    return ret;
 }
 
-/**
- * @brief Crack the rotor order using a scoring function.
- *
- * This function attempts to determine the order of rotors used in the Enigma
- * machine by evaluating all possible rotor orders and scoring the resulting
- * plaintext using the provided scoring function.
- *
- * @param cfg Pointer to the cracking configuration structure.
- * @param scoreFunc Function pointer to the scoring function to use.
- *
- * @return `ENIGMA_SUCCESS` on success, `ENIGMA_FAILURE` on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_rotors(EnigmaCrackParams* cfg,
                                              float (*scoreFunc)(const EnigmaCrackParams*,
                                                                 const char*)) {
-    if (!cfg || !scoreFunc) {
+    if (!cfg || cfg->enigma.rotor_count < 3 || cfg->enigma.rotor_count > ENIGMA_MAX_ROTOR_COUNT) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
     }
+    char* plaintext = enigma_crack_begin(cfg, scoreFunc);
+    if (!plaintext) {
+        return ENIGMA_FAILURE;
+    }
 
-    Enigma enigma;
-    Enigma enigmaTmp;
-    char*  plaintext = malloc((cfg->ciphertext_length + 1) * sizeof(char));
+    Enigma enigma = cfg->enigma;
+    int    m4     = enigma_crack_is_m4(&enigma);
+    int fourth = enigma.rotor_count == 4 ? (m4 ? ENIGMA_GREEK_ROTOR_COUNT : ENIGMA_ROTOR_COUNT) : 1;
+    int ret    = ENIGMA_SUCCESS;
 
-    enigma           = cfg->enigma;
-    for (int i = 0; i < ENIGMA_ROTOR_COUNT; i++) {
-        for (int j = 0; j < ENIGMA_ROTOR_COUNT; j++) {
-            if (i == j)
-                continue;
-            for (int k = 0; k < ENIGMA_ROTOR_COUNT; k++) {
-                if (j == k || i == k)
+    for (int i = 0; i < ENIGMA_ROTOR_COUNT && ret == ENIGMA_SUCCESS; i++) {
+        for (int j = 0; j < ENIGMA_ROTOR_COUNT && ret == ENIGMA_SUCCESS; j++) {
+            for (int k = 0; k < ENIGMA_ROTOR_COUNT && ret == ENIGMA_SUCCESS; k++) {
+                if (i == j || j == k || i == k) {
                     continue;
-
-                if (enigma.rotor_count == 4) {
-                    for (int l = 0; l < ENIGMA_ROTOR_COUNT; l++) {
-                        if (i == l || j == l || k == l)
-                            continue;
-
-                        enigma.rotors[0] = enigma_rotors[i];
-                        enigma.rotors[1] = enigma_rotors[j];
-                        enigma.rotors[2] = enigma_rotors[k];
-                        enigma.rotors[3] = enigma_rotors[l];
-                        enigmaTmp        = enigma;
-
-                        enigma_encode_string(&enigmaTmp,
-                                             cfg->ciphertext,
-                                             plaintext,
-                                             cfg->ciphertext_length);
-                        enigma_score_append(cfg, &enigma, plaintext, scoreFunc(cfg, plaintext));
+                }
+                for (int l = 0; l < fourth && ret == ENIGMA_SUCCESS; l++) {
+                    if (enigma.rotor_count == 4 && !m4 && (l == i || l == j || l == k)) {
+                        continue;
                     }
-                } else {
                     enigma.rotors[0] = enigma_rotors[i];
                     enigma.rotors[1] = enigma_rotors[j];
                     enigma.rotors[2] = enigma_rotors[k];
-                    enigmaTmp        = enigma;
-
-                    enigma_encode_string(&enigmaTmp,
-                                         cfg->ciphertext,
-                                         plaintext,
-                                         cfg->ciphertext_length);
-                    enigma_score_append(cfg, &enigma, plaintext, scoreFunc(cfg, plaintext));
+                    if (enigma.rotor_count == 4) {
+                        enigma.rotors[3] = m4 ? enigma_greek_rotors[l] : enigma_rotors[l];
+                    }
+                    ret = enigma_crack_try(cfg, &enigma, plaintext, scoreFunc);
                 }
             }
         }
     }
 
     free(plaintext);
-    return ENIGMA_SUCCESS;
+    return ret;
 }
 
-/**
- * @brief Crack a rotor's position using a scoring function.
- *
- * This function attempts to determine the starting position of the given rotor
- * by evaluating all possible rotor positions and scoring the
- * resulting plaintext using the provided scoring function.
- *
- * @param cfg Pointer to the cracking configuration structure.
- * @param scoreFunc Function pointer to the scoring function to use.
- *
- * @return `ENIGMA_SUCCESS` on success, `ENIGMA_FAILURE` on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_rotor_position(
     EnigmaCrackParams* cfg, int rotor, float (*scoreFunc)(const EnigmaCrackParams*, const char*)) {
-    if (!cfg || !scoreFunc) {
+    if (!cfg || rotor < 0 || rotor >= cfg->enigma.rotor_count
+        || cfg->enigma.rotor_count > ENIGMA_MAX_ROTOR_COUNT) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
     }
+    char* plaintext = enigma_crack_begin(cfg, scoreFunc);
+    if (!plaintext) {
+        return ENIGMA_FAILURE;
+    }
 
-    Enigma enigma;
-    Enigma enigmaTmp;
-    char*  plaintext = malloc((cfg->ciphertext_length + 1) * sizeof(char));
-
-    for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
-        enigma                      = cfg->enigma;
+    Enigma enigma = cfg->enigma;
+    int    ret    = ENIGMA_SUCCESS;
+    for (int i = 0; i < ENIGMA_ALPHA_SIZE && ret == ENIGMA_SUCCESS; i++) {
         enigma.rotor_indices[rotor] = i;
-        enigmaTmp                   = enigma;
-
-        enigma_encode_string(&enigmaTmp, cfg->ciphertext, plaintext, cfg->ciphertext_length);
-        enigma_score_append(cfg, &enigma, plaintext, scoreFunc(cfg, plaintext));
+        ret                         = enigma_crack_try(cfg, &enigma, plaintext, scoreFunc);
     }
 
     free(plaintext);
-    return ENIGMA_SUCCESS;
+    return ret;
 }
-/**
- * @brief Crack the rotor positions using a scoring function.
- *
- * This function attempts to determine the rotor starting positions of the
- * Enigma machine by evaluating all possible rotor positions and scoring the
- * resulting plaintext using the provided scoring function.
- *
- * @param cfg Pointer to the cracking configuration structure.
- * @param scoreFunc Function pointer to the scoring function to use.
- *
- * @return `ENIGMA_SUCCESS` on success, `ENIGMA_FAILURE` on failure.
- */
+
 EMSCRIPTEN_KEEPALIVE int enigma_crack_rotor_positions(EnigmaCrackParams* cfg,
                                                       float (*scoreFunc)(const EnigmaCrackParams*,
                                                                          const char*)) {
-    if (!cfg || !scoreFunc) {
+    if (!cfg || cfg->enigma.rotor_count < 3 || cfg->enigma.rotor_count > ENIGMA_MAX_ROTOR_COUNT) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
     }
+    char* plaintext = enigma_crack_begin(cfg, scoreFunc);
+    if (!plaintext) {
+        return ENIGMA_FAILURE;
+    }
 
-    Enigma enigma;
-    Enigma enigmaTmp;
-    char*  plaintext = malloc((cfg->ciphertext_length + 1) * sizeof(char));
+    Enigma enigma = cfg->enigma;
+    int    total  = 1;
+    for (int i = 0; i < enigma.rotor_count; i++) {
+        total *= ENIGMA_ALPHA_SIZE;
+    }
 
-    for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
-        for (int j = 0; j < ENIGMA_ALPHA_SIZE; j++) {
-            for (int k = 0; k < ENIGMA_ALPHA_SIZE; k++) {
-                if (cfg->enigma.rotor_count == 4) {
-                    for (int l = 0; l < ENIGMA_ALPHA_SIZE; l++) {
-                        enigma                  = cfg->enigma;
-                        enigma.rotor_indices[0] = i;
-                        enigma.rotor_indices[1] = j;
-                        enigma.rotor_indices[2] = k;
-                        enigma.rotor_indices[3] = l;
-                        enigmaTmp               = enigma;
-
-                        enigma_encode_string(&enigmaTmp,
-                                             cfg->ciphertext,
-                                             plaintext,
-                                             cfg->ciphertext_length);
-                        enigma_score_append(cfg, &enigma, plaintext, scoreFunc(cfg, plaintext));
-                    }
-                } else {
-                    enigma                  = cfg->enigma;
-                    enigma.rotor_indices[0] = i;
-                    enigma.rotor_indices[1] = j;
-                    enigma.rotor_indices[2] = k;
-                    enigmaTmp               = enigma;
-
-                    enigma_encode_string(&enigmaTmp,
-                                         cfg->ciphertext,
-                                         plaintext,
-                                         cfg->ciphertext_length);
-                    enigma_score_append(cfg, &enigma, plaintext, scoreFunc(cfg, plaintext));
-                }
-            }
+    int ret = ENIGMA_SUCCESS;
+    for (int n = 0; n < total && ret == ENIGMA_SUCCESS; n++) {
+        int rest = n;
+        for (int i = enigma.rotor_count - 1; i >= 0; i--) {
+            enigma.rotor_indices[i] = rest % ENIGMA_ALPHA_SIZE;
+            rest /= ENIGMA_ALPHA_SIZE;
         }
+        ret = enigma_crack_try(cfg, &enigma, plaintext, scoreFunc);
     }
 
     free(plaintext);
-    return ENIGMA_SUCCESS;
+    return ret;
 }
 
 /* --- Joint search (enigma_crack_all) --- */
@@ -435,10 +390,12 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_rotor_positions(EnigmaCrackParams* cfg,
  * @brief A coarse-stage candidate: rotor settings plus a plugboard estimate.
  */
 typedef struct {
-    float         score; //!< Coarse score (Index of Coincidence after the plugboard climb)
-    int           rotors[ENIGMA_MAX_ROTOR_COUNT]; //!< Indices into `enigma_rotors`
-    int           positions[ENIGMA_MAX_ROTOR_COUNT]; //!< Initial rotor positions
-    int           reflector; //!< Index into `enigma_reflectors`
+    float score; //!< Coarse score (Index of Coincidence after the plugboard climb)
+    int   rotors[ENIGMA_MAX_ROTOR_COUNT]; //!< Indices into `enigma_rotors`
+    int   positions[ENIGMA_MAX_ROTOR_COUNT]; //!< Initial rotor positions
+    int   reflector; //!< Index into `enigma_reflectors`, or `enigma_thin_reflectors` for an M4
+    int   greek; //!< For an M4, index into `enigma_greek_rotors`; otherwise -1
+    int   greek_position; //!< For an M4, the Greek wheel's position (it never moves)
     unsigned char plugs[ENIGMA_ALPHA_SIZE]; //!< Plugboard estimate, as an involution of 0..25
 } EnigmaCandidate;
 
@@ -457,6 +414,10 @@ ENIGMA_STATIC void   enigma_heap_offer(EnigmaCandidate*, int*, int, const Enigma
 ENIGMA_STATIC int    enigma_all_rotor_tuples(int, int (*)[ENIGMA_MAX_ROTOR_COUNT]);
 ENIGMA_STATIC Enigma enigma_all_build(const EnigmaCrackParams*, const EnigmaCandidate*);
 ENIGMA_STATIC int    enigma_all_state(const int*, int);
+ENIGMA_STATIC int    enigma_all_moving(const EnigmaCrackParams*);
+ENIGMA_STATIC int    enigma_all_reflector_choices(const EnigmaCrackParams*);
+ENIGMA_STATIC void   enigma_all_set_reflector(const EnigmaCrackParams*, EnigmaCandidate*, int);
+ENIGMA_STATIC int    enigma_all_fixed(const EnigmaCrackParams*, EnigmaCandidate*);
 ENIGMA_STATIC void
 enigma_all_tables(const EnigmaCrackParams*, const EnigmaCandidate*, int, unsigned char*, int*);
 ENIGMA_STATIC void enigma_all_move(const unsigned char*, unsigned char*, int, int);
@@ -541,14 +502,106 @@ ENIGMA_STATIC int enigma_all_rotor_tuples(int count, int (*tuples)[ENIGMA_MAX_RO
     return total;
 }
 
+/*
+ * The number of rotors that move. An M4's Greek wheel never moves, so together with the thin
+ * reflector it acts as one of 2 x 2 x 26 fixed reflectors: the search treats an M4 as a
+ * three-rotor machine with that many reflector choices, rather than as four rotors.
+ */
+ENIGMA_STATIC int enigma_all_moving(const EnigmaCrackParams* cfg) {
+    return enigma_crack_is_m4(&cfg->enigma) ? 3 : cfg->enigma.rotor_count;
+}
+
+/* The number of reflector choices: A, B and C, or for an M4, every thin reflector, Greek wheel
+ * and Greek wheel position. */
+ENIGMA_STATIC int enigma_all_reflector_choices(const EnigmaCrackParams* cfg) {
+    if (enigma_crack_is_m4(&cfg->enigma)) {
+        return ENIGMA_THIN_REFLECTOR_COUNT * ENIGMA_GREEK_ROTOR_COUNT * ENIGMA_ALPHA_SIZE;
+    }
+    return ENIGMA_REFLECTOR_COUNT;
+}
+
+/* Set a candidate's reflector (and for an M4, Greek wheel and its position) from a choice index
+ * below enigma_all_reflector_choices(). */
+ENIGMA_STATIC void
+enigma_all_set_reflector(const EnigmaCrackParams* cfg, EnigmaCandidate* c, int choice) {
+    if (enigma_crack_is_m4(&cfg->enigma)) {
+        c->reflector = choice % ENIGMA_THIN_REFLECTOR_COUNT;
+        choice /= ENIGMA_THIN_REFLECTOR_COUNT;
+        c->greek          = choice % ENIGMA_GREEK_ROTOR_COUNT;
+        c->greek_position = choice / ENIGMA_GREEK_ROTOR_COUNT;
+    } else {
+        c->reflector      = choice;
+        c->greek          = -1;
+        c->greek_position = 0;
+    }
+}
+
+/*
+ * Fill in the candidate's rotors, reflector and Greek wheel from cfg->enigma, as far as they are
+ * built in (custom rotors and reflectors are not): -1 marks one that is not. Returns
+ * ENIGMA_FAILURE if a setting named in cfg->fixed cannot be used.
+ */
+ENIGMA_STATIC int enigma_all_fixed(const EnigmaCrackParams* cfg, EnigmaCandidate* c) {
+    const Enigma* e      = &cfg->enigma;
+    int           m4     = enigma_crack_is_m4(e);
+    int           moving = enigma_all_moving(cfg);
+    int           ok     = 1;
+
+    c->reflector         = -1;
+    c->greek             = -1;
+    for (int i = 0; i < moving; i++) {
+        c->rotors[i] = -1;
+        for (int r = 0; r < ENIGMA_ROTOR_COUNT; r++) {
+            if (e->rotors[i] == enigma_rotors[r]) {
+                c->rotors[i] = r;
+            }
+        }
+        for (int j = 0; j < i; j++) {
+            ok &= c->rotors[i] != c->rotors[j];
+        }
+        ok &= c->rotors[i] >= 0;
+    }
+    if (m4) {
+        for (int r = 0; r < ENIGMA_GREEK_ROTOR_COUNT; r++) {
+            if (e->rotors[3] == enigma_greek_rotors[r]) {
+                c->greek = r;
+            }
+        }
+        ok &= c->greek >= 0;
+    }
+    if ((cfg->fixed & ENIGMA_ROTORS_DEFINED) && !ok) {
+        return ENIGMA_ERROR("%s", "Fixed rotors must be different built-in rotors");
+    }
+
+    int                           count = m4 ? ENIGMA_THIN_REFLECTOR_COUNT : ENIGMA_REFLECTOR_COUNT;
+    const EnigmaReflector* const* list  = m4 ? enigma_thin_reflectors : enigma_reflectors;
+    for (int r = 0; r < count; r++) {
+        if (e->reflector == list[r]) {
+            c->reflector = r;
+        }
+    }
+    if ((cfg->fixed & ENIGMA_REFLECTOR_DEFINED) && c->reflector < 0) {
+        return ENIGMA_ERROR("%s",
+                            "The fixed reflector must be a built-in one that fits the machine");
+    }
+    return ENIGMA_SUCCESS;
+}
+
 /* Build an Enigma from a candidate's rotor settings (the plugboard is left as in cfg). */
 ENIGMA_STATIC Enigma enigma_all_build(const EnigmaCrackParams* cfg, const EnigmaCandidate* c) {
-    Enigma e = cfg->enigma;
-    for (int i = 0; i < e.rotor_count; i++) {
+    Enigma e      = cfg->enigma;
+    int    moving = c->greek >= 0 ? 3 : e.rotor_count;
+    for (int i = 0; i < moving; i++) {
         e.rotors[i]        = enigma_rotors[c->rotors[i]];
         e.rotor_indices[i] = c->positions[i];
     }
-    e.reflector = enigma_reflectors[c->reflector];
+    if (c->greek >= 0) {
+        e.rotors[3]        = enigma_greek_rotors[c->greek];
+        e.rotor_indices[3] = c->greek_position;
+        e.reflector        = enigma_thin_reflectors[c->reflector];
+    } else {
+        e.reflector = enigma_reflectors[c->reflector];
+    }
     return e;
 }
 
@@ -572,10 +625,11 @@ ENIGMA_STATIC void enigma_all_tables(const EnigmaCrackParams* cfg,
                                      int                      stateCount,
                                      unsigned char*           perm,
                                      int*                     next) {
-    EnigmaCandidate tmp = *c;
+    EnigmaCandidate tmp    = *c;
+    const int       moving = enigma_all_moving(cfg);
     for (int state = 0; state < stateCount; state++) {
         int rest = state;
-        for (int i = cfg->enigma.rotor_count - 1; i >= 0; i--) {
+        for (int i = moving - 1; i >= 0; i--) {
             tmp.positions[i] = rest % ENIGMA_ALPHA_SIZE;
             rest /= ENIGMA_ALPHA_SIZE;
         }
@@ -586,7 +640,7 @@ ENIGMA_STATIC void enigma_all_tables(const EnigmaCrackParams* cfg,
             perm[state * ENIGMA_ALPHA_SIZE + x]
                 = (unsigned char) (enigma_encode(&key, 'A' + x) - 'A');
             if (x == 0) {
-                next[state] = enigma_all_state(key.rotor_indices, key.rotor_count);
+                next[state] = enigma_all_state(key.rotor_indices, moving);
             }
         }
     }
@@ -791,7 +845,8 @@ ENIGMA_STATIC float enigma_all_select(float* v, int n, int k) {
  */
 ENIGMA_STATIC int enigma_all_coarse(
     EnigmaCrackParams* cfg, int maxMoves, float climbShare, EnigmaCandidate* best, int capacity) {
-    const int rotorCount = cfg->enigma.rotor_count;
+    const int rotorCount = enigma_all_moving(cfg);
+    const int choices    = enigma_all_reflector_choices(cfg);
     int       stateCount = 1;
     for (int i = 0; i < rotorCount; i++) {
         stateCount *= ENIGMA_ALPHA_SIZE;
@@ -801,8 +856,35 @@ ENIGMA_STATIC int enigma_all_coarse(
     if (!tuples) {
         return -1;
     }
-    int tupleCount = enigma_all_rotor_tuples(rotorCount, tuples);
-    int jobs       = tupleCount * ENIGMA_REFLECTOR_COUNT;
+    EnigmaCandidate fixed;
+    if (enigma_all_fixed(cfg, &fixed)) {
+        free(tuples);
+        return -1;
+    }
+    int tupleCount;
+    if (cfg->fixed & ENIGMA_ROTORS_DEFINED) {
+        memcpy(tuples[0], fixed.rotors, sizeof(tuples[0]));
+        tupleCount = 1;
+    } else {
+        tupleCount = enigma_all_rotor_tuples(rotorCount, tuples);
+    }
+
+    /* The reflector choices to search: all of them, or those that keep the fixed settings */
+    int validChoices[ENIGMA_THIN_REFLECTOR_COUNT * ENIGMA_GREEK_ROTOR_COUNT * ENIGMA_ALPHA_SIZE];
+    int validCount = 0;
+    for (int choice = 0; choice < choices; choice++) {
+        EnigmaCandidate c;
+        enigma_all_set_reflector(cfg, &c, choice);
+        if ((cfg->fixed & ENIGMA_REFLECTOR_DEFINED) && c.reflector != fixed.reflector) {
+            continue;
+        }
+        if ((cfg->fixed & ENIGMA_ROTORS_DEFINED) && c.greek != fixed.greek) {
+            continue;
+        }
+        validChoices[validCount++] = choice;
+    }
+
+    int jobs       = tupleCount * validCount;
     int kept       = 0;
     int prefilter  = maxMoves > 0 && climbShare < 1.0f;
     int climbCount = (int) ceilf(climbShare * (float) stateCount);
@@ -848,8 +930,8 @@ ENIGMA_STATIC int enigma_all_coarse(
                 continue;
             }
             EnigmaCandidate c;
-            memcpy(c.rotors, tuples[job / ENIGMA_REFLECTOR_COUNT], sizeof(c.rotors));
-            c.reflector = job % ENIGMA_REFLECTOR_COUNT;
+            memcpy(c.rotors, tuples[job / validCount], sizeof(c.rotors));
+            enigma_all_set_reflector(cfg, &c, validChoices[job % validCount]);
             enigma_all_tables(cfg, &c, stateCount, sc.perm, sc.next);
 
             /* Optional prefilter: only climb the starts with the best plain IOC */
@@ -938,7 +1020,9 @@ ENIGMA_STATIC float enigma_all_refine(const EnigmaCrackParams* cfg,
         Enigma tmp = e;
         memset(in, 'A' + x, n);
         in[n] = '\0';
-        enigma_encode_string(&tmp, in, buf, (int) n);
+        if (enigma_encode_string(&tmp, in, buf, (int) n)) {
+            return -FLT_MAX;
+        }
         for (size_t i = 0; i < n; i++) {
             core[i * ENIGMA_ALPHA_SIZE + x] = (unsigned char) (buf[i] - 'A');
         }
@@ -991,48 +1075,13 @@ ENIGMA_STATIC int enigma_all_score_compare(const void* a, const void* b) {
     return (x < y) - (x > y);
 }
 
-/**
- * @brief Search rotor order, reflector, rotor positions and plugboard together.
- *
- * Searching every component jointly is infeasible (there are about 10^23 settings), so this
- * uses a two-stage search:
- *
- * 1. Coarse stage: every rotor order, reflector and initial position is scored by the Index of
- *    Coincidence reached after hill-climbing the plugboard for up to `plugMoves` moves. Index of
- *    Coincidence ignores the plugboard on the output side, so only the input side has to be
- *    estimated, and each move is evaluated in constant time from per-letter histograms (see
- *    enigma_all_coarse_score()). The rotor core is tabulated once per rotor order and reflector.
- *    Without the climb (`plugMoves` = 0) the correct setting is lost in noise once about 7 plug
- *    pairs are in use; with it, it ranks at or near the top even with 10. The best `candidates`
- *    are kept, with their plugboard estimates. This stage runs in parallel when built with
- *    OpenMP.
- * 2. Refinement stage: each surviving candidate's plugboard is refined by hill-climbing with
- *    `fineFunc` (an n-gram score), starting from the coarse estimate.
- *
- * The number of rotors searched (3 or 4) is taken from `cfg->enigma.rotor_count`. A plugboard
- * already set in `cfg->enigma` is used as the starting point. Results are appended to the score
- * list, best first, up to ENIGMA_ALL_MAX_RESULTS.
- *
- * @param cfg Pointer to the cracking configuration structure. The ciphertext must be uppercase
- * letters only.
- * @param candidates Number of coarse-stage candidates to refine.
- * @param plugMoves Plugboard hill-climbing moves per setting in the coarse stage (0 disables the
- * climb, which is much faster but only copes with a light plugboard; 13 is enough for any
- * plugboard).
- * @param climbShare Share (0 to 1] of each rotor order and reflector's start positions to climb,
- * chosen by plain Index of Coincidence. 1 climbs every setting; smaller values are faster (useful
- * for 4-rotor searches) but may drop the correct setting when the plugboard is heavy.
- * @param fineFunc Scoring function for the refinement stage (higher is better).
- *
- * @return `ENIGMA_SUCCESS` on success, `ENIGMA_FAILURE` on failure.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_all(EnigmaCrackParams* cfg,
                                           int                candidates,
                                           int                plugMoves,
                                           float              climbShare,
                                           float (*fineFunc)(const EnigmaCrackParams*,
                                                             const char*)) {
-    if (!cfg || !fineFunc || !cfg->ciphertext || candidates < 1 || plugMoves < 0
+    if (!cfg || !fineFunc || !cfg->ciphertext || !cfg->score_list || candidates < 1 || plugMoves < 0
         || !(climbShare > 0.0f && climbShare <= 1.0f) || cfg->ciphertext_length < 4
         || cfg->ciphertext_length > INT16_MAX || cfg->enigma.rotor_count < 3
         || cfg->enigma.rotor_count > ENIGMA_MAX_ROTOR_COUNT) {
@@ -1055,7 +1104,7 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_all(EnigmaCrackParams* cfg,
     int kept = enigma_all_coarse(cfg, plugMoves, climbShare, best, candidates);
     if (kept < 0) {
         free(best);
-        return ENIGMA_ERROR("%s", "Joint search: out of memory");
+        return ENIGMA_ERROR("%s", "Joint search failed");
     }
 
     EnigmaScore* refined = malloc((size_t) (kept ? kept : 1) * sizeof(EnigmaScore));
@@ -1105,32 +1154,21 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_all(EnigmaCrackParams* cfg,
 
     qsort(refined, (size_t) kept, sizeof(EnigmaScore), enigma_all_score_compare);
 
-    for (int i = 0; i < kept && i < ENIGMA_ALL_MAX_RESULTS; i++) {
+    int ret = ENIGMA_SUCCESS;
+    for (int i = 0; i < kept && i < ENIGMA_ALL_MAX_RESULTS && ret == ENIGMA_SUCCESS; i++) {
         Enigma e = refined[i].enigma;
-        enigma_encode_string(&e, cfg->ciphertext, plaintext, (int) n);
-        enigma_score_append(cfg, &refined[i].enigma, plaintext, refined[i].score);
+        ret      = enigma_encode_string(&e, cfg->ciphertext, plaintext, (int) n);
+        if (ret == ENIGMA_SUCCESS) {
+            ret = enigma_score_append(cfg, &refined[i].enigma, plaintext, refined[i].score);
+        }
     }
 
     free(plaintext);
     free(refined);
     free(best);
-    return ENIGMA_SUCCESS;
+    return ret;
 }
 
-/**
- * @brief Checks if multiple words from the dictionary are present in the
- * plaintext.
- *
- * This function checks the plaintext against a dictionary of words and returns
- * 1 if multiple words are found, otherwise returns 0.
- *
- * The dictionary must be uppercase and sorted.
- *
- * @param cfg The EnigmaCrackParams struct containing the dictionary and its size
- * @param plaintext The plaintext to check
- *
- * @return 1 if multiple words are found, 0 if not, `ENIGMA_FAILURE` on error
- */
 EMSCRIPTEN_KEEPALIVE int enigma_dict_match(const EnigmaCrackParams* cfg, const char* plaintext) {
     if (!cfg || !plaintext || !cfg->dictionary) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1140,67 +1178,48 @@ EMSCRIPTEN_KEEPALIVE int enigma_dict_match(const EnigmaCrackParams* cfg, const c
     size_t plaintextLen = strlen(plaintext);
 
     if (cfg->flags & ENIGMA_FLAG_X_SEPARATED) {
-        char* tmpPlaintext = strdup(plaintext);
-
-        // Replace 'X' with '\0'
-        for (size_t i = 0; i < plaintextLen; i++) {
-            if (tmpPlaintext[i] == 'X') {
-                tmpPlaintext[i] = '\0';
+        size_t start = 0;
+        while (start < plaintextLen) {
+            size_t end = start;
+            while (end < plaintextLen && enigma_dict_letter(plaintext[end]) >= 0
+                   && enigma_dict_letter(plaintext[end]) != 'X' - 'A') {
+                end++;
             }
-        }
-
-        int    plaintextIdx       = 0;
-        size_t plaintextEndOfWord = strlen(&tmpPlaintext[plaintextIdx]);
-        while (plaintextEndOfWord < plaintextLen) {
-            plaintextEndOfWord = plaintextIdx + strlen(&tmpPlaintext[plaintextIdx]);
-
-            matchCount += enigma_dict_match_word(cfg, &tmpPlaintext[plaintextIdx]);
-            if (matchCount > 1) {
-                free(tmpPlaintext);
-                return 1;
+            if (end > start && enigma_dict_match_word(cfg, plaintext + start, end - start)) {
+                if (++matchCount > 1) {
+                    return 1;
+                }
             }
-
-            plaintextIdx += strlen(&tmpPlaintext[plaintextIdx]) + 1;
+            start = end + 1;
         }
-
-        free(tmpPlaintext);
     } else {
-        // Run through dictionary for each character in plaintext
-        for (size_t i = 0; i < plaintextLen; i++) {
-            EnigmaTrie* node = cfg->dictionary;
+        size_t i = 0;
+        while (i < plaintextLen) {
+            EnigmaTrie* node    = cfg->dictionary;
+            size_t      longest = 0;
             for (size_t j = i; j < plaintextLen; j++) {
-                int childIdx = plaintext[j] - 'A';
-                if (!node->children[childIdx]) {
+                int childIdx = enigma_dict_letter(plaintext[j]);
+                if (childIdx < 0 || !node->children[childIdx]) {
                     break;
                 }
                 node = node->children[childIdx];
                 if (node->value == 1) {
-                    matchCount++;
-                    if (matchCount > 1) {
-                        return 1;
-                    }
+                    longest = j - i + 1;
                 }
+            }
+            if (longest > 0) {
+                if (++matchCount > 1) {
+                    return 1;
+                }
+                i += longest;
+            } else {
+                i++;
             }
         }
     }
     return 0;
 }
 
-/**
- * @brief Finds potential indices in the ciphertext where the known plaintext
- * may exist.
- *
- * Due to the nature of the Enigma machine, a letter cannot be encoded to
- * itself. This function checks the ciphertext for potential indices where the
- * given string could potentially be in the plaintext.
- *
- * @param ciphertext The ciphertext to analyze
- * @param plaintext The known plaintext string to test against the ciphertext
- * @param indices Pointer to an array (length >= length of ciphertext) to store
- * the indices (-1-terminated)
- *
- * @return `ENIGMA_SUCCESS` on success, `ENIGMA_FAILURE` on failure.
- */
 EMSCRIPTEN_KEEPALIVE int
 enigma_find_potential_indices(const char* ciphertext, const char* plaintext, int* indices) {
     if (!ciphertext || !plaintext || !indices) {
@@ -1226,76 +1245,62 @@ enigma_find_potential_indices(const char* ciphertext, const char* plaintext, int
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Free all dictionary nodes in cfg
- * @param cfg the config to free dictionary nodes from
- * @return ENIGMA_SUCCESS
- */
 EMSCRIPTEN_KEEPALIVE int enigma_free_dict(EnigmaCrackParams* cfg) {
+    if (!cfg) {
+        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+    }
     if (cfg->dictionary) {
         enigma_free_dictionary_node(cfg->dictionary);
+        cfg->dictionary = NULL;
     }
+    cfg->flags &= ~ENIGMA_FLAG_DICTIONARY_MATCH;
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Calculate the frequency of characters in the plaintext.
- *
- * This function calculates the frequency of each character in the plaintext
- * and returns a score based on the frequencies.
- *
- * @param plaintext The plaintext to analyze
- * @param len The length of the plaintext
- * @return The frequency score of the plaintext, or `ENIGMA_FAILURE` if the input is invalid.
- */
 EMSCRIPTEN_KEEPALIVE float enigma_freq(const char* plaintext, int len) {
     if (!plaintext || len <= 0) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
     }
 
     int freq[26] = { 0 };
+    int letters  = 0;
     for (int i = 0; i < len; i++) {
         if (plaintext[i] >= 'A' && plaintext[i] <= 'Z') {
             freq[plaintext[i] - 'A']++;
+            letters++;
         }
+    }
+    if (letters < 2) {
+        return 0.0f;
     }
 
     float score = 0.0f;
     for (int i = 0; i < 26; i++) {
         score += (float) freq[i] * (freq[i] - 1);
     }
-    return score / (len * (len - 1));
+    return score / ((float) letters * (float) (letters - 1));
 }
 
-/**
- * @brief Check if the letter frequencies in the plaintext match target
- * frequencies within an offset.
- *
- * This function checks if the frequency of each letter in the plaintext is
- * within the specified offset of the target frequencies. If more than ten
- * letters deviate from the target frequencies, the function returns 0 (false).
- * Otherwise, it returns 1 (true).
- *
- * @param cfg       The EnigmaCrackParams struct containing the target frequencies
- * and offset
- * @param plaintext The plaintext to analyze
- *
- * @return 1 if over half of the letter frequencies match within the offset, 0
- * if not, `ENIGMA_FAILURE` if error.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_letter_freq(const EnigmaCrackParams* cfg, const char* plaintext) {
     if (!cfg || !plaintext) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
     }
 
-    int letters[26] = { 0 };
-    int nonMatching = 0;
-    for (size_t i = 0; i < cfg->ciphertext_length; i++) {
-        letters[plaintext[i] - 'A']++;
+    int    letters[26] = { 0 };
+    int    nonMatching = 0;
+    size_t total       = 0;
+    for (size_t i = 0; i < cfg->ciphertext_length && plaintext[i]; i++) {
+        if (plaintext[i] >= 'A' && plaintext[i] <= 'Z') {
+            letters[plaintext[i] - 'A']++;
+            total++;
+        }
+    }
+    if (total == 0) {
+        return 0;
     }
 
     for (int i = 0; i < 26; i++) {
-        float freq = ((float) letters[i]) / cfg->ciphertext_length;
+        float freq = ((float) letters[i]) / (float) total;
         if (freq < cfg->frequency_targets[i] - cfg->frequency_offset
             || freq > cfg->frequency_targets[i] + cfg->frequency_offset) {
             nonMatching++;
@@ -1307,51 +1312,38 @@ EMSCRIPTEN_KEEPALIVE int enigma_letter_freq(const EnigmaCrackParams* cfg, const 
     return 1;
 }
 
-/**
- * @brief Append a score to an EnigmaScoreList.
- *
- * If the scores array is full, it will be resized to double its current size.
- *
- * @param cfg Pointer to the cracking configuration structure.
- * @param enigma Pointer to the Enigma structure representing the scored
- * configuration.
- * @param plaintext The plaintext corresponding to the score.
- * @param score The score to append.
- * @return `ENIGMA_SUCCESS` on success, `ENIGMA_FAILURE` on failure.
- */
 EMSCRIPTEN_KEEPALIVE int
 enigma_score_append(EnigmaCrackParams* cfg, Enigma* enigma, const char* plaintext, float score) {
-    if (!cfg || !enigma || !plaintext) {
+    if (!cfg || !enigma || !plaintext || !cfg->score_list) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
     }
 
-    if (cfg->score_list->score_count >= cfg->score_list->max_scores) {
-        cfg->score_list->max_scores *= 2;
-        cfg->score_list->scores
-            = realloc(cfg->score_list->scores, cfg->score_list->max_scores * sizeof(EnigmaScore));
+    EnigmaScoreList* list = cfg->score_list;
+    if (list->score_count < 0 || list->max_scores < 0 || (list->max_scores > 0 && !list->scores)) {
+        return ENIGMA_ERROR("%s", "Invalid score list");
+    }
+    if (list->score_count >= list->max_scores) {
+        if (list->max_scores > INT_MAX / 2) {
+            return ENIGMA_ERROR("%s", "Score list is full");
+        }
+        int          capacity = list->max_scores < 16 ? 16 : list->max_scores * 2;
+        EnigmaScore* scores   = realloc(list->scores, (size_t) capacity * sizeof(EnigmaScore));
+        if (!scores) {
+            return ENIGMA_ERROR("%s", "Out of memory");
+        }
+        list->scores     = scores;
+        list->max_scores = capacity;
     }
 
-    cfg->score_list->scores[cfg->score_list->score_count].enigma = *enigma;
-    cfg->score_list->scores[cfg->score_list->score_count].score  = score;
-    cfg->score_list->scores[cfg->score_list->score_count].flags
-        = enigma_score_flags(cfg, plaintext);
-    cfg->score_list->score_count++;
+    int flags                              = enigma_score_flags(cfg, plaintext);
+    list->scores[list->score_count].enigma = *enigma;
+    list->scores[list->score_count].score  = score;
+    list->scores[list->score_count].flags  = flags < 0 ? 0 : flags;
+    list->score_count++;
 
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Get the flags for a given plaintext based on the crack configuration.
- *
- * This function checks the plaintext against the criteria specified in the
- * EnigmaCrackParams and returns a bitmask of flags indicating which
- * criteria were met.
- *
- * @param cfg The EnigmaCrackParams containing the criteria and flags.
- * @param plaintext The plaintext to evaluate.
- * @return A bitmask of flags indicating which criteria were met, or `ENIGMA_FAILURE` if
- * error.
- */
 EMSCRIPTEN_KEEPALIVE int enigma_score_flags(const EnigmaCrackParams* cfg, const char* plaintext) {
     if (!cfg || !plaintext) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1392,12 +1384,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_score_flags(const EnigmaCrackParams* cfg, const 
     return ret;
 }
 
-/**
- * @brief Get the enigma field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The enigma field, or NULL if cfg is NULL.
- */
 EMSCRIPTEN_KEEPALIVE const Enigma* enigma_crack_get_enigma(const EnigmaCrackParams* cfg) {
     if (!cfg) {
         ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1407,12 +1393,6 @@ EMSCRIPTEN_KEEPALIVE const Enigma* enigma_crack_get_enigma(const EnigmaCrackPara
     return &cfg->enigma;
 }
 
-/**
- * @brief Get the score_list field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The scores field, or NULL if cfg is NULL.
- */
 EMSCRIPTEN_KEEPALIVE const EnigmaScoreList*
 enigma_crack_get_score_list(const EnigmaCrackParams* cfg) {
     if (!cfg) {
@@ -1423,12 +1403,6 @@ enigma_crack_get_score_list(const EnigmaCrackParams* cfg) {
     return cfg->score_list;
 }
 
-/**
- * @brief Get the dictionary field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The dictionary field, or NULL if cfg is NULL.
- */
 EMSCRIPTEN_KEEPALIVE EnigmaTrie* enigma_crack_get_dictionary(const EnigmaCrackParams* cfg) {
     if (!cfg) {
         ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1438,12 +1412,6 @@ EMSCRIPTEN_KEEPALIVE EnigmaTrie* enigma_crack_get_dictionary(const EnigmaCrackPa
     return cfg->dictionary;
 }
 
-/**
- * @brief Get the ngrams field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The `ngrams` field, or NULL if cfg is NULL.
- */
 EMSCRIPTEN_KEEPALIVE const float* enigma_crack_get_ngrams(const EnigmaCrackParams* cfg) {
     if (!cfg) {
         ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1453,12 +1421,6 @@ EMSCRIPTEN_KEEPALIVE const float* enigma_crack_get_ngrams(const EnigmaCrackParam
     return cfg->ngrams;
 }
 
-/**
- * @brief Get the n field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The n field, or ENIGMA_FAILURE if cfg is NULL
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_get_n(const EnigmaCrackParams* cfg) {
     if (!cfg) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1467,12 +1429,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_get_n(const EnigmaCrackParams* cfg) {
     return cfg->n;
 }
 
-/**
- * @brief Get the ngrams_length field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The ngrams_length field, or ENIGMA_FAILURE if cfg is NULL
- */
 EMSCRIPTEN_KEEPALIVE size_t enigma_crack_get_ngrams_length(const EnigmaCrackParams* cfg) {
     if (!cfg) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1481,12 +1437,6 @@ EMSCRIPTEN_KEEPALIVE size_t enigma_crack_get_ngrams_length(const EnigmaCrackPara
     return cfg->ngrams_length;
 }
 
-/**
- * @brief Get the ciphertext field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The ciphertext field, or NULL if cfg is NULL
- */
 EMSCRIPTEN_KEEPALIVE const char* enigma_crack_get_ciphertext(const EnigmaCrackParams* cfg) {
     if (!cfg) {
         ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1496,12 +1446,6 @@ EMSCRIPTEN_KEEPALIVE const char* enigma_crack_get_ciphertext(const EnigmaCrackPa
     return cfg->ciphertext;
 }
 
-/**
- * @brief Get the ciphertext_length field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The ciphertext_length field, or ENIGMA_FAILURE if cfg is NULL
- */
 EMSCRIPTEN_KEEPALIVE size_t enigma_crack_get_ciphertext_length(const EnigmaCrackParams* cfg) {
     if (!cfg) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1510,12 +1454,6 @@ EMSCRIPTEN_KEEPALIVE size_t enigma_crack_get_ciphertext_length(const EnigmaCrack
     return cfg->ciphertext_length;
 }
 
-/**
- * @brief Get the flags field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The flags field, or ENIGMA_FAILURE if cfg is NULL
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_get_flags(const EnigmaCrackParams* cfg) {
     if (!cfg) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1524,12 +1462,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_get_flags(const EnigmaCrackParams* cfg) {
     return cfg->flags;
 }
 
-/**
- * @brief Get the frequency_targets field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The frequency_targets field, or NULL if cfg is NULL
- */
 EMSCRIPTEN_KEEPALIVE const float* enigma_crack_get_frequency_targets(const EnigmaCrackParams* cfg) {
     if (!cfg) {
         ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1539,12 +1471,6 @@ EMSCRIPTEN_KEEPALIVE const float* enigma_crack_get_frequency_targets(const Enigm
     return cfg->frequency_targets;
 }
 
-/**
- * @brief Get the min_score field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The min_score field, or ENIGMA_FAILURE if cfg is NULL
- */
 EMSCRIPTEN_KEEPALIVE float enigma_crack_get_min_score(const EnigmaCrackParams* cfg) {
     if (!cfg) {
         return (float) ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1553,12 +1479,6 @@ EMSCRIPTEN_KEEPALIVE float enigma_crack_get_min_score(const EnigmaCrackParams* c
     return cfg->min_score;
 }
 
-/**
- * @brief Get the max_score field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The max_score field, or ENIGMA_FAILURE if cfg is NULL
- */
 EMSCRIPTEN_KEEPALIVE float enigma_crack_get_max_score(const EnigmaCrackParams* cfg) {
     if (!cfg) {
         return (float) ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1567,26 +1487,6 @@ EMSCRIPTEN_KEEPALIVE float enigma_crack_get_max_score(const EnigmaCrackParams* c
     return cfg->max_score;
 }
 
-/**
- * @brief Get the target_score field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The target_score field, or ENIGMA_FAILURE if cfg is NULL
- */
-EMSCRIPTEN_KEEPALIVE float enigma_crack_get_target_score(const EnigmaCrackParams* cfg) {
-    if (!cfg) {
-        return (float) ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-    }
-
-    return cfg->target_score;
-}
-
-/**
- * @brief Get the known_plaintext field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The known_plaintext field, or NULL if cfg is NULL
- */
 EMSCRIPTEN_KEEPALIVE const char* enigma_crack_get_known_plaintext(const EnigmaCrackParams* cfg) {
     if (!cfg) {
         ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1596,12 +1496,6 @@ EMSCRIPTEN_KEEPALIVE const char* enigma_crack_get_known_plaintext(const EnigmaCr
     return cfg->known_plaintext;
 }
 
-/**
- * @brief Get the known_plaintext_length field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @return The known_plaintext_length field, or ENIGMA_FAILURE if cfg is NULL
- */
 EMSCRIPTEN_KEEPALIVE size_t enigma_crack_get_known_plaintext_length(const EnigmaCrackParams* cfg) {
     if (!cfg) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1610,13 +1504,6 @@ EMSCRIPTEN_KEEPALIVE size_t enigma_crack_get_known_plaintext_length(const Enigma
     return cfg->known_plaintext_length;
 }
 
-/**
- * @brief Set the enigma field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @param enigma The Enigmainstance
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_set_enigma(EnigmaCrackParams* cfg, Enigma* enigma) {
     if (!cfg || !enigma) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1626,13 +1513,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_set_enigma(EnigmaCrackParams* cfg, Enigma*
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Set the score_list field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @param scoreList The EnigmaScoreList instance
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_set_score_list(EnigmaCrackParams* cfg,
                                                      EnigmaScoreList*   scoreList) {
     if (!cfg || !scoreList) {
@@ -1643,13 +1523,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_set_score_list(EnigmaCrackParams* cfg,
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Set the dictionary field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @param dictionary The dictionary array
- * @return 0 on success, -1 on failure
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_set_dictionary(EnigmaCrackParams* cfg,
                                                      EnigmaTrie*        dictionary) {
     if (!cfg || !dictionary) {
@@ -1660,15 +1533,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_set_dictionary(EnigmaCrackParams* cfg,
     return 0;
 }
 
-/**
- * @brief Set the ngrams field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @param ngrams The ngrams array
- * @param n The n value
- * @param length The length of the ngrams array
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
- */
 EMSCRIPTEN_KEEPALIVE int
 enigma_crack_set_ngrams(EnigmaCrackParams* cfg, float* ngrams, int n, size_t length) {
     if (!cfg || !ngrams || n < 2 || n > 4) {
@@ -1681,13 +1545,6 @@ enigma_crack_set_ngrams(EnigmaCrackParams* cfg, float* ngrams, int n, size_t len
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Set the n field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @param n The n value
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_set_n(EnigmaCrackParams* cfg, int n) {
     if (!cfg || n < 2 || n > 4) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1697,14 +1554,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_set_n(EnigmaCrackParams* cfg, int n) {
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Set the ciphertext field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @param ciphertext The ciphertext string
- * @param length The length of the ciphertext string
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
- */
 EMSCRIPTEN_KEEPALIVE int
 enigma_crack_set_ciphertext(EnigmaCrackParams* cfg, const char* ciphertext, size_t length) {
     if (!cfg || !ciphertext) {
@@ -1716,13 +1565,6 @@ enigma_crack_set_ciphertext(EnigmaCrackParams* cfg, const char* ciphertext, size
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Set the flags field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @param flags The flags value
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_set_flags(EnigmaCrackParams* cfg, int flags) {
     if (!cfg) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1732,13 +1574,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_set_flags(EnigmaCrackParams* cfg, int flag
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Set the frequency targets field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @param frequencyTargets The frequency targets array
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_set_frequency_targets(EnigmaCrackParams* cfg,
                                                             float*             frequencyTargets) {
     if (!cfg || !frequencyTargets) {
@@ -1749,13 +1584,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_set_frequency_targets(EnigmaCrackParams* c
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Set the minimum score field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @param minScore The minimum score value
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_set_min_score(EnigmaCrackParams* cfg, float minScore) {
     if (!cfg) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1765,13 +1593,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_set_min_score(EnigmaCrackParams* cfg, floa
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Set the maximum score field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @param maxScore The maximum score value
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_set_max_score(EnigmaCrackParams* cfg, float maxScore) {
     if (!cfg) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -1781,30 +1602,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_set_max_score(EnigmaCrackParams* cfg, floa
     return ENIGMA_SUCCESS;
 }
 
-/**
- * @brief Set the target score field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @param targetScore The target score value
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
- */
-EMSCRIPTEN_KEEPALIVE int enigma_crack_set_target_score(EnigmaCrackParams* cfg, float targetScore) {
-    if (!cfg) {
-        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-    }
-
-    cfg->target_score = targetScore;
-    return ENIGMA_SUCCESS;
-}
-
-/**
- * @brief Set the known plaintext field in the given EnigmaCrackParams struct
- *
- * @param cfg The EnigmaCrackParams struct instance
- * @param knownPlaintext The known plaintext string
- * @param length The length of the known plaintext string
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure
- */
 EMSCRIPTEN_KEEPALIVE int enigma_crack_set_known_plaintext(EnigmaCrackParams* cfg,
                                                           const char*        knownPlaintext,
                                                           size_t             length) {
@@ -1817,20 +1614,28 @@ EMSCRIPTEN_KEEPALIVE int enigma_crack_set_known_plaintext(EnigmaCrackParams* cfg
     return ENIGMA_SUCCESS;
 }
 
+/* A plaintext character's index in the dictionary trie (A-Z in either case), or -1. */
+ENIGMA_STATIC int enigma_dict_letter(char c) {
+    int idx = toupper((unsigned char) c) - 'A';
+    return idx >= 0 && idx < ENIGMA_ALPHA_SIZE ? idx : -1;
+}
+
 /**
- * @brief Match a word in the dictionary with the given plaintext
+ * @brief Check whether a word is in the dictionary.
  *
  * cfg->dictionary must be initialized and valid.
  *
  * @param cfg The EnigmaCrackParams struct instance
- * @param plaintext The plaintext string to match
- * @return 1 on success, 0 on failure
+ * @param word The word to look up (need not be NUL-terminated)
+ * @param length The length of the word
+ * @return 1 if it is a dictionary word, 0 if not (including when it has a non-letter)
  */
-ENIGMA_STATIC int enigma_dict_match_word(const EnigmaCrackParams* cfg, char* plaintext) {
+ENIGMA_STATIC int
+enigma_dict_match_word(const EnigmaCrackParams* cfg, const char* word, size_t length) {
     EnigmaTrie* node = cfg->dictionary;
-    for (int i = 0; plaintext[i] != '\0'; i++) {
-        int childIdx = plaintext[i] - 'A';
-        if (node->children[childIdx] == NULL) {
+    for (size_t i = 0; i < length; i++) {
+        int childIdx = enigma_dict_letter(word[i]);
+        if (childIdx < 0 || node->children[childIdx] == NULL) {
             return 0;
         }
         node = node->children[childIdx];
@@ -1840,7 +1645,7 @@ ENIGMA_STATIC int enigma_dict_match_word(const EnigmaCrackParams* cfg, char* pla
 }
 
 /**
- * @brief Recursively free dictiomnary nodes
+ * @brief Recursively free dictionary nodes
  * @param node the node to free
  */
 ENIGMA_STATIC void enigma_free_dictionary_node(EnigmaTrie* node) {

@@ -92,8 +92,10 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    EnigmaCrackParams* cfg = calloc(1, sizeof(EnigmaCrackParams));
-    enigma_init_default_config(&cfg->enigma);
+    EnigmaCrackParams* cfg = enigma_crack_params_new();
+    if (!cfg) {
+        return 1;
+    }
     cfg->ciphertext          = argv[argc - 1];
     cfg->ciphertext_length   = strlen(cfg->ciphertext);
     cfg->enigma.plugboard[0] = '\0';
@@ -124,7 +126,7 @@ int main(int argc, char* argv[]) {
     } else {
         fprintf(stderr, "Unknown method: %s\n", argv[1]);
         fprintf(stderr, USAGE, argv[0]);
-        free(cfg);
+        enigma_crack_params_free(cfg);
         return 1;
     }
 
@@ -145,7 +147,7 @@ int main(int argc, char* argv[]) {
     } else {
         fprintf(stderr, "Unknown target: %s\n", argv[2]);
         fprintf(stderr, USAGE, argv[0]);
-        free(cfg);
+        enigma_crack_params_free(cfg);
         return 1;
     }
 
@@ -229,12 +231,7 @@ int main(int argc, char* argv[]) {
                 cfg->enigma.rotor_count);
         clean_exit(NULL, argv[0], cfg, 1);
     }
-    int slot                     = cfg->enigma.rotor_count - param;
-
-    cfg->score_list              = malloc(sizeof(EnigmaScoreList));
-    cfg->score_list->scores      = malloc(100 * sizeof(EnigmaScore));
-    cfg->score_list->score_count = 0;
-    cfg->score_list->max_scores  = 100;
+    int slot = cfg->enigma.rotor_count - param;
 
     if (target == TARGET_ALL && method != METHOD_NGRAM) {
         clean_exit("The 'all' target requires the ngram method (and -n)\n", argv[0], cfg, 1);
@@ -304,7 +301,7 @@ int main(int argc, char* argv[]) {
             }
             enigma_score_list_sort(cfg->score_list);
             enigma_score_print(cfg->score_list);
-            free(cfg);
+            enigma_crack_params_free(cfg);
             return 0;
         }
 
@@ -332,7 +329,7 @@ int main(int argc, char* argv[]) {
 
     enigma_score_print(cfg->score_list);
 
-    free(cfg);
+    enigma_crack_params_free(cfg);
     return 0;
 }
 
@@ -341,10 +338,7 @@ static void clean_exit(const char* msg, const char* argv0, EnigmaCrackParams* cf
         fprintf(stderr, "%s", msg);
     }
     fprintf(stderr, USAGE, argv0);
-    if (cfg->dictionary) {
-        enigma_free_dict(cfg);
-    }
-    free(cfg);
+    enigma_crack_params_free(cfg);
     exit(code);
 }
 

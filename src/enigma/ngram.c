@@ -8,15 +8,10 @@
 #include "common.h"
 #include "crack.h"
 
-/**
- * @brief Score text using bigram frequencies.
- *
- * @param cfg Pointer to the cracking configuration structure.
- * @param text The text to score.
- *
- * @return The total bigram score.
- */
 EMSCRIPTEN_KEEPALIVE float enigma_bigram_score(const EnigmaCrackParams* cfg, const char* text) {
+    if (cfg->ciphertext_length < 2) {
+        return 0.0f;
+    }
     float total = 0.0f;
     int   next  = text[0] - 'A';
 
@@ -32,15 +27,10 @@ EMSCRIPTEN_KEEPALIVE float enigma_bigram_score(const EnigmaCrackParams* cfg, con
     return total / cfg->ciphertext_length;
 }
 
-/**
- * @brief Score text using trigram frequencies.
- *
- * @param cfg Pointer to the cracking configuration structure.
- * @param text The text to score.
- *
- * @return The total trigram score.
- */
 EMSCRIPTEN_KEEPALIVE float enigma_trigram_score(const EnigmaCrackParams* cfg, const char* text) {
+    if (cfg->ciphertext_length < 3) {
+        return 0.0f;
+    }
     float total = 0.0f;
     int   next1 = text[0] - 'A';
     int   next2 = text[1] - 'A';
@@ -58,15 +48,10 @@ EMSCRIPTEN_KEEPALIVE float enigma_trigram_score(const EnigmaCrackParams* cfg, co
     return total / cfg->ciphertext_length;
 }
 
-/**
- * @brief Score text using quadgram frequencies.
- *
- * @param cfg Pointer to the cracking configuration structure.
- * @param text The text to score.
- *
- * @return The total quadgram score.
- */
 EMSCRIPTEN_KEEPALIVE float enigma_quadgram_score(const EnigmaCrackParams* cfg, const char* text) {
+    if (cfg->ciphertext_length < 4) {
+        return 0.0f;
+    }
     float total = 0.0f;
     int   next1 = text[0] - 'A';
     int   next2 = text[1] - 'A';

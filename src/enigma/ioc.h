@@ -43,7 +43,17 @@ extern "C" {
  */
 #define ENIGMA_IOC_GERMAN_MAX (ENIGMA_IOC_GERMAN + 0.25)
 
-float enigma_ioc_score(const EnigmaCrackParams*, const char*);
+/**
+ * @brief Score text using Index of Coincidence.
+ *
+ * This function calculates the Index of Coincidence of the first `cfg->ciphertext_length`
+ * characters of the text. Only the letters A-Z count, and fewer than two letters score 0.
+ *
+ * @param cfg Pointer to the cracking configuration structure.
+ * @param text The text to score.
+ * @return The Index of Coincidence.
+ */
+float enigma_ioc_score(const EnigmaCrackParams* cfg, const char* text);
 
 #ifdef __cplusplus
 }

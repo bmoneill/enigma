@@ -20,6 +20,8 @@ typedef struct {
     int           rotors[ENIGMA_MAX_ROTOR_COUNT];
     int           positions[ENIGMA_MAX_ROTOR_COUNT];
     int           reflector;
+    int           greek;
+    int           greek_position;
     unsigned char plugs[ENIGMA_ALPHA_SIZE];
 } EnigmaCandidate;
 typedef struct {
@@ -89,14 +91,14 @@ float mock_score_function(const EnigmaCrackParams* config, const char* plaintext
 void test_enigma_crack_params_new(void) {
     EnigmaCrackParams* params = enigma_crack_params_new();
     TEST_ASSERT_NOT_NULL(params);
-    free(params);
+    enigma_crack_params_free(params);
 }
 
 void test_enigma_crack_params_validate_WhereDictionaryExists(void) {
-    cfg.dictionary = (EnigmaTrie*) malloc(sizeof(EnigmaTrie));
+    cfg.dictionary = (EnigmaTrie*) calloc(1, sizeof(EnigmaTrie));
     int ret        = enigma_crack_params_validate(&cfg);
     TEST_ASSERT_NOT_EQUAL(0, ret & ENIGMA_DICTIONARY_EXISTS);
-    free(cfg.dictionary);
+    enigma_free_dict(&cfg);
 }
 
 void test_enigma_crack_params_validate_WhereDictionaryDoesNotExist(void) {
@@ -1003,15 +1005,6 @@ void test_enigma_crack_get_max_score_WithInvalidArguments(void) {
     TEST_ASSERT_EQUAL_FLOAT(-1.0f, enigma_crack_get_max_score(NULL));
 }
 
-void test_enigma_crack_get_target_score(void) {
-    cfg.target_score = 7.89f;
-    TEST_ASSERT_EQUAL_FLOAT(7.89f, enigma_crack_get_target_score(&cfg));
-}
-
-void test_enigma_crack_get_target_score_WithInvalidArguments(void) {
-    TEST_ASSERT_EQUAL_FLOAT(-1.0f, enigma_crack_get_target_score(NULL));
-}
-
 void test_enigma_crack_get_known_plaintext(void) {
     const char* plaintext = "FOO";
     cfg.known_plaintext   = plaintext;
@@ -1162,16 +1155,6 @@ void test_enigma_crack_set_max_score_WithInvalidArguments(void) {
     TEST_ASSERT_EQUAL_INT(-1, enigma_crack_set_max_score(NULL, 4.56f));
 }
 
-void test_enigma_crack_set_target_score(void) {
-    int ret = enigma_crack_set_target_score(&cfg, 7.89f);
-    TEST_ASSERT_EQUAL_INT(0, ret);
-    TEST_ASSERT_EQUAL_FLOAT(7.89f, cfg.target_score);
-}
-
-void test_enigma_crack_set_target_score_WithInvalidArguments(void) {
-    TEST_ASSERT_EQUAL_INT(-1, enigma_crack_set_target_score(NULL, 7.89f));
-}
-
 void test_enigma_crack_set_known_plaintext(void) {
     const char* known = "HELLO";
     int         ret   = enigma_crack_set_known_plaintext(&cfg, known, 5);
@@ -1295,6 +1278,7 @@ void test_enigma_all_refine_RecoversPlugboard(void) {
 
     EnigmaCandidate cand;
     memset(&cand, 0, sizeof(cand));
+    cand.greek = -1;
     for (int i = 0; i < ENIGMA_ALPHA_SIZE; i++) {
         cand.plugs[i] = (unsigned char) i;
     }
@@ -1359,6 +1343,7 @@ void test_enigma_all_coarse_score_ClimbFindsHeavilyPluggedSetting(void) {
 
     EnigmaCandidate cand;
     memset(&cand, 0, sizeof(cand));
+    cand.greek = -1;
     for (int i = 0; i < 3; i++) {
         for (int r = 0; r < ENIGMA_ROTOR_COUNT; r++) {
             if (!strcmp(enigma_rotors[r]->name, cfg.enigma.rotors[i]->name)) {
@@ -1445,4 +1430,251 @@ void test_enigma_all_select(void) {
     TEST_ASSERT_EQUAL_FLOAT(0.1f, enigma_all_select(x, 7, 6));
     float y[] = { 0.4f, 0.4f, 0.4f, 0.4f };
     TEST_ASSERT_EQUAL_FLOAT(0.4f, enigma_all_select(y, 4, 2));
+}
+
+/* --- Audit regressions --- */
+
+static const char* longPlaintext
+    = "THEQUICKBROWNFOXJUMPSOVERTHELAZYDOGWHILETHEENEMYADVANCESTOWARDTHEBRIDGEATDAWN"
+      "WEHOLDTHENORTHERNPOSITIONANDREQUESTMOREFUELANDAMMUNITIONBEFORENIGHTFALLTHEWEATHER"
+      "ISCLEARANDTHEROADSAREOPENREPORTBACKASSOONASTHEPATROLRETURNSFROMTHEVILLAGE";
+
+/* A trigram table built from the plaintext itself, with a low floor for unseen trigrams */
+static float* plaintext_trigrams(const char* plaintext) {
+    float* table = malloc((1u << 15) * sizeof(float));
+    for (int i = 0; i < (1 << 15); i++) {
+        table[i] = -8.0f;
+    }
+    for (size_t i = 0; i + 2 < strlen(plaintext); i++) {
+        table[ENIGMA_TRIIDX(plaintext[i] - 'A', plaintext[i + 1] - 'A', plaintext[i + 2] - 'A')]
+            = -1.0f;
+    }
+    return table;
+}
+
+/* Run a joint search with the rotor order and reflector fixed, and check the best result */
+static void check_joint_search(const char* key, int plugMoves, float climbShare, int candidates) {
+    const size_t length = strlen(longPlaintext);
+    Enigma       truth;
+    char         ciphertext[512];
+    char         expected[64];
+    char         found[64];
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_config(&truth, key));
+    Enigma encoder = truth;
+    enigma_encode_string(&encoder, longPlaintext, ciphertext, (int) length);
+    enigma_print_config(&truth, expected);
+
+    cfg.ciphertext          = ciphertext;
+    cfg.ciphertext_length   = length;
+    cfg.ngrams              = plaintext_trigrams(longPlaintext);
+    cfg.ngrams_length       = 1u << 15;
+    cfg.n                   = 3;
+    cfg.enigma              = truth;
+    cfg.enigma.plugboard[0] = '\0';
+    for (int i = 0; i < truth.rotor_count; i++) {
+        cfg.enigma.rotor_indices[i] = 0; // the positions are what is searched
+    }
+    cfg.fixed = ENIGMA_ROTORS_DEFINED | ENIGMA_REFLECTOR_DEFINED;
+
+    TEST_ASSERT_EQUAL_INT(
+        ENIGMA_SUCCESS,
+        enigma_crack_all(&cfg, candidates, plugMoves, climbShare, enigma_trigram_score));
+    TEST_ASSERT_TRUE(cfg.score_list->score_count > 0);
+    enigma_print_config(&cfg.score_list->scores[0].enigma, found);
+    TEST_ASSERT_EQUAL_STRING(expected, found);
+    for (int i = 0; i < cfg.score_list->score_count; i++) {
+        const Enigma* e = &cfg.score_list->scores[i].enigma;
+        TEST_ASSERT_TRUE_MESSAGE(e->reflector == truth.reflector, "Expected the fixed reflector");
+        for (int r = 0; r < truth.rotor_count; r++) {
+            TEST_ASSERT_TRUE_MESSAGE(e->rotors[r] == truth.rotors[r], "Expected the fixed rotors");
+        }
+    }
+
+    free(cfg.ngrams);
+    cfg.ngrams = NULL;
+}
+
+void test_enigma_crack_all_FindsThreeRotorKey(void) {
+    check_joint_search("II V III|KDQ|C|AFBUCIDPGM", 13, 0.05f, 20);
+}
+
+void test_enigma_crack_all_FindsM4Key(void) {
+    // The Greek wheel's position is searched along with the three moving rotors'
+    check_joint_search("Beta II IV I|XKDQ|B-thin|AFBU", 0, 1.0f, 30);
+}
+
+void test_enigma_crack_all_WithUnusableFixedSettings(void) {
+    cfg.ciphertext        = ciphertext;
+    cfg.ciphertext_length = strlen(ciphertext);
+    cfg.fixed             = ENIGMA_ROTORS_DEFINED;
+    cfg.enigma.rotors[1]  = cfg.enigma.rotors[0];
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_crack_all(&cfg, 5, 0, 1.0f, enigma_trigram_score));
+}
+
+void test_enigma_all_tables_MatchesM4(void) {
+    Enigma m4;
+    enigma_load_config(&m4, "Gamma VI VII VIII|QABC|C-thin|None");
+    cfg.enigma = m4;
+
+    EnigmaCandidate c;
+    memset(&c, 0, sizeof(c));
+    c.rotors[0]               = 7; // VIII is the right-most rotor
+    c.rotors[1]               = 6;
+    c.rotors[2]               = 5;
+    c.greek                   = 1; // Gamma
+    c.greek_position          = 'Q' - 'A';
+    c.reflector               = 1; // C-thin
+
+    int            stateCount = 26 * 26 * 26;
+    unsigned char* perm       = malloc((size_t) stateCount * 26);
+    int*           next       = malloc((size_t) stateCount * sizeof(int));
+    enigma_all_tables(&cfg, &c, stateCount, perm, next);
+
+    // Follow the table from ABC and compare with the real machine for 200 key presses
+    int    pos[3] = { 'C' - 'A', 'B' - 'A', 'A' - 'A' };
+    int    state  = enigma_all_state(pos, 3);
+    Enigma e      = m4;
+    for (int i = 0; i < 200; i++) {
+        int    x   = (i * 7) % 26;
+        Enigma key = e;
+        char   out = enigma_encode(&e, 'A' + x);
+        (void) key;
+        TEST_ASSERT_EQUAL_INT(out - 'A', perm[state * 26 + x]);
+        state = next[state];
+    }
+    free(perm);
+    free(next);
+}
+
+void test_enigma_crack_rotor_WithM4_TriesGreekWheels(void) {
+    enigma_load_config(&cfg.enigma, "Beta I II III|AAAA|B-thin|None");
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_crack_rotor(&cfg, 3, mock_score_function));
+    TEST_ASSERT_EQUAL_INT(2, cfg.score_list->score_count);
+    TEST_ASSERT_EQUAL_STRING("Beta", cfg.score_list->scores[0].enigma.rotors[3]->name);
+    TEST_ASSERT_EQUAL_STRING("Gamma", cfg.score_list->scores[1].enigma.rotors[3]->name);
+}
+
+void test_enigma_crack_rotor_SkipsRotorsInUse(void) {
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_crack_rotor(&cfg, 0, mock_score_function));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_ROTOR_COUNT - 2, cfg.score_list->score_count);
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_crack_rotor(&cfg, 3, mock_score_function));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_crack_rotor(&cfg, -1, mock_score_function));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
+                          enigma_crack_rotor_position(&cfg, 3, mock_score_function));
+}
+
+void test_enigma_crack_reflector_WithM4_TriesThinReflectors(void) {
+    enigma_load_config(&cfg.enigma, "Gamma I II III|AAAA|C-thin|None");
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_crack_reflector(&cfg, mock_score_function));
+    TEST_ASSERT_EQUAL_INT(2, cfg.score_list->score_count);
+    TEST_ASSERT_EQUAL_STRING("B-thin", cfg.score_list->scores[0].enigma.reflector->name);
+}
+
+void test_enigma_crack_rotors_WithM4(void) {
+    enigma_load_config(&cfg.enigma, "Gamma I II III|AAAA|C-thin|None");
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_crack_rotors(&cfg, mock_score_function));
+    TEST_ASSERT_EQUAL_INT(8 * 7 * 6 * 2, cfg.score_list->score_count);
+    for (int i = 0; i < cfg.score_list->score_count; i++) {
+        TEST_ASSERT_TRUE(enigma_is_greek_rotor(cfg.score_list->scores[i].enigma.rotors[3]));
+    }
+}
+
+void test_enigma_crack_plugboard_TriesEachPairOnce(void) {
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_crack_plugboard(&cfg, mock_score_function));
+    TEST_ASSERT_EQUAL_INT(26 * 25 / 2, cfg.score_list->score_count);
+    for (int i = 0; i < cfg.score_list->score_count; i++) {
+        const char* p = cfg.score_list->scores[i].enigma.plugboard;
+        TEST_ASSERT_TRUE(p[0] < p[1]);
+    }
+}
+
+void test_enigma_crack_plugboard_WithLowercasePlugs(void) {
+    strcpy(cfg.enigma.plugboard, "ab");
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_crack_plugboard(&cfg, mock_score_function));
+    TEST_ASSERT_EQUAL_INT(24 * 23 / 2, cfg.score_list->score_count);
+    TEST_ASSERT_EQUAL_STRING_LEN("AB", cfg.score_list->scores[0].enigma.plugboard, 2);
+}
+
+void test_enigma_crackers_RejectInvalidCiphertext(void) {
+    cfg.ciphertext        = "AB CD";
+    cfg.ciphertext_length = 5;
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_crack_reflector(&cfg, mock_score_function));
+    cfg.score_list = NULL;
+    cfg.ciphertext = "ABCDE";
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_crack_reflector(&cfg, mock_score_function));
+    cfg.score_list = &scores;
+}
+
+void test_enigma_free_dict_Twice(void) {
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_dict_s(&cfg, "HELLO\nWORLD", 11));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_free_dict(&cfg));
+    TEST_ASSERT_NULL(cfg.dictionary);
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_free_dict(&cfg));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_dict_s(&cfg, "FOO", 3));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_free_dict(&cfg));
+    TEST_ASSERT_EQUAL_INT(0, cfg.flags & ENIGMA_FLAG_DICTIONARY_MATCH);
+}
+
+void test_enigma_dict_match_EdgeCases(void) {
+    const char* dict = "AB\nBC\nCD\nHELLO\nHELL\n123\n";
+    enigma_load_dict_s(&cfg, dict, strlen(dict));
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, cfg.dictionary->value, "A line with no letters is no word");
+    TEST_ASSERT_EQUAL_INT(0, enigma_dict_match(&cfg, "ABC")); // AB and BC overlap
+    TEST_ASSERT_EQUAL_INT(1, enigma_dict_match(&cfg, "AB CD"));
+    TEST_ASSERT_EQUAL_INT(0, enigma_dict_match(&cfg, "HELLO")); // not HELL and HELLO
+    TEST_ASSERT_EQUAL_INT(1, enigma_dict_match(&cfg, "HELLOHELL"));
+    cfg.flags |= ENIGMA_FLAG_X_SEPARATED;
+    TEST_ASSERT_EQUAL_INT(0, enigma_dict_match(&cfg, "QQXXXXZZ")); // "123" is not a word
+    TEST_ASSERT_EQUAL_INT(1, enigma_dict_match(&cfg, "AB.CDXQ"));
+    TEST_ASSERT_EQUAL_INT(0, enigma_dict_match(&cfg, "ABCD"));
+    enigma_free_dict(&cfg);
+}
+
+void test_scoring_WithShortOrNonLetterInput(void) {
+    float* table          = calloc(1u << 20, sizeof(float));
+    cfg.ngrams            = table;
+    cfg.ciphertext_length = 1;
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, enigma_quadgram_score(&cfg, "A"));
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, enigma_trigram_score(&cfg, "A"));
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, enigma_bigram_score(&cfg, "A"));
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, enigma_freq("A", 1));
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, enigma_freq("  ", 2));
+    free(table);
+    cfg.ngrams            = NULL;
+
+    cfg.ciphertext_length = 4;
+    TEST_ASSERT_EQUAL_INT(0, enigma_letter_freq(&cfg, "    "));
+    TEST_ASSERT_TRUE(enigma_letter_freq(&cfg, "AB C") >= 0);
+}
+
+void test_enigma_score_append_GrowsFromEmptyList(void) {
+    Enigma          e = cfg.enigma;
+    EnigmaScoreList empty;
+    memset(&empty, 0, sizeof(empty));
+    cfg.score_list = &empty;
+    for (int i = 0; i < 40; i++) {
+        TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_score_append(&cfg, &e, "ABC", (float) i));
+    }
+    TEST_ASSERT_EQUAL_INT(40, empty.score_count);
+    TEST_ASSERT_EQUAL_FLOAT(39.0f, empty.scores[39].score);
+    free(empty.scores);
+
+    cfg.score_list = NULL;
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_score_append(&cfg, &e, "ABC", 1.0f));
+    cfg.score_list = &scores;
+}
+
+void test_enigma_crack_params_new_and_free(void) {
+    EnigmaCrackParams* params = enigma_crack_params_new();
+    TEST_ASSERT_NOT_NULL(params);
+    TEST_ASSERT_NOT_NULL(params->score_list);
+    TEST_ASSERT_NULL(params->dictionary);
+    TEST_ASSERT_EQUAL_INT(0, enigma_crack_params_validate(params) & ENIGMA_DICTIONARY_EXISTS);
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_validate_config(&params->enigma));
+    enigma_load_dict_s(params, "WORD", 4);
+    Enigma e = params->enigma;
+    enigma_score_append(params, &e, "WORD", 1.0f);
+    enigma_crack_params_free(params);
+    enigma_crack_params_free(NULL);
 }

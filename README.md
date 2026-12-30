@@ -34,8 +34,8 @@ cracking the Enigma.
 
 It simulates the three-rotor Enigma I and M3 with rotors I-VIII, reflectors A, B
 and C, and a plugboard, and the four-rotor M4 with the Beta and Gamma wheels and
-the thin reflectors. It also supports cracking three-rotor ciphertext utilizing
-Index of Coincidence and n-gram analysis. See [Limitations](#limitations) for
+the thin reflectors. It also supports cracking ciphertext utilizing Index of
+Coincidence and n-gram analysis. See [Limitations](#limitations) for
 what is not covered, notably ring settings.
 
 An online [demo](https://oneill.sh/apps/enigma) is available.
@@ -56,8 +56,9 @@ An online [demo](https://oneill.sh/apps/enigma) is available.
 
 - **No ring settings (Ringstellung).** Every ring is fixed at A (01), so messages
   sent with other ring settings cannot be simulated or cracked directly.
-- **M4 messages can be encrypted but not cracked.** The cracking tools search
-  three-rotor settings only. A four-rotor setting from rotors I-VIII with reflector
+- **Cracking an M4 is slow.** The `all` target searches real M4 keys when `-w`
+  lists a Greek wheel first, but that covers about 35 times as many settings as
+  a three-rotor search. A four-rotor setting from rotors I-VIII with reflector
   A, B or C is also accepted, although no historical machine had one; as on the
   M4, the fourth (left-most) rotor never turns.
 - **No frequency analysis on the command line.** The interactive shell can mark
@@ -155,8 +156,10 @@ man bash | col -b | tr -cd '[:alpha:]' > corpus.txt
 
 The `all` target searches every rotor order, reflector, start position and
 plugboard. Here `-w` only says that the machine has three rotors. The search
-takes a while: this example ran for about 9 minutes on one core. It runs on
-several cores when the build finds OpenMP.
+takes a while: this example used about 22 CPU-minutes (4 minutes on 6 cores of
+an Apple A18 Pro, built with GCC 15 and OpenMP). It runs on several cores when
+the build finds OpenMP; otherwise expect the CPU time as the wait. See
+[Cost and tuning](docs/enigmacrack.md#cost-and-tuning) for faster options.
 
 Results are listed best first, as `score  rotors|positions|reflector|plugboard`:
 

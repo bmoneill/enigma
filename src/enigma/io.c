@@ -170,7 +170,8 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_dict_s(EnigmaCrackParams* cfg, const char* 
         }
 
         if (wordEnd > wordStart) {
-            EnigmaTrie* node = cfg->dictionary;
+            EnigmaTrie* node    = cfg->dictionary;
+            int         letters = 0;
             for (size_t i = wordStart; i < wordEnd; i++) {
                 char c        = toupper((unsigned char) s[i]);
                 int  childIdx = c - 'A';
@@ -184,8 +185,12 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_dict_s(EnigmaCrackParams* cfg, const char* 
                     }
                 }
                 node = node->children[childIdx];
+                letters++;
             }
-            node->value = 1;
+            // A line with no letters (e.g. "123") is not a word
+            if (letters > 0) {
+                node->value = 1;
+            }
         }
 
         if (idx < length && s[idx] == '\n') {
@@ -240,15 +245,18 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_ngrams(EnigmaCrackParams* cfg, const char* 
     size_t tableSize = (size_t) 1 << (5 * n);
     float  unseen    = log10f(0.01f / (float) charCount);
 
-    cfg->ngrams      = malloc(tableSize * sizeof(float));
-    if (!cfg->ngrams) {
+    float* table     = malloc(tableSize * sizeof(float));
+    if (!table) {
         fclose(f);
-        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+        return ENIGMA_ERROR("%s", "Out of memory");
     }
     for (size_t i = 0; i < tableSize; i++) {
-        cfg->ngrams[i] = unseen;
+        table[i] = unseen;
     }
 
+    // Replace any table loaded before
+    free(cfg->ngrams);
+    cfg->ngrams        = table;
     cfg->n             = n;
     cfg->ngrams_length = tableSize;
 

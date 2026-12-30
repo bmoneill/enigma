@@ -28,9 +28,44 @@ extern "C" {
  */
 #define ENIGMA_QUADIDX(a, b, c, d) (((a) << 15) | ((b) << 10) | ((c) << 5) | (d))
 
-float enigma_bigram_score(const EnigmaCrackParams*, const char*);
-float enigma_trigram_score(const EnigmaCrackParams*, const char*);
-float enigma_quadgram_score(const EnigmaCrackParams*, const char*);
+/**
+ * @brief Score text using bigram frequencies.
+ *
+ * The text must be at least `cfg->ciphertext_length` characters long. N-grams with a character
+ * outside A-Z are skipped. Text shorter than one n-gram scores 0.
+ *
+ * @param cfg Pointer to the cracking configuration structure.
+ * @param text The text to score.
+ *
+ * @return The total bigram score.
+ */
+float enigma_bigram_score(const EnigmaCrackParams* cfg, const char* text);
+
+/**
+ * @brief Score text using trigram frequencies.
+ *
+ * The text must be at least `cfg->ciphertext_length` characters long. N-grams with a character
+ * outside A-Z are skipped. Text shorter than one n-gram scores 0.
+ *
+ * @param cfg Pointer to the cracking configuration structure.
+ * @param text The text to score.
+ *
+ * @return The total trigram score.
+ */
+float enigma_trigram_score(const EnigmaCrackParams* cfg, const char* text);
+
+/**
+ * @brief Score text using quadgram frequencies.
+ *
+ * The text must be at least `cfg->ciphertext_length` characters long. N-grams with a character
+ * outside A-Z are skipped. Text shorter than one n-gram scores 0.
+ *
+ * @param cfg Pointer to the cracking configuration structure.
+ * @param text The text to score.
+ *
+ * @return The total quadgram score.
+ */
+float enigma_quadgram_score(const EnigmaCrackParams* cfg, const char* text);
 
 #ifdef __cplusplus
 }

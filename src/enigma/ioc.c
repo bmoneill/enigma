@@ -7,30 +7,25 @@
 
 #include "common.h"
 
-/**
- * @brief Score text using Index of Coincidence.
- *
- * This function calculates the Index of Coincidence for the given text and returns
- *
- * @param cfg Pointer to the cracking configuration structure.
- * @param text The text to score.
- */
 EMSCRIPTEN_KEEPALIVE float enigma_ioc_score(const EnigmaCrackParams* cfg, const char* text) {
-    int   freq[26] = { 0 };
-    float total    = 0.0f;
-    int   len      = cfg->ciphertext_length;
+    int    freq[26] = { 0 };
+    float  total    = 0.0f;
+    size_t letters  = 0;
 
-    for (int i = 0; i < len; i++) {
+    for (size_t i = 0; i < cfg->ciphertext_length; i++) {
         if (text[i] < 'A' || text[i] > 'Z') {
             continue;
         }
         freq[text[i] - 'A']++;
+        letters++;
+    }
+    if (letters < 2) {
+        return 0.0f;
     }
 
     for (int i = 0; i < 26; i++) {
         total += (float) freq[i] * (freq[i] - 1);
     }
 
-    float score = total / (float) (len * (len - 1));
-    return score;
+    return total / ((float) letters * (float) (letters - 1));
 }

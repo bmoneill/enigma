@@ -231,11 +231,10 @@ void test_enigma_load_ngrams(void) {
     // 1 EA
     // 50 HE
     // 20 AR
-    int               charCount = 500;
-    char              cwd[1024];
-    EnigmaCrackParams cfg;
+    int  charCount = 500;
+    char cwd[1024];
 
-    int               result = enigma_load_ngrams(&cfg, get_path("bigrams.txt"));
+    int  result = enigma_load_ngrams(&cfg, get_path("bigrams.txt"));
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS, result, success);
     TEST_ASSERT_EQUAL_INT_MESSAGE(2, cfg.n, "Expected n to be 2");
     TEST_ASSERT_NOT_NULL_MESSAGE(cfg.ngrams, "Expected ngrams to be not null");
@@ -271,11 +270,10 @@ void test_enigma_load_ngrams_WithTrigrams(void) {
     // 1 EAC
     // 50 HER
     // 20 ART
-    int               charCount = 500;
-    char              cwd[1024];
-    EnigmaCrackParams cfg;
+    int  charCount = 500;
+    char cwd[1024];
 
-    int               result = enigma_load_ngrams(&cfg, get_path("trigrams.txt"));
+    int  result = enigma_load_ngrams(&cfg, get_path("trigrams.txt"));
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS, result, success);
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, cfg.n, "Expected n to be 3");
     TEST_ASSERT_NOT_NULL_MESSAGE(cfg.ngrams, "Expected ngrams to be not null");
@@ -311,11 +309,10 @@ void test_enigma_load_ngrams_WithQuadgrams(void) {
     // 1 EACH
     // 50 HERA
     // 20 ARTI
-    int               charCount = 500;
-    char              cwd[1024];
-    EnigmaCrackParams cfg;
+    int  charCount = 500;
+    char cwd[1024];
 
-    int               result = enigma_load_ngrams(&cfg, get_path("quadgrams.txt"));
+    int  result = enigma_load_ngrams(&cfg, get_path("quadgrams.txt"));
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS, result, success);
     TEST_ASSERT_EQUAL_INT_MESSAGE(4, cfg.n, "Expected n to be 4");
     TEST_ASSERT_NOT_NULL_MESSAGE(cfg.ngrams, "Expected ngrams to be not null");
@@ -344,7 +341,6 @@ void test_enigma_load_ngrams_WithQuadgrams(void) {
 }
 
 void test_enigma_load_ngrams_UnseenNgramsScoreBelowSeenOnes(void) {
-    EnigmaCrackParams cfg;
     memset(&cfg, 0, sizeof(cfg));
 
     int result = enigma_load_ngrams(&cfg, get_path("trigrams.txt"));
@@ -357,10 +353,18 @@ void test_enigma_load_ngrams_UnseenNgramsScoreBelowSeenOnes(void) {
     free(cfg.ngrams);
 }
 
+void test_enigma_load_ngrams_ReloadReplacesTable(void) {
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_ngrams(&cfg, get_path("bigrams.txt")));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_ngrams(&cfg, get_path("trigrams.txt")));
+    TEST_ASSERT_EQUAL_INT(3, cfg.n);
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_load_ngrams(&cfg, get_path("missing.txt")));
+    TEST_ASSERT_EQUAL_INT_MESSAGE(3, cfg.n, "Expected a failed load to keep the table");
+    free(cfg.ngrams);
+}
+
 void test_enigma_load_ngrams_SkipsInvalidLines(void) {
     // test/data/trigrams_with_bad_lines.txt holds THE, CHA and ART, with a zero count, a
     // bigram, a non-ASCII trigram and an over-long line between them.
-    EnigmaCrackParams cfg;
     memset(&cfg, 0, sizeof(cfg));
 
     int result = enigma_load_ngrams(&cfg, get_path("trigrams_with_bad_lines.txt"));
@@ -381,20 +385,17 @@ void test_enigma_load_ngrams_SkipsInvalidLines(void) {
 }
 
 void test_enigma_load_ngrams_WherePathIsInvalid(void) {
-    EnigmaCrackParams cfg;
-    int               result = enigma_load_ngrams(&cfg, "foo.txt");
+    int result = enigma_load_ngrams(&cfg, "foo.txt");
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE, result, failure);
 }
 
 void test_enigma_load_ngrams_WhereFirstLineIsInvalid(void) {
-    EnigmaCrackParams cfg;
-    int               result = enigma_load_ngrams(&cfg, get_path("ngrams_invalid_first_line.txt"));
+    int result = enigma_load_ngrams(&cfg, get_path("ngrams_invalid_first_line.txt"));
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE, result, failure);
 }
 
 void test_enigma_load_ngrams_WhereNIsInvalid(void) {
-    EnigmaCrackParams cfg;
-    int               result = enigma_load_ngrams(&cfg, get_path("ngrams_invalid_n.txt"));
+    int result = enigma_load_ngrams(&cfg, get_path("ngrams_invalid_n.txt"));
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE, result, failure);
 }
 
