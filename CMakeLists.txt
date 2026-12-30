@@ -26,8 +26,17 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -std=c99 -pedantic -D_DEFAULT_SOURCE -D_BSD_
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Werror -Wall -Wextra -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable -Wno-missing-field-initializers")
 
 function(Enable_Tests)
+  # These must be directory options: a CMAKE_C_FLAGS set in a function is lost when it returns.
+  if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    add_compile_options(--coverage)
+    add_link_options(--coverage)
+    if(NOT WIN32) # MinGW has no sanitizer runtimes
+      set(SANITIZER_FLAGS -fsanitize=address,undefined -fno-sanitize-recover=undefined)
+      add_compile_options(${SANITIZER_FLAGS} -fno-omit-frame-pointer)
+      add_link_options(${SANITIZER_FLAGS})
+    endif()
+  endif()
   if(CMAKE_COMPILER_IS_GNUCC)
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -pg -fprofile-arcs -ftest-coverage -fsanitize=address,undefined -fno-omit-frame-pointer")
     if(NOT WIN32)
       set(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/CMakeModules)
       include(CodeCoverage)
