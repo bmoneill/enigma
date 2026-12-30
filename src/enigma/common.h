@@ -75,7 +75,8 @@
 #endif
 #endif
 
-#ifdef EMSCRIPTEN
+// Emscripten defines __EMSCRIPTEN__; releases before 3.1.70 also defined EMSCRIPTEN
+#if defined(__EMSCRIPTEN__) || defined(EMSCRIPTEN)
 #include <emscripten.h>
 #else
 #ifndef EMSCRIPTEN_KEEPALIVE

@@ -54,51 +54,6 @@ function populateReflectorOptions() {
   reflectorSelect.value = 1;
 }
 
-function populateTaskOptions() {
-  const taskSelect = document.getElementById("task");
-  const taskOptions = [
-    { value: 0, text: "Encrypt" },
-    // { value: 1, text: "Frequency Analysis" },
-    // { value: 2, text: "IoC Analysis" },
-    // { value: 3, text: "N-gram Analysis" },
-  ];
-
-  taskOptions.forEach((option) => {
-    const optionElement = document.createElement("option");
-    optionElement.value = option.value;
-    optionElement.textContent = option.text;
-    taskSelect.appendChild(optionElement);
-  });
-
-  taskSelect.value = 0;
-}
-
-function populateTaskArgumentOptions() {
-  const taskArgumentSelect = document.getElementById("taskArgument");
-  const taskArgumentOptions = [
-    { value: 0, text: "No argument" },
-    { value: 1, text: "Rotors" },
-    { value: 2, text: "Rotor 0" },
-    { value: 3, text: "Rotor 1" },
-    { value: 4, text: "Rotor 2" },
-    { value: 5, text: "Rotor Positions" },
-    { value: 6, text: "Rotor 0 Position" },
-    { value: 7, text: "Rotor 1 Position" },
-    { value: 8, text: "Rotor 2 Position" },
-    { value: 9, text: "Reflector" },
-    { value: 10, text: "Plugboard" },
-  ];
-
-  taskArgumentOptions.forEach((option) => {
-    const optionElement = document.createElement("option");
-    optionElement.value = option.value;
-    optionElement.textContent = option.text;
-    taskArgumentSelect.appendChild(optionElement);
-  });
-
-  taskArgumentSelect.value = 0;
-}
-
 function sanitizeInput(input) {
   return input.toUpperCase().replace(/[^A-Z]/g, "");
 }
@@ -108,7 +63,7 @@ function positionToIndex(value) {
   return /^[A-Za-z]$/.test(value) ? value.toUpperCase().charCodeAt(0) - 65 : -1;
 }
 
-function encrypt() {
+function encrypt(event) {
   event.preventDefault();
 
   const enigma = enigmaAPI.initEnigma();
@@ -132,21 +87,29 @@ function encrypt() {
     Module._enigma_set_rotor(enigma, rotor3, 0) ||
     Module._enigma_set_rotor_index(enigma, 0, rotor3Idx) ||
     Module._enigma_set_reflector(enigma, reflector) ||
-    enigmaAPI.setPlugboard(enigma, sanitizeInput(plugboard));
+    enigmaAPI.setPlugboard(enigma, sanitizeInput(plugboard)) ||
+    Module._enigma_validate_config(enigma);
 
-  outputElement.value = failed
-    ? "Invalid settings: check the rotor positions and plugboard pairs."
-    : enigmaAPI.encodeString(enigma, sanitizeInput(plaintext));
+  let output;
+  if (failed) {
+    output =
+      "Invalid settings: use three different rotors, a letter for each start position, " +
+      "and plugboard pairs that do not repeat a letter.";
+  } else {
+    output = enigmaAPI.encodeString(enigma, sanitizeInput(plaintext));
+    if (output === null) {
+      output = "The message could not be encrypted.";
+    } else if (output === "") {
+      output = "Enter a message with at least one letter.";
+    }
+  }
+  outputElement.value = output;
   outputDiv.style.visibility = "visible";
-  Module._free(enigma);
+  enigmaAPI.freeEnigma(enigma);
 }
 
 populateRotorOptions();
 populateReflectorOptions();
-
-// TODO support analysis in demo
-// populateTaskOptions();
-//populateTaskArgumentOptions();
 
 var form = document.getElementById("inputForm");
 form.addEventListener("submit", encrypt);

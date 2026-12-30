@@ -17,11 +17,11 @@
         <div class="container py-4">
             <h1 class="mb-4">Enigma Demo</h1>
             <p>
-                Enter settings and message below. Task arguments are ignored
-                when encrypting/decrypting. If not encrypting/decrypting and a
-                task argument is provided, all potential settings for the given
-                argument will be analyzed. If not, analysis will be performed
-                only on the exact settings provided.
+                Choose a three-rotor Enigma's settings and enter a message.
+                Only its letters are encrypted, and the output is in upper
+                case. The Enigma is symmetric: encrypt the output with the same
+                settings to get the message back. The cracking tools are in
+                <a href="https://github.com/bmoneill/enigma">the repository</a>.
             </p>
             <form id="inputForm" onsubmit="return false">
                 <div class="inputFormSection">
@@ -128,32 +128,6 @@
                         </div>
                     </div>
                     <br />
-                    <!--
-                    <div class="row g-3">
-                        <div class="col-12 col-md-3">
-                            <select
-                                id="task"
-                                class="form-select"
-                                aria-label="task"
-                            >
-                                <option value="" selected disabled>
-                                    Choose task
-                                </option>
-                            </select>
-                        </div>
-                        <div class="col-12 col-md-3">
-                            <select
-                                id="taskArgument"
-                                class="form-select"
-                                aria-label="task-argument"
-                            >
-                                <option value="" selected disabled>
-                                    Choose task argument
-                                </option>
-                            </select>
-                        </div>
-                    </div>
-                    -->
                 </div>
                 <br />
                 <div class="row g-3">

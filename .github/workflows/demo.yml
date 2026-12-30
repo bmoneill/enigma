@@ -3,16 +3,40 @@ name: Demo
 on:
   push:
     branches: [main]
-
+  pull_request:
   workflow_dispatch:
 
+env:
+  EM_VERSION: 6.0.4
+
 jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Emscripten
+        uses: mymindstorm/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
+        with:
+          version: ${{ env.EM_VERSION }}
+
+      - name: Build the demo
+        run: ./build_webdemo.sh build/webdemo
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webdemo
+          path: build/webdemo
+
   deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
       - name: Updating website.
-        uses: appleboy/ssh-action@master
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
           host: oneill.sh
           username: www
@@ -20,10 +44,13 @@ jobs:
           passphrase: ${{ secrets.wwwpass }}
           port: 22
           script: |
+            set -eu
             cd enigma
-            git stash
-            git pull --force origin main
-            emcc -O3 -s WASM=1 -s EXPORTED_RUNTIME_METHODS='["cwrap"]' -s EXPORTED_FUNCTIONS='["_malloc", "_free", "stringToUTF8", "UTF8ToString"]' -s ALLOW_MEMORY_GROWTH=1 -I src/enigma/ src/enigma/*.c
+            # Build exactly the commit that was pushed; the build writes no tracked files
+            git fetch origin main
+            git checkout --force --detach ${{ github.sha }}
+            out=$(mktemp -d)
+            trap 'rm -rf "$out"' EXIT
+            ./build_webdemo.sh "$out"
             mkdir -p /var/www/html/apps/enigma
-            mv a.out.js a.out.wasm /var/www/html/apps/enigma
-            mv webdemo/* /var/www/html/apps/enigma/
+            cp "$out"/* /var/www/html/apps/enigma/

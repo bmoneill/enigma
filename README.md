@@ -98,6 +98,8 @@ same key as was used to create it.
 - A C99 compiler
 - [CMake](https://cmake.org) 3.31.6 or later
 - [Ruby](https://www.ruby-lang.org) (only to build the tests)
+- [Emscripten](https://emscripten.org/docs/getting_started/downloads.html) (only
+  for the web demo; tested with 6.0.4)
 - WSL or [MinGW](https://www.mingw-w64.org) (Windows only)
 
 ### Building and Installing
@@ -113,12 +115,18 @@ cmake --install build
 
 ### Building the Web Demo
 
-This only works on Linux and macOS.
+This needs Emscripten (`emcc`) and a POSIX shell (Linux, macOS or WSL). The
+script compiles the library itself, so CMake is not needed. It writes the demo
+to `build/webdemo` (or the directory given), which must be served over HTTP
+rather than opened as a file:
 
 ```shell
-# build the library first!
 ./build_webdemo.sh
+python3 -m http.server -d build/webdemo
 ```
+
+Then open <http://localhost:8000>. The demo encrypts with three-rotor settings;
+cracking is only in the command-line tools.
 
 ## Tutorial: Cracking a Key
 

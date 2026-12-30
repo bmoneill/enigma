@@ -30,6 +30,14 @@ const enigmaAPI = {
   },
 
   /**
+   * Free an Enigma struct made by initEnigma.
+   * @param {*} ptr A pointer to an Enigma struct
+   */
+  freeEnigma: (ptr) => {
+    Module._enigma_free(ptr);
+  },
+
+  /**
    * Print the configuration of an Enigma struct to the console.
    * @param {*} ptr A pointer to an Enigma struct
    */
@@ -46,16 +54,19 @@ const enigmaAPI = {
   /**
    * Encode a string using an Enigma struct.
    * @param {*} ptr A pointer to an Enigma struct
-   * @param {*} str The string to encode
-   * @returns The encoded string
+   * @param {*} str The string to encode: upper-case letters A-Z only
+   * @returns The encoded string, or null if the library rejects it
    */
   encodeString: (ptr, str) => {
+    if (!/^[A-Z]*$/.test(str)) {
+      return null; // the library takes letters A-Z only, and one byte each
+    }
     const bufSize = str.length + 1;
     const inputBuf = Module._malloc(bufSize);
     const outputBuf = Module._malloc(bufSize);
     Module.stringToUTF8(str, inputBuf, bufSize);
-    Module._enigma_encode_string(ptr, inputBuf, outputBuf, bufSize - 1);
-    const result = Module.UTF8ToString(outputBuf);
+    const failed = Module._enigma_encode_string(ptr, inputBuf, outputBuf, str.length);
+    const result = failed ? null : Module.UTF8ToString(outputBuf);
     Module._free(inputBuf);
     Module._free(outputBuf);
     return result;
@@ -64,11 +75,13 @@ const enigmaAPI = {
    * Set the plugboard of an Enigma struct.
    * @param {*} ptr A pointer to an Enigma struct
    * @param {*} plugboard The plugboard pairs (e.g. "ABCD")
-   * @returns 0 on success, nonzero if the pairs are invalid
+   * @returns 0 on success, nonzero if the pairs are invalid (odd length, repeated letter)
    */
   setPlugboard: (ptr, plugboard) => {
-    const plugboardPtr = Module._malloc(plugboard.length + 1);
-    Module.stringToUTF8(plugboard, plugboardPtr, plugboard.length + 1);
+    // stringToUTF8 writes up to 4 bytes per character, plus the terminating NUL
+    const bufSize = 4 * plugboard.length + 1;
+    const plugboardPtr = Module._malloc(bufSize);
+    Module.stringToUTF8(plugboard, plugboardPtr, bufSize);
     const result = Module._enigma_set_plugboard(ptr, plugboardPtr);
     Module._free(plugboardPtr);
     return result;
