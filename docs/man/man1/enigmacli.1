@@ -3,7 +3,7 @@
 enigmacli \- CLI Enigma simulator
 .SH SYNOPSIS
 .B enigmacli
-[-q] [-r] [-w \fIrotors\fP] [-p \fIpositions\fP] [-u \fIreflector\fP] [-s \fIplugboard\fP]
+[-q] [-r] [-w \fIrotors\fP] [-p \fIpositions\fP] [-R \fIrings\fP] [-u \fIreflector\fP] [-s \fIplugboard\fP]
 .br
 .B enigmacli
 -h | -v
@@ -13,7 +13,8 @@ passing everything else through. It prints the settings to standard error first,
 The Enigma is symmetric, so the same settings decrypt\.
 .PP
 Rotors and positions are listed left to right, as in historical key sheets: the last one is the right-hand (fast) rotor\.
-For an M4, list Beta or Gamma first and use reflector B-thin or C-thin\. Ring settings are not supported\.
+For an M4, list Beta or Gamma first and use reflector B-thin or C-thin\.
+Without -R every ring is at A (01)\.
 Invalid settings are reported and the exit status is 1\.
 .SH OPTIONS
 .TP
@@ -22,6 +23,9 @@ Rotors (Walzen), left to right (e\.g\. \fB'I II III'\fP or \fB'Beta II IV I'\fP)
 .TP
 .B -p positions
 Start position of each rotor, left to right (e\.g\. \fB'ABC'\fP)\.
+.TP
+.B -R rings
+Ring settings (Ringstellung), left to right, as letters (\fB'BUL'\fP) or numbers (\fB'2 21 12'\fP)\.
 .TP
 .B -u reflector
 Reflector (Umkehrwalze): A, B, C, or B-thin or C-thin for an M4\.

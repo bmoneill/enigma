@@ -37,11 +37,11 @@ int enigma_error_message(const char* func, const char* format, ...);
  * @brief Load an Enigma machine configuration from a string.
  *
  * The configuration string should be in the format:
- * "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD",
- * as produced by enigma_print_config(). All four fields are required. See
+ * "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD" or "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD|RINGS",
+ * as produced by enigma_print_config(). Without RINGS, every ring is set to A (01). See
  * enigma_load_rotor_config(), enigma_load_rotor_positions(),
- * enigma_load_reflector_config() and enigma_load_plugboard_config() for the
- * format of each field. Rotors and positions are given left to right. The
+ * enigma_load_reflector_config(), enigma_load_plugboard_config() and
+ * enigma_load_ring_settings() for the format of each field. Rotors and positions are given left to right. The
  * combination must also pass enigma_validate_config(), so for example a Greek
  * wheel needs a thin reflector.
  *
@@ -57,7 +57,8 @@ int enigma_load_config(Enigma* enigma, const char* s);
  * @brief Print the current Enigma machine configuration to out.
  *
  * The format is "ROTORS|POSITIONS|REFLECTOR|PLUGBOARD", with rotors and positions listed left to
- * right. It can be read back with enigma_load_config().
+ * right. If any ring is not at A, "|RINGS" follows, one letter per rotor. It can be read back with
+ * enigma_load_config().
  *
  * @param enigma Pointer to the Enigma machine instance.
  * @param out    Buffer to store the configuration string (64 bytes is enough for the built-in
@@ -158,6 +159,22 @@ int enigma_load_plugboard_config(Enigma* enigma, const char* s);
  * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
  */
 int enigma_load_reflector_config(Enigma* enigma, const char* s);
+
+/**
+ * @brief Load ring settings (Ringstellung) from a string.
+ *
+ * The string holds one setting per rotor, listed left to right like the rotors, either as letters
+ * with nothing between them (e.g. "BUL") or as numbers from 1 to 26 separated by spaces, as on
+ * key sheets (e.g. "02 21 12"). Load the rotors first, so that their number is known.
+ *
+ * On failure the Enigma is left unchanged.
+ *
+ * @param enigma Pointer to the Enigma machine instance.
+ * @param s      String representing the ring settings.
+ *
+ * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
+ */
+int enigma_load_ring_settings(Enigma* enigma, const char* s);
 
 /**
  * @brief Load rotor configuration from a string.

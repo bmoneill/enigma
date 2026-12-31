@@ -37,13 +37,14 @@ It simulates the three-rotor Enigma I and M3 with rotors I-VIII, reflectors A, B
 and C, and a plugboard, and the four-rotor M4 with the Beta and Gamma wheels and
 the thin reflectors. It also supports cracking ciphertext utilizing Index of
 Coincidence and n-gram analysis. See [Limitations](#limitations) for
-what is not covered, notably ring settings.
+what is not covered.
 
 An online [demo](https://oneill.sh/apps/enigma) is available.
 
 ## Features
 
 - [x] Simulate the Enigma I and M3 (rotors I-VIII, reflectors A, B and C, plugboard)
+- [x] Ring settings (Ringstellung) for simulation
 - [x] Simulate the Enigma M4 (Beta or Gamma, then three of rotors I-VIII, with reflector
       B-thin or C-thin)
 - [x] Cracking tools for ciphertext using Index of Coincidence and n-gram analysis
@@ -55,8 +56,9 @@ An online [demo](https://oneill.sh/apps/enigma) is available.
 
 ### Limitations
 
-- **No ring settings (Ringstellung).** Every ring is fixed at A (01), so messages
-  sent with other ring settings cannot be simulated or cracked directly.
+- **Cracking does not cover ring settings (Ringstellung).** The library and
+  `enigmacli` simulate them, but `enigmacrack` assumes every ring is at A (01)
+  and does not search them.
 - **Cracking an M4 is slow.** The `all` target searches real M4 keys when `-w`
   lists a Greek wheel first, but that covers about 35 times as many settings as
   a three-rotor search. A four-rotor setting from rotors I-VIII with reflector

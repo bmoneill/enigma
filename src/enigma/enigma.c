@@ -37,9 +37,18 @@ EMSCRIPTEN_KEEPALIVE char               enigma_encode(Enigma* enigma, int c) {
     // Plugboard
     c = enigma_substitute(enigma->plugboard, c + 'A') - 'A';
 
+    // How far each rotor's wiring is turned: its position less its ring setting
+    int offsets[ENIGMA_MAX_ROTOR_COUNT];
+    for (int i = 0; i < enigma->rotor_count; i++) {
+        offsets[i] = enigma->rotor_indices[i] - enigma->ring_settings[i];
+        if (offsets[i] < 0) {
+            offsets[i] += ENIGMA_ALPHA_SIZE;
+        }
+    }
+
     // Rotors
     for (int i = 0; i < enigma->rotor_count; i++) {
-        c = enigma_rotor_pass_forward(enigma->rotors[i], enigma->rotor_indices[i], c);
+        c = enigma_rotor_pass_forward(enigma->rotors[i], offsets[i], c);
     }
 
     // Reflector
@@ -47,7 +56,7 @@ EMSCRIPTEN_KEEPALIVE char               enigma_encode(Enigma* enigma, int c) {
 
     // Rotors in reverse
     for (int i = enigma->rotor_count - 1; i >= 0; i--) {
-        c = enigma_rotor_pass_reverse(enigma->rotors[i], enigma->rotor_indices[i], c);
+        c = enigma_rotor_pass_reverse(enigma->rotors[i], offsets[i], c);
     }
 
     // Plugboard again
@@ -81,6 +90,7 @@ EMSCRIPTEN_KEEPALIVE int enigma_init_rotors(Enigma* enigma, const EnigmaRotor* r
         return ENIGMA_FAILURE;
     }
     enigma->rotor_flag = 0;
+    memset(enigma->ring_settings, 0, sizeof(enigma->ring_settings));
     for (int i = 0; i < count; i++) {
         enigma->rotors[i] = &rotors[i];
     }
@@ -104,6 +114,7 @@ EMSCRIPTEN_KEEPALIVE int enigma_init_default_config(Enigma* enigma) {
     enigma->rotor_indices[2] = 0;
     enigma->rotor_indices[3] = 0;
     enigma->rotor_flag       = 0;
+    memset(enigma->ring_settings, 0, sizeof(enigma->ring_settings));
     memset(enigma->plugboard, 0, 27);
     return ENIGMA_SUCCESS;
 }
@@ -193,6 +204,9 @@ EMSCRIPTEN_KEEPALIVE int  enigma_validate_config(const Enigma* enigma) {
         }
         if (enigma->rotor_indices[i] < 0 || enigma->rotor_indices[i] >= ENIGMA_ALPHA_SIZE) {
             return ENIGMA_ERROR("Rotor %s is at an invalid position", rotor->name);
+        }
+        if (enigma->ring_settings[i] < 0 || enigma->ring_settings[i] >= ENIGMA_ALPHA_SIZE) {
+            return ENIGMA_ERROR("Rotor %s has an invalid ring setting", rotor->name);
         }
         for (int j = 0; j < i; j++) {
             if (enigma->rotors[j] == rotor) {
@@ -287,6 +301,22 @@ EMSCRIPTEN_KEEPALIVE int enigma_get_rotor_index(const Enigma* enigma, int rotor)
         return ENIGMA_FAILURE;
     }
     return enigma->rotor_indices[rotor];
+}
+
+EMSCRIPTEN_KEEPALIVE int enigma_get_ring_setting(const Enigma* enigma, int rotor) {
+    if (!enigma || rotor < 0 || rotor >= enigma->rotor_count) {
+        return ENIGMA_FAILURE;
+    }
+    return enigma->ring_settings[rotor];
+}
+
+EMSCRIPTEN_KEEPALIVE int enigma_set_ring_setting(Enigma* enigma, int rotor, int ring) {
+    if (!enigma || rotor < 0 || rotor >= enigma->rotor_count || ring < 0
+        || ring >= ENIGMA_ALPHA_SIZE) {
+        return ENIGMA_FAILURE;
+    }
+    enigma->ring_settings[rotor] = ring;
+    return ENIGMA_SUCCESS;
 }
 
 EMSCRIPTEN_KEEPALIVE int enigma_set_plugboard(Enigma* enigma, const char* s) {

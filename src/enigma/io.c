@@ -44,28 +44,31 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_config(Enigma* enigma, const char* s) {
     strcpy(buf, s);
 
     /* Not strtok(), which would skip empty fields */
-    char* fields[4];
+    char* fields[5];
     int   count = 0;
     for (char* field = buf; field; count++) {
         char* end = strchr(field, '|');
         if (end) {
             *end++ = '\0';
         }
-        if (count < 4) {
+        if (count < 5) {
             fields[count] = field;
         }
         field = end;
     }
-    if (count != 4) {
-        return ENIGMA_ERROR("Expected ROTORS|POSITIONS|REFLECTOR|PLUGBOARD: %s", s);
+    if (count != 4 && count != 5) {
+        return ENIGMA_ERROR("Expected ROTORS|POSITIONS|REFLECTOR|PLUGBOARD[|RINGS]: %s", s);
     }
 
     /* The loaders report what is wrong with their field */
     Enigma parsed = *enigma;
+    memset(parsed.ring_settings, 0, sizeof(parsed.ring_settings));
     if (enigma_load_rotor_config(&parsed, fields[0])
         || enigma_load_rotor_positions(&parsed, fields[1])
         || enigma_load_reflector_config(&parsed, fields[2])
-        || enigma_load_plugboard_config(&parsed, fields[3]) || enigma_validate_config(&parsed)) {
+        || enigma_load_plugboard_config(&parsed, fields[3])
+        || (count == 5 && enigma_load_ring_settings(&parsed, fields[4]))
+        || enigma_validate_config(&parsed)) {
         return ENIGMA_FAILURE;
     }
 
@@ -361,6 +364,53 @@ EMSCRIPTEN_KEEPALIVE int enigma_load_reflector_config(Enigma* enigma, const char
     return ENIGMA_ERROR("Unknown reflector: %s", s);
 }
 
+EMSCRIPTEN_KEEPALIVE int enigma_load_ring_settings(Enigma* enigma, const char* s) {
+    if (!enigma || !s) {
+        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
+    }
+    if (enigma->rotor_count < 1 || enigma->rotor_count > ENIGMA_MAX_ROTOR_COUNT) {
+        return ENIGMA_ERROR("%s", "Cannot load ring settings without rotors");
+    }
+
+    int         count = enigma->rotor_count;
+    int         rings[ENIGMA_MAX_ROTOR_COUNT]; // left to right
+    int         found = 0;
+
+    const char* p     = s + strspn(s, " ");
+    if (isdigit((unsigned char) *p)) {
+        while (*p && found < count) {
+            size_t len  = strcspn(p, " ");
+            int    ring = 0;
+            for (size_t i = 0; i < len && ring <= ENIGMA_ALPHA_SIZE; i++) {
+                ring = isdigit((unsigned char) p[i]) ? ring * 10 + (p[i] - '0')
+                                                     : ENIGMA_ALPHA_SIZE + 1;
+            }
+            if (ring < 1 || ring > ENIGMA_ALPHA_SIZE) {
+                return ENIGMA_ERROR("Ring settings must be numbers from 1 to 26: %s", s);
+            }
+            rings[found++] = ring - 1;
+            p += len;
+            p += strspn(p, " ");
+        }
+    } else {
+        for (p = s; *p && found < count; p++) {
+            char c = (char) toupper((unsigned char) *p);
+            if (c < 'A' || c > 'Z') {
+                return ENIGMA_ERROR("Ring settings must be letters or numbers: %s", s);
+            }
+            rings[found++] = c - 'A';
+        }
+    }
+    if (found != count || *p) {
+        return ENIGMA_ERROR("Expected %d ring settings, one per rotor: %s", count, s);
+    }
+
+    for (int i = 0; i < count; i++) {
+        enigma->ring_settings[i] = rings[count - 1 - i];
+    }
+    return ENIGMA_SUCCESS;
+}
+
 EMSCRIPTEN_KEEPALIVE int enigma_load_rotor_config(Enigma* enigma, const char* s) {
     if (!enigma || !s) {
         return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
@@ -454,10 +504,23 @@ EMSCRIPTEN_KEEPALIVE void enigma_print_config(const Enigma* enigma, char* out) {
     for (int i = rotorCount - 1; i >= 0; i--) {
         out[len++] = (char) (enigma->rotor_indices[i] + 'A');
     }
-    sprintf(out + len,
-            "|%s|%.26s",
-            enigma->reflector->name,
-            enigma->plugboard[0] == '\0' ? "None" : enigma->plugboard);
+    len += sprintf(out + len,
+                   "|%s|%.26s",
+                   enigma->reflector->name,
+                   enigma->plugboard[0] == '\0' ? "None" : enigma->plugboard);
+
+    // Ring settings are printed only when one is not at A
+    int rings = 0;
+    for (int i = 0; i < rotorCount; i++) {
+        rings |= enigma->ring_settings[i];
+    }
+    if (rings) {
+        out[len++] = '|';
+        for (int i = rotorCount - 1; i >= 0; i--) {
+            out[len++] = (char) (enigma->ring_settings[i] + 'A');
+        }
+        out[len] = '\0';
+    }
 }
 
 /* Compare the first `len` characters of `s` with a rotor or reflector name, ignoring case. */

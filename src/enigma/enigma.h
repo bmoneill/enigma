@@ -33,7 +33,11 @@ extern "C" {
  * The plugboard is represented as a string of character pairs, where each
  * pair indicates two letters that are swapped during encoding.
  *
- * Slot 0 of `rotors` and `rotor_indices` is the right-most (fast) rotor, the first one the
+ * The ring settings (Ringstellung) turn each rotor's wiring against its alphabet ring: 0 is A
+ * (01), 25 is Z (26). They do not move the notches, which belong to the alphabet ring, so stepping
+ * depends only on `rotor_indices`.
+ *
+ * Slot 0 of `rotors`, `rotor_indices` and `ring_settings` is the right-most (fast) rotor, the first one the
  * signal passes through. This is the reverse of the conventional left-to-right notation used by
  * the configuration strings in io.h.
  *
@@ -42,6 +46,7 @@ extern "C" {
 typedef struct {
     const EnigmaRotor* rotors[4]; //!< Rotors in use, right-most (fast) rotor first.
     int rotor_indices[4]; //!< Current rotor positions (0-25), right-most rotor first.
+    int ring_settings[4]; //!< Ring settings (0-25), right-most rotor first.
     int rotor_flag; //!< Flag indicating rotor behavior.
     int rotor_count; //!< Number of rotors in use.
     const EnigmaReflector* reflector; //!< Pointer to reflector configuration.
@@ -105,6 +110,7 @@ int enigma_init_rotors(Enigma* enigma, const EnigmaRotor* rotors, int count);
  * - Reflector: UKW-B
  * - Rotors: I, II, III (left to right)
  * - Rotor positions: A, A, A
+ * - Ring settings: A, A, A
  * - Empty plugboard
  *
  * The unused fourth slot is set to rotor IV at position A, so that it is valid if the rotor count
@@ -147,7 +153,7 @@ void enigma_free(Enigma* enigma);
  * @brief Check that an Enigma machine's settings are complete and consistent.
  *
  * The setters and loaders check one setting at a time; this checks the combination:
- * - 3 or 4 different rotors, each at a position from 0 to 25, and a reflector.
+ * - 3 or 4 different rotors, each with a position and ring setting from 0 to 25, and a reflector.
  * - A Greek wheel (Beta or Gamma) only as the left-most of four rotors (slot 3), and only with a
  *   thin reflector; a thin reflector only with a Greek wheel. This is how the M4 was built.
  *   Four rotors from I-VIII with reflector A, B or C are also allowed, although no historical
@@ -257,6 +263,15 @@ int enigma_get_rotor_flag(const Enigma* enigma);
 int enigma_get_rotor_index(const Enigma* enigma, int rotor);
 
 /**
+ * @brief Get the ring setting of a rotor.
+ *
+ * @param enigma Pointer to the Enigma machine.
+ * @param rotor Slot of the rotor (0 is the right-most rotor), below the rotor count.
+ * @return Ring setting (0-25), or ENIGMA_FAILURE if an argument is invalid.
+ */
+int enigma_get_ring_setting(const Enigma* enigma, int rotor);
+
+/**
  * @brief Set the plugboard configuration.
  *
  * This function sets the plugboard configuration based on the provided string.
@@ -326,6 +341,16 @@ int enigma_set_rotor_flag(Enigma* enigma, int flag);
  * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
  */
 int enigma_set_rotor_index(Enigma* enigma, int rotor, int index);
+
+/**
+ * @brief Set the ring setting of a rotor.
+ *
+ * @param enigma Pointer to the Enigma machine.
+ * @param rotor Slot of the rotor (0 is the right-most rotor), below the rotor count.
+ * @param ring Ring setting, 0 (A, 01) to 25 (Z, 26).
+ * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
+ */
+int enigma_set_ring_setting(Enigma* enigma, int rotor, int ring);
 
 #ifdef __cplusplus
 }
