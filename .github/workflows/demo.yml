@@ -35,22 +35,21 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: webdemo
+          path: webdemo
+
+      # Copy what the build job made, so the server needs no Emscripten or Node
       - name: Updating website.
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
           host: oneill.sh
           username: www
           key: ${{ secrets.wwwssh }}
           passphrase: ${{ secrets.wwwpass }}
           port: 22
-          script: |
-            set -eu
-            cd enigma
-            # Build exactly the commit that was pushed; the build writes no tracked files
-            git fetch origin main
-            git checkout --force --detach ${{ github.sha }}
-            out=$(mktemp -d)
-            trap 'rm -rf "$out"' EXIT
-            ./build_webdemo.sh "$out"
-            mkdir -p /var/www/html/apps/enigma
-            cp "$out"/* /var/www/html/apps/enigma/
+          source: webdemo/*
+          target: /var/www/html/apps/enigma
+          strip_components: 1
+          overwrite: true
