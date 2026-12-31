@@ -32,6 +32,8 @@ The first versioned release, after an audit of the whole repository.
   plugboard, multi-threaded with OpenMP.
 - The `dict` cracking method, `-t`, `-o`, `-h` and `-v` in `enigmacrack`, and
   `search`, known-plaintext and X-separated settings in its shell.
+- Ring settings (Ringstellung) in the library and `enigmacli` (`-R`).
+  `enigmacrack` does not search them.
 - A CMake package (`find_package(enigma)`), a pkg-config file, the static
   library in the install, and C++ support in the headers.
 

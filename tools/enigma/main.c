@@ -31,7 +31,8 @@ int         main(int argc, char* argv[]) {
 
     // Parse command line options
     char* rotorpos = NULL;
-    while ((opt = getopt(argc, argv, "s:p:u:w:rqhv")) != -1) {
+    char* rings    = NULL;
+    while ((opt = getopt(argc, argv, "s:p:u:w:R:rqhv")) != -1) {
         switch (opt) {
         case 's':
             if (enigma_load_plugboard_config(&enigma, optarg))
@@ -39,6 +40,9 @@ int         main(int argc, char* argv[]) {
             break;
         case 'p':
             rotorpos = optarg;
+            break;
+        case 'R':
+            rings = optarg;
             break;
         case 'u':
             if (enigma_load_reflector_config(&enigma, optarg))
@@ -73,6 +77,11 @@ int         main(int argc, char* argv[]) {
     }
 
     if (rotorpos && enigma_load_rotor_positions(&enigma, rotorpos)) {
+        usage_error(argv[0]);
+    }
+
+    // Like the positions, these need the number of rotors, so they are loaded after -w
+    if (rings && enigma_load_ring_settings(&enigma, rings)) {
         usage_error(argv[0]);
     }
 
@@ -127,7 +136,8 @@ static void usage_error(const char* argv0) {
  */
 static void print_usage(FILE* out, const char* argv0) {
     fprintf(out,
-            "Usage: %s [-q] [-r] [-w rotors] [-p positions] [-u reflector] [-s plugboard]\n",
+            "Usage: %s [-q] [-r] [-w rotors] [-p positions] [-R rings]\n"
+            "       [-u reflector] [-s plugboard]\n",
             argv0);
     fprintf(out, "       %s -h | -v\n\n", argv0);
     fprintf(out, "Encrypts (or decrypts) standard input to standard output. The settings are\n");
@@ -135,6 +145,8 @@ static void print_usage(FILE* out, const char* argv0) {
     fprintf(out, "Options:\n");
     fprintf(out, "  -w rotors      Rotors (Walzen), left to right (e.g. 'I II III')\n");
     fprintf(out, "  -p positions   Start position of each rotor, left to right (e.g. 'ABC')\n");
+    fprintf(out,
+            "  -R rings       Ring settings (Ringstellung), left to right ('BUL' or '2 21 12')\n");
     fprintf(out, "  -u reflector   Reflector (Umkehrwalze) (e.g. 'B')\n");
     fprintf(out, "  -s plugboard   Plugboard (Steckerbrett) pairs (e.g. 'ABCDEF')\n");
     fprintf(out, "  -r             Random settings (printed to standard error)\n");

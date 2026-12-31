@@ -485,6 +485,54 @@ void test_enigma_load_rotor_config_WithInvalidRotors_ChangesNothing(void) {
     }
 }
 
+void test_enigma_load_ring_settings(void) {
+    char buf[64];
+
+    // Letters or numbers, left to right
+    const char* inputs[] = { "BUL", "bul", "2 21 12", " 02  21 12 " };
+    for (int i = 0; i < 4; i++) {
+        enigma_load_config(&enigma, "I II III|AAA|B|None");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS,
+                                      enigma_load_ring_settings(&enigma, inputs[i]),
+                                      inputs[i]);
+        enigma_print_config(&enigma, buf);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("I II III|AAA|B|None|BUL", buf, inputs[i]);
+    }
+
+    const char* invalid[] = { "",          "BU",    "BULL",   "B1L",    "B U L",          "2 21",
+                              "2 21 12 1", "0 1 1", "1 1 27", "1 1 2x", "1 1 99999999999" };
+    for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++) {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_FAILURE,
+                                      enigma_load_ring_settings(&enigma, invalid[i]),
+                                      invalid[i]);
+    }
+    enigma_print_config(&enigma, buf);
+    TEST_ASSERT_EQUAL_STRING("I II III|AAA|B|None|BUL", buf);
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_load_ring_settings(NULL, "AAA"));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_load_ring_settings(&enigma, NULL));
+    enigma.rotor_count = 0;
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_load_ring_settings(&enigma, "AAA"));
+}
+
+/* A configuration without ring settings means every ring is at A */
+void test_enigma_load_config_RingSettings(void) {
+    char        buf[64];
+    const char* longest = "Gamma VIII VII VI|ZZZZ|C-thin|ABCDEFGHIJKLMNOPQRSTUVWXYZ|ZZZZ";
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_config(&enigma, longest));
+    enigma_print_config(&enigma, buf);
+    TEST_ASSERT_EQUAL_STRING(longest, buf);
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_config(&enigma, "I II III|AAA|B|None"));
+    enigma_print_config(&enigma, buf);
+    TEST_ASSERT_EQUAL_STRING("I II III|AAA|B|None", buf);
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_load_config(&enigma, "I II III|AAA|B|None|AA"));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE,
+                          enigma_load_config(&enigma, "I II III|AAA|B|None|AAA|AAA"));
+}
+
 void test_enigma_load_rotor_positions(void) {
     enigma.rotor_count = 3;
 

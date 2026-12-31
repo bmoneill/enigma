@@ -161,6 +161,60 @@ void test_enigma_encode_string_M4WithGreekWheelAtAMatchesThreeRotorMachine(void)
     }
 }
 
+/* Ring settings, with expected text from an independent model */
+void test_enigma_encode_string_MatchesRingSettingReferenceVectors(void) {
+    // clang-format off
+    static const struct {
+        const char* config;
+        const char* ciphertext;
+    } vectors[] = {
+        { "I II III|ADU|B|None|FMZ",
+          "CFWFCZXNUGUFTDQVDBZVZVZZWCSGOTQTFXCZFAJXDRHVFKLHYYFGNOVTRQQQNICGGSTONL" },
+        { "VI VIII III|YLZ|C|AVBSCG|QZC",
+          "KMVRNZGHPJJRGMKWSNYYLYIGCOLUNNBKGBJDOMZVYDIXVMESSLITGFNYIAMSYWISELWWLY" },
+        { "Beta II IV I|VJNA|B-thin|ATBLDF|CDEF",
+          "RUKRFYOOHESMCQUBBWRCMFHPXKIYGQAQHMHPIUBFWFBDDKYYKLGYQYHJVFPYSSTUFJSGEN" },
+    };
+    // clang-format on
+    const char* plaintext = "THEQUICKBROWNFOXJUMPSOVERTHELAZYDOG"
+                            "THEQUICKBROWNFOXJUMPSOVERTHELAZYDOG";
+    char        output[71];
+
+    for (size_t i = 0; i < sizeof(vectors) / sizeof(vectors[0]); i++) {
+        TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_load_config(&enigma, vectors[i].config));
+        enigma_encode_string(&enigma, plaintext, output, 70);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(vectors[i].ciphertext, output, vectors[i].config);
+    }
+}
+
+/* The start of a message sent in July 1941, during Operation Barbarossa */
+void test_enigma_encode_string_DecryptsHistoricalMessageWithRingSettings(void) {
+    const char* ciphertext = "EDPUDNRGYSZRCXNUYTPOMRMBOFKTBZREZKMLXLVEFGUEY";
+    char        output[46];
+
+    enigma_load_config(&enigma, "II IV V|BLA|B|AVBSCGDLFUHZINKMOWRX|BUL");
+    enigma_encode_string(&enigma, ciphertext, output, 45);
+    TEST_ASSERT_EQUAL_STRING("AUFKLXABTEILUNGXVONXKURTINOWAXKURTINOWAXNORDW", output);
+}
+
+void test_enigma_ring_settings(void) {
+    enigma_init_default_config(&enigma);
+    TEST_ASSERT_EQUAL_INT(0, enigma_get_ring_setting(&enigma, 0));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_SUCCESS, enigma_set_ring_setting(&enigma, 2, 25));
+    TEST_ASSERT_EQUAL_INT(25, enigma_get_ring_setting(&enigma, 2));
+
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_set_ring_setting(NULL, 0, 0));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_set_ring_setting(&enigma, 3, 0));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_set_ring_setting(&enigma, -1, 0));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_set_ring_setting(&enigma, 0, 26));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_set_ring_setting(&enigma, 0, -1));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_get_ring_setting(NULL, 0));
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_get_ring_setting(&enigma, 3));
+
+    enigma.ring_settings[0] = 26;
+    TEST_ASSERT_EQUAL_INT(ENIGMA_FAILURE, enigma_validate_config(&enigma));
+}
+
 void test_enigma_encode_string_RejectsInvalidInputWithoutSteppingOrWriting(void) {
     const char* invalid[] = { "HELLO WORLD", "hello", "HELLO!" };
     char        output[16];
