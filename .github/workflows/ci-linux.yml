@@ -103,26 +103,11 @@ jobs:
       - name: Run tests
         run: ctest --test-dir ${{github.workspace}}/build --output-on-failure --verbose
 
-      - name: Run test coverage analysis
-        id: coverage
-        run: |
-          raw="$(ctest --test-dir ${{github.workspace}}/build -T coverage)"
-          echo "$raw"
-          percentage="$(echo "$raw" | sed -n 's/.*Percentage Coverage: \([0-9][0-9]*\).*/\1/p')"
-          if [ -z "$percentage" ]; then
-            echo "::error::No coverage percentage was reported"
-            exit 1
-          fi
-          echo "percentage=$percentage" >> "$GITHUB_OUTPUT"
+      - name: Generate coverage report
+        run: pipx run gcovr==8.4 --root . --filter src/ --filter tools/ --print-summary --lcov coverage.info build
 
-      - name: Update coverage badge
-        if: github.ref == 'refs/heads/main'
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+      - name: Upload coverage to Coveralls
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
-          host: oneill.sh
-          username: www
-          key: ${{ secrets.wwwssh }}
-          passphrase: ${{ secrets.wwwpass }}
-          port: 22
-          script: |
-            sudo update-coverage enigma ${{ steps.coverage.outputs.percentage }}
+          file: coverage.info
+          format: lcov
