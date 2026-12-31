@@ -33,8 +33,9 @@ int main(void) {
 }
 EOF
 
-# The library directory is lib, lib64 or lib/<triplet>, depending on the system
-lib=$(find "$prefix" -name 'libenigma.*' | head -n 1)
+# The library directory is lib, lib64 or lib/<triplet>, depending on the system. Search for the
+# static library by its full name: libenigma.* also matches pkgconfig/libenigma.pc.
+lib=$(find "$prefix" -name libenigma.a | head -n 1)
 libdir=$(dirname "$lib")
 ${CC:-cc} -std=c99 -I "$prefix/include" "$work/consumer.c" -L "$libdir" -lenigma \
   -Wl,-rpath,"$libdir" -o "$work/consumer"
