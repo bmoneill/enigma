@@ -141,6 +141,10 @@ Functions</h2></td></tr>
 <tr class="memdesc:a83e95e270e79d5c14b21809a6f282c20"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the rotor flag.  <br /></td></tr>
 <tr class="memitem:ad00e3b85bd1980f603a7ef6b8980ea73" id="r_ad00e3b85bd1980f603a7ef6b8980ea73"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad00e3b85bd1980f603a7ef6b8980ea73">enigma_get_rotor_index</a> (const <a class="el" href="structEnigma.html">Enigma</a> *enigma, int rotor)</td></tr>
 <tr class="memdesc:ad00e3b85bd1980f603a7ef6b8980ea73"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the index of a rotor.  <br /></td></tr>
+<tr class="memitem:a170e813e8620edcce682f610021942ad" id="r_a170e813e8620edcce682f610021942ad"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a170e813e8620edcce682f610021942ad">enigma_get_ring_setting</a> (const <a class="el" href="structEnigma.html">Enigma</a> *enigma, int rotor)</td></tr>
+<tr class="memdesc:a170e813e8620edcce682f610021942ad"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the ring setting of a rotor.  <br /></td></tr>
+<tr class="memitem:aacea5e4112be8c39eedf785f94341d84" id="r_aacea5e4112be8c39eedf785f94341d84"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aacea5e4112be8c39eedf785f94341d84">enigma_set_ring_setting</a> (<a class="el" href="structEnigma.html">Enigma</a> *enigma, int rotor, int ring)</td></tr>
+<tr class="memdesc:aacea5e4112be8c39eedf785f94341d84"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the ring setting of a rotor.  <br /></td></tr>
 <tr class="memitem:ad40dfd52bf2439446d5f80915a9e9702" id="r_ad40dfd52bf2439446d5f80915a9e9702"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad40dfd52bf2439446d5f80915a9e9702">enigma_set_plugboard</a> (<a class="el" href="structEnigma.html">Enigma</a> *enigma, const char *s)</td></tr>
 <tr class="memdesc:ad40dfd52bf2439446d5f80915a9e9702"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the plugboard configuration.  <br /></td></tr>
 <tr class="memitem:ab6ec617cdd9b6d1fb0624aceb538985b" id="r_ab6ec617cdd9b6d1fb0624aceb538985b"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab6ec617cdd9b6d1fb0624aceb538985b">enigma_set_reflector</a> (<a class="el" href="structEnigma.html">Enigma</a> *enigma, int reflector)</td></tr>
@@ -332,6 +336,37 @@ Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="a170e813e8620edcce682f610021942ad" name="a170e813e8620edcce682f610021942ad"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a170e813e8620edcce682f610021942ad">&#9670;&#160;</a></span>enigma_get_ring_setting()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int enigma_get_ring_setting </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structEnigma.html">Enigma</a> *</td>          <td class="paramname"><span class="paramname"><em>enigma</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>rotor</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Get the ring setting of a rotor. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </td></tr>
+    <tr><td class="paramname">rotor</td><td>Slot of the rotor (0 is the right-most rotor), below the rotor count. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Ring setting (0-25), or ENIGMA_FAILURE if an argument is invalid. </dd></dl>
+
+</div>
+</div>
 <a id="a9290c434c301c2832f545f05a3a5fa10" name="a9290c434c301c2832f545f05a3a5fa10"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a9290c434c301c2832f545f05a3a5fa10">&#9670;&#160;</a></span>enigma_get_rotor()</h2>
 
@@ -470,6 +505,7 @@ Functions</h2></td></tr>
 <li>Reflector: UKW-B</li>
 <li>Rotors: I, II, III (left to right)</li>
 <li>Rotor positions: A, A, A</li>
+<li>Ring settings: A, A, A</li>
 <li>Empty plugboard</li>
 </ul>
 <p>The unused fourth slot is set to rotor IV at position A, so that it is valid if the rotor count is later raised to 4.</p>
@@ -687,6 +723,43 @@ Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="aacea5e4112be8c39eedf785f94341d84" name="aacea5e4112be8c39eedf785f94341d84"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aacea5e4112be8c39eedf785f94341d84">&#9670;&#160;</a></span>enigma_set_ring_setting()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int enigma_set_ring_setting </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="structEnigma.html">Enigma</a> *</td>          <td class="paramname"><span class="paramname"><em>enigma</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>rotor</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>ring</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Set the ring setting of a rotor. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">enigma</td><td>Pointer to the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </td></tr>
+    <tr><td class="paramname">rotor</td><td>Slot of the rotor (0 is the right-most rotor), below the rotor count. </td></tr>
+    <tr><td class="paramname">ring</td><td>Ring setting, 0 (A, 01) to 25 (Z, 26). </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure. </dd></dl>
+
+</div>
+</div>
 <a id="aa43d893535a6fcdd5ed2ffdda1497043" name="aa43d893535a6fcdd5ed2ffdda1497043"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aa43d893535a6fcdd5ed2ffdda1497043">&#9670;&#160;</a></span>enigma_set_rotor()</h2>
 
@@ -844,7 +917,7 @@ Functions</h2></td></tr>
 
 <p>Check that an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine's settings are complete and consistent. </p>
 <p>The setters and loaders check one setting at a time; this checks the combination:</p><ul>
-<li>3 or 4 different rotors, each at a position from 0 to 25, and a reflector.</li>
+<li>3 or 4 different rotors, each with a position and ring setting from 0 to 25, and a reflector.</li>
 <li>A Greek wheel (Beta or Gamma) only as the left-most of four rotors (slot 3), and only with a thin reflector; a thin reflector only with a Greek wheel. This is how the M4 was built. Four rotors from I-VIII with reflector A, B or C are also allowed, although no historical machine had them.</li>
 <li>A valid plugboard (see <a class="el" href="io_8c.html#adbfae7ade6f1999aa00b3ed3f9425396" title="Load plugboard configuration from a string.">enigma_load_plugboard_config()</a>).</li>
 </ul>

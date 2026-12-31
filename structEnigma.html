@@ -104,6 +104,8 @@ Data Fields</h2></td></tr>
 <tr class="memdesc:afebcc41dd83ca62f4ea25d1719bce6f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Rotors in use, right-most (fast) rotor first.  <br /></td></tr>
 <tr class="memitem:a8f5d6d2b572b686d33f5b5c8596ff6af" id="r_a8f5d6d2b572b686d33f5b5c8596ff6af"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8f5d6d2b572b686d33f5b5c8596ff6af">rotor_indices</a> [4]</td></tr>
 <tr class="memdesc:a8f5d6d2b572b686d33f5b5c8596ff6af"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current rotor positions (0-25), right-most rotor first.  <br /></td></tr>
+<tr class="memitem:adde9e6fa9e7cc990226abc7900b16643" id="r_adde9e6fa9e7cc990226abc7900b16643"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adde9e6fa9e7cc990226abc7900b16643">ring_settings</a> [4]</td></tr>
+<tr class="memdesc:adde9e6fa9e7cc990226abc7900b16643"><td class="mdescLeft">&#160;</td><td class="mdescRight">Ring settings (0-25), right-most rotor first.  <br /></td></tr>
 <tr class="memitem:a4d023dc9c5dfe3d96c2dda16cbcf64f9" id="r_a4d023dc9c5dfe3d96c2dda16cbcf64f9"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4d023dc9c5dfe3d96c2dda16cbcf64f9">rotor_flag</a></td></tr>
 <tr class="memdesc:a4d023dc9c5dfe3d96c2dda16cbcf64f9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Flag indicating rotor behavior.  <br /></td></tr>
 <tr class="memitem:a5ac2464ce9f5e486ba5709b104ac48c3" id="r_a5ac2464ce9f5e486ba5709b104ac48c3"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5ac2464ce9f5e486ba5709b104ac48c3">rotor_count</a></td></tr>
@@ -117,7 +119,8 @@ Data Fields</h2></td></tr>
 <div class="textblock"><p>Represents the state and configuration of an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </p>
 <p>This structure holds the rotors, reflector, and plugboard settings for an <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. It supports up to 4 rotors and includes fields for the rotor count and a flag for rotor behavior.</p>
 <p>The plugboard is represented as a string of character pairs, where each pair indicates two letters that are swapped during encoding.</p>
-<p>Slot 0 of <span class="tt">rotors</span> and <span class="tt">rotor_indices</span> is the right-most (fast) rotor, the first one the signal passes through. This is the reverse of the conventional left-to-right notation used by the configuration strings in <a class="el" href="io_8h.html">io.h</a>.</p>
+<p>The ring settings (Ringstellung) turn each rotor's wiring against its alphabet ring: 0 is A (01), 25 is Z (26). They do not move the notches, which belong to the alphabet ring, so stepping depends only on <span class="tt">rotor_indices</span>.</p>
+<p>Slot 0 of <span class="tt">rotors</span>, <span class="tt">rotor_indices</span> and <span class="tt">ring_settings</span> is the right-most (fast) rotor, the first one the signal passes through. This is the reverse of the conventional left-to-right notation used by the configuration strings in <a class="el" href="io_8h.html">io.h</a>.</p>
 <p>Example plugboard configuration: "ABCD" means A&lt;-&gt;B and C&lt;-&gt;D are swapped. </p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Field Documentation</h2>
 <a id="a6747f9c3bac7960c1519a38b96a31759" name="a6747f9c3bac7960c1519a38b96a31759"></a>
@@ -149,6 +152,22 @@ Data Fields</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Pointer to reflector configuration. </p>
+
+</div>
+</div>
+<a id="adde9e6fa9e7cc990226abc7900b16643" name="adde9e6fa9e7cc990226abc7900b16643"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adde9e6fa9e7cc990226abc7900b16643">&#9670;&#160;</a></span>ring_settings</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int ring_settings[4]</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Ring settings (0-25), right-most rotor first. </p>
 
 </div>
 </div>

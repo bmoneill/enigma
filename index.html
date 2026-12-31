@@ -120,12 +120,15 @@ Table of Contents</h2>
 <h2 class="doxsection"><a class="anchor" id="overview"></a>
 Overview</h2>
 <p>This is a C99 library and toolset (with WebAssembly support) for simulating and cracking the Enigma.</p>
-<p>It simulates the three-rotor Enigma I and M3 with rotors I-VIII, reflectors A, B and C, and a plugboard, and the four-rotor M4 with the Beta and Gamma wheels and the thin reflectors. It also supports cracking ciphertext utilizing Index of Coincidence and n-gram analysis. See <a class="el" href="#limitations">Limitations</a> for what is not covered, notably ring settings.</p>
+<p>It simulates the three-rotor Enigma I and M3 with rotors I-VIII, reflectors A, B and C, and a plugboard, and the four-rotor M4 with the Beta and Gamma wheels and the thin reflectors. It also supports cracking ciphertext utilizing Index of Coincidence and n-gram analysis. See <a class="el" href="#limitations">Limitations</a> for what is not covered.</p>
 <p>An online <a href="https://oneill.sh/apps/enigma">demo</a> is available.</p>
 <h2 class="doxsection"><a class="anchor" id="features"></a>
 Features</h2>
 <ul class="check">
 <li class="checked">Simulate the Enigma I and M3 (rotors I-VIII, reflectors A, B and C, plugboard)</li>
+</ul>
+<ul class="check">
+<li class="checked">Ring settings (Ringstellung) for simulation</li>
 </ul>
 <ul class="check">
 <li class="checked">Simulate the Enigma M4 (Beta or Gamma, then three of rotors I-VIII, with reflector B-thin or C-thin)</li>
@@ -151,7 +154,7 @@ Features</h2>
 <h3 class="doxsection"><a class="anchor" id="limitations"></a>
 Limitations</h3>
 <ul>
-<li><b>No ring settings (Ringstellung).</b> Every ring is fixed at A (01), so messages sent with other ring settings cannot be simulated or cracked directly.</li>
+<li><b>Cracking does not cover ring settings (Ringstellung).</b> The library and <span class="tt">enigmacli</span> simulate them, but <span class="tt">enigmacrack</span> assumes every ring is at A (01) and does not search them.</li>
 <li><b>Cracking an M4 is slow.</b> The <span class="tt">all</span> target searches real M4 keys when <span class="tt">-w</span> lists a Greek wheel first, but that covers about 35 times as many settings as a three-rotor search. A four-rotor setting from rotors I-VIII with reflector A, B or C is also accepted, although no historical machine had one; as on the M4, the fourth (left-most) rotor never turns.</li>
 <li><b>No frequency analysis on the command line.</b> The interactive shell can mark results that match a table of letter frequencies (<span class="tt">ldfreq</span>).</li>
 </ul>
@@ -200,10 +203,10 @@ Using the Library</h3>
 <div class="line">    puts(out);</div>
 <div class="line">    <span class="keywordflow">return</span> 0;</div>
 <div class="line">}</div>
-<div class="ttc" id="aenigma_8c_html_a9fafe8cf39f6053613acc91bab2a1cc3"><div class="ttname"><a href="enigma_8c.html#a9fafe8cf39f6053613acc91bab2a1cc3">enigma_encode_string</a></div><div class="ttdeci">int enigma_encode_string(Enigma *enigma, const char *input, char *output, int length)</div><div class="ttdoc">Encode a string using the Enigma machine.</div><div class="ttdef"><b>Definition</b> enigma.c:60</div></div>
+<div class="ttc" id="aenigma_8c_html_a9fafe8cf39f6053613acc91bab2a1cc3"><div class="ttname"><a href="enigma_8c.html#a9fafe8cf39f6053613acc91bab2a1cc3">enigma_encode_string</a></div><div class="ttdeci">int enigma_encode_string(Enigma *enigma, const char *input, char *output, int length)</div><div class="ttdoc">Encode a string using the Enigma machine.</div><div class="ttdef"><b>Definition</b> enigma.c:69</div></div>
 <div class="ttc" id="aio_8c_html_a6d6029013ae75961c6ad000eadaf5763"><div class="ttname"><a href="io_8c.html#a6d6029013ae75961c6ad000eadaf5763">enigma_load_config</a></div><div class="ttdeci">int enigma_load_config(Enigma *enigma, const char *s)</div><div class="ttdoc">Load an Enigma machine configuration from a string.</div><div class="ttdef"><b>Definition</b> io.c:35</div></div>
 <div class="ttc" id="aio_8h_html"><div class="ttname"><a href="io_8h.html">io.h</a></div></div>
-<div class="ttc" id="astructEnigma_html"><div class="ttname"><a href="structEnigma.html">Enigma</a></div><div class="ttdoc">Represents the state and configuration of an Enigma machine.</div><div class="ttdef"><b>Definition</b> enigma.h:42</div></div>
+<div class="ttc" id="astructEnigma_html"><div class="ttname"><a href="structEnigma.html">Enigma</a></div><div class="ttdoc">Represents the state and configuration of an Enigma machine.</div><div class="ttdef"><b>Definition</b> enigma.h:46</div></div>
 </div><!-- fragment --><p>Build it against an installed library with pkg-config:</p>
 <div class="fragment"><div class="line">cc example.c $(pkg-config --cflags --libs libenigma)</div>
 </div><!-- fragment --><p>or from CMake, with <span class="tt">find_package(enigma)</span> and <span class="tt">target_link_libraries(app enigma::enigma)</span> (or <span class="tt">enigma::enigma_static</span>). A project that adds this repository with <span class="tt">add_subdirectory</span> can link the same targets. The headers are documented in the <a href="https://bmoneill.github.io/enigma/">library documentation</a>.</p>
