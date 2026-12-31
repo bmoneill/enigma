@@ -1,5 +1,4 @@
 var searchData=
 [
-  ['brute_2ec_0',['brute.c',['../brute_8c.html',1,'']]],
-  ['brute_2eh_1',['brute.h',['../brute_8h.html',1,'']]]
+  ['3_20search_20for_20the_20key_0',['3. Search for the key',['../index.html#autotoc_md3-search-for-the-key',1,'']]]
 ];

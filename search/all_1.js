@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['alpha2idx_0',['ALPHA2IDX',['../enigma_8c.html#afebb0c8eba16435cf1135efde278e466',1,'enigma.c']]]
+  ['2_20build_20a_20trigram_20table_0',['2. Build a trigram table',['../index.html#autotoc_md2-build-a-trigram-table',1,'']]]
 ];
