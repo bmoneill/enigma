@@ -7,7 +7,7 @@
     <a href="https://bmoneill.github.io/enigma"><img src="https://github.com/bmoneill/enigma/actions/workflows/doxygen.yml/badge.svg?branch=main" alt="Doxygen status" /></a>
     <a href="https://github.com/bmoneill/enigma/actions/workflows/clang-format.yml"><img src="https://github.com/bmoneill/enigma/actions/workflows/clang-format.yml/badge.svg?branch=main" alt="clang-format status" /></a>
     <a href="https://github.com/bmoneill/enigma/actions/workflows/demo.yml"><img src="https://github.com/bmoneill/enigma/actions/workflows/demo.yml/badge.svg?branch=main" alt="Demo status" /></a>
-    <a href="https://oneill.sh/coverage/enigma"><img src="https://oneill.sh/coverage/enigma" alt="Coverage" /></a>
+    <a href="https://coveralls.io/github/bmoneill/enigma?branch=main"><img src="https://coveralls.io/repos/github/bmoneill/enigma/badge.svg?branch=main" alt="Coverage status" /></a>
 </div>
 
 ## Table of Contents
