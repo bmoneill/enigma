@@ -13,7 +13,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 #define USAGE                                                                                      \
     "Usage: %s method target [options] [ciphertext | file]\n\
@@ -467,11 +466,9 @@ static char* read_ciphertext(const char* arg) {
     FILE* f = NULL;
     if (!arg || !strcmp(arg, "-")) {
         f = stdin;
-    } else if (access(arg, R_OK) == 0) {
+    } else {
+        // NULL if arg does not name a readable file: arg is then the ciphertext itself
         f = fopen(arg, "r");
-        if (!f) {
-            fail("cannot read %s", arg);
-        }
     }
 
     size_t length = 0;

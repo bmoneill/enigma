@@ -9,6 +9,9 @@ on:
 env:
   EM_VERSION: 6.0.4
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
