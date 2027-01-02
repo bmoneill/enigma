@@ -7,6 +7,7 @@ include(CTest)
 option(TEST "Build tests" OFF)
 option(LIBONLY "Build libenigma only" OFF)
 option(ENIGMA_WERROR "Treat compiler warnings as errors" OFF)
+option(ENIGMA_ACCESSORS "Build the getters and setters (enigma/accessors.h)" ON)
 
 # Optimise by default; Debug, RelWithDebInfo and so on are still available
 get_property(ENIGMA_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)

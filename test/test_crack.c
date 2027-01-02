@@ -1,3 +1,4 @@
+#include "enigma/accessors.h"
 #include "enigma/common.h"
 #include "enigma/crack.h"
 #include "enigma/enigma.h"

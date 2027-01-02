@@ -12,6 +12,10 @@ function(add_enigma_test name)
   # Define the test executable
   add_executable(${name}_tests ${test_src} ${runner_src})
   target_link_libraries(${name}_tests enigma_static Unity)
+  # Test the getters and setters even when the library is built without them
+  if(NOT ENIGMA_ACCESSORS)
+    target_sources(${name}_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/enigma/accessors.c)
+  endif()
   target_compile_definitions(${name}_tests PRIVATE TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/")
 
   # Register as a CTest test

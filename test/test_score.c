@@ -1,3 +1,4 @@
+#include "enigma/accessors.h"
 #include "enigma/score.h"
 
 #include "unity.h"

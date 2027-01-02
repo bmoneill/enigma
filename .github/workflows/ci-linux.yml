@@ -65,6 +65,21 @@ jobs:
           "$bin/cmake" --build build -j 4
           cd build && "$bin/ctest" --output-on-failure -j 4
 
+  without-accessors:
+    # The library and tools must not depend on the optional getters and setters
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Configure, build and test
+        run: |
+          cmake -B build -DTEST=ON -DENIGMA_ACCESSORS=OFF -DENIGMA_WERROR=ON
+          cmake --build build -j 4
+          ctest --test-dir build --output-on-failure -j 4
+
   docs:
     # Doxygen must resolve every link in the Markdown pages
     runs-on: ubuntu-latest

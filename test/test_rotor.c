@@ -1,5 +1,6 @@
 #include "unity.h"
 
+#include "enigma/accessors.h"
 #include "enigma/rotor.h"
 
 #include <stdlib.h>
