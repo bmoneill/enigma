@@ -121,6 +121,10 @@ warnings as errors (CI uses it). The install has the shared and static
 libraries, the headers under `enigma/`, the tools and their man pages, a CMake
 package and a pkg-config file.
 
+The getters and setters for the library's structs, declared in
+`enigma/accessors.h`, are optional: `-DENIGMA_ACCESSORS=OFF` leaves them out.
+C programs can use the struct fields directly.
+
 ### Using the Library
 
 ```c

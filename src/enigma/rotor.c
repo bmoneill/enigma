@@ -1,7 +1,7 @@
 /**
  * @file enigma/rotor.c
  *
- * This file contains functions for rotor manipulation and getters/setters for WASM.
+ * This file contains functions for rotor manipulation.
  */
 #include "rotor.h"
 
@@ -209,86 +209,5 @@ EMSCRIPTEN_KEEPALIVE int enigma_rotor_generate_indices(EnigmaRotor* rotor, const
 
     memcpy(rotor->fwd_indices, fwd, sizeof(fwd));
     memcpy(rotor->rev_indices, rev, sizeof(rev));
-    return ENIGMA_SUCCESS;
-}
-
-EMSCRIPTEN_KEEPALIVE const char* enigma_rotor_get_name(const EnigmaRotor* rotor) {
-    if (!rotor) {
-        ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-        return NULL;
-    }
-    return rotor->name;
-}
-
-EMSCRIPTEN_KEEPALIVE const int* enigma_rotor_get_fwd_indices(const EnigmaRotor* rotor) {
-    if (!rotor) {
-        ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-        return NULL;
-    }
-    return rotor->fwd_indices;
-}
-
-EMSCRIPTEN_KEEPALIVE const int* enigma_rotor_get_rev_indices(const EnigmaRotor* rotor) {
-    if (!rotor) {
-        ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-        return NULL;
-    }
-    return rotor->rev_indices;
-}
-
-EMSCRIPTEN_KEEPALIVE const int* enigma_rotor_get_notches(const EnigmaRotor* rotor) {
-    if (!rotor) {
-        ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-        return NULL;
-    }
-    return rotor->notches;
-}
-
-EMSCRIPTEN_KEEPALIVE int enigma_rotor_get_notches_count(const EnigmaRotor* rotor) {
-    if (!rotor) {
-        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-    }
-    return rotor->notches_count;
-}
-
-EMSCRIPTEN_KEEPALIVE int enigma_rotor_set_name(EnigmaRotor* rotor, const char* name) {
-    if (!rotor || !name) {
-        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-    }
-    rotor->name = strdup(name);
-    return ENIGMA_SUCCESS;
-}
-
-EMSCRIPTEN_KEEPALIVE int enigma_rotor_set_fwd_indices(EnigmaRotor* rotor, const int* indices) {
-    if (!rotor || !indices) {
-        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-    }
-    memcpy(rotor->fwd_indices, indices, sizeof(int) * 26);
-    return ENIGMA_SUCCESS;
-}
-
-EMSCRIPTEN_KEEPALIVE int enigma_rotor_set_rev_indices(EnigmaRotor* rotor, const int* indices) {
-    if (!rotor || !indices) {
-        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-    }
-    memcpy(rotor->rev_indices, indices, sizeof(int) * 26);
-    return ENIGMA_SUCCESS;
-}
-
-EMSCRIPTEN_KEEPALIVE int
-enigma_rotor_set_notches(EnigmaRotor* rotor, const int* notches, int count) {
-    if (!rotor || !notches || count < 0 || count > 2) {
-        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-    }
-    memcpy(rotor->notches, notches, sizeof(int) * count);
-    rotor->notches_count = count;
-    return ENIGMA_SUCCESS;
-}
-
-EMSCRIPTEN_KEEPALIVE int enigma_rotor_set_notches_count(EnigmaRotor* rotor, int count) {
-    if (!rotor || count < 0 || count > 2) {
-        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-    }
-    rotor->notches_count = count;
     return ENIGMA_SUCCESS;
 }

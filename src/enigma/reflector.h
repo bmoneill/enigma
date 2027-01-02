@@ -63,45 +63,6 @@ extern const EnigmaReflector* const enigma_thin_reflectors[ENIGMA_THIN_REFLECTOR
  */
 int enigma_reflector_generate_indices(EnigmaReflector* reflector, const char* alphabet);
 
-/* --- EnigmaReflector getters and setters --- */
-
-/**
- * @brief Get the name of the reflector.
- *
- * @param reflector The reflector to get the name of.
- * @return The name of the reflector.
- */
-const char* enigma_reflector_get_name(const EnigmaReflector* reflector);
-
-/**
- * @brief Get the indices of the reflector.
- *
- * @param reflector The reflector to get the indices of.
- * @return The indices of the reflector.
- */
-const int* enigma_reflector_get_indices(const EnigmaReflector* reflector);
-
-/**
- * @brief Set the name of the reflector.
- *
- * This function sets the name of the reflector (uses strdup, make sure to free this memory when
- * done).
- *
- * @param reflector The reflector to set the name of.
- * @param name The name to set.
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
-int enigma_reflector_set_name(EnigmaReflector* reflector, const char* name);
-
-/**
- * @brief Set the indices of the reflector.
- *
- * @param reflector The reflector to set the indices of.
- * @param indices The indices to set.
- * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.
- */
-int enigma_reflector_set_indices(EnigmaReflector* reflector, const int* indices);
-
 #ifdef __cplusplus
 }
 #endif

@@ -1,7 +1,7 @@
 /**
  * @file enigma/reflector.c
  *
- * This file contains functions for reflector manipulation and getters/setters for WASM.
+ * This file contains functions for reflector manipulation.
  */
 #include "reflector.h"
 
@@ -108,37 +108,5 @@ EMSCRIPTEN_KEEPALIVE int enigma_reflector_generate_indices(EnigmaReflector* refl
     }
 
     memcpy(reflector->indices, indices, sizeof(indices));
-    return ENIGMA_SUCCESS;
-}
-EMSCRIPTEN_KEEPALIVE const char* enigma_reflector_get_name(const EnigmaReflector* reflector) {
-    if (!reflector) {
-        ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-        return NULL;
-    }
-    return reflector->name;
-}
-
-EMSCRIPTEN_KEEPALIVE const int* enigma_reflector_get_indices(const EnigmaReflector* reflector) {
-    if (!reflector) {
-        ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-        return NULL;
-    }
-    return reflector->indices;
-}
-
-EMSCRIPTEN_KEEPALIVE int enigma_reflector_set_name(EnigmaReflector* reflector, const char* name) {
-    if (!reflector || !name) {
-        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-    }
-    reflector->name = strdup(name);
-    return ENIGMA_SUCCESS;
-}
-
-EMSCRIPTEN_KEEPALIVE int enigma_reflector_set_indices(EnigmaReflector* reflector,
-                                                      const int*       indices) {
-    if (!reflector || !indices) {
-        return ENIGMA_ERROR("%s", enigma_invalid_argument_message);
-    }
-    memcpy(reflector->indices, indices, sizeof(int) * 26);
     return ENIGMA_SUCCESS;
 }

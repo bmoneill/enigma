@@ -23,6 +23,8 @@ The first versioned release, after an audit of the whole repository.
 - The library is versioned (0.1.0, soname 0.1), and `ENIGMA_WERROR` makes
   warnings errors instead of always.
 - Release builds no longer use `-ffast-math`.
+- The getters and setters are declared in `enigma/accessors.h` instead of the
+  other headers, and `-DENIGMA_ACCESSORS=OFF` leaves them out of the library.
 
 ### Added
 

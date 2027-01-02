@@ -34,6 +34,12 @@ set(LIBRARY_PUBLIC_HEADERS
  "${LIBRARY_BASE_PATH}/enigma/score.h"
 )
 
+# Getters and setters: optional, as the library does not use them itself
+if(ENIGMA_ACCESSORS)
+  list(APPEND LIBRARY_PUBLIC_SRC "${LIBRARY_BASE_PATH}/enigma/accessors.c")
+  list(APPEND LIBRARY_PUBLIC_HEADERS "${LIBRARY_BASE_PATH}/enigma/accessors.h")
+endif()
+
 add_library(${LIBRARY_NAME} SHARED ${LIBRARY_PUBLIC_SRC})
 add_library(${LIBRARY_NAME}_static STATIC ${LIBRARY_PUBLIC_SRC})
 add_library(enigma::enigma ALIAS ${LIBRARY_NAME})
