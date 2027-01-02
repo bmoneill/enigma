@@ -125,6 +125,7 @@ add_cli_test(unknown_reflector "-u;Z" -DINPUT=A -DFAIL=ON)
 add_cli_test(m4_needs_thin_reflector "-w;Beta I II III;-p;AAAA" -DINPUT=A -DFAIL=ON)
 add_cli_test(thin_reflector_needs_m4 "-u;B-thin" -DINPUT=A -DFAIL=ON)
 add_cli_test(greek_wheel_not_left "-w;I Beta II III;-u;B-thin;-p;AAAA" -DINPUT=A -DFAIL=ON)
+add_cli_test(random_settings "-r" -DINPUT=HELLO)
 add_cli_test(quiet "-q" "-DINPUT=WEATHERREPORTFORTHENORTHERNSECTOR"
   "-DERROR_EXPECT=" "-DEXPECT=KLZFMNNTWLLLNDNFEQOZLQEVCJZQXUATE")
 add_cli_test(keeps_case_and_spacing "-q" "-DINPUT=Weather report, for the north."

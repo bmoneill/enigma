@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 static void print_usage(FILE*, const char*);
 static void usage_error(const char*);
@@ -53,6 +54,7 @@ int         main(int argc, char* argv[]) {
                 usage_error(argv[0]);
             break;
         case 'r':
+            srand(time(NULL));
             enigma_init_random_config(&enigma);
             break;
         case 'q':

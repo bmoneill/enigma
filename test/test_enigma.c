@@ -6,6 +6,7 @@
 #include "enigma/rotor.h"
 #include "unity.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 extern void enigma_rotate(int*);
@@ -20,6 +21,7 @@ const char* failure = "Expected failure";
 
 void        setUp(void) {
     memset(&enigma, 0, sizeof(enigma));
+    srand(1);
     enigma_init_random_config(&enigma);
 }
 
@@ -389,20 +391,46 @@ void test_enigma_init_default_config_WithInvalidArguments(void) {
 }
 
 void test_enigma_init_random_config(void) {
-    enigma_init_random_config(&enigma);
+    int    rotor_counts[ENIGMA_MAX_ROTOR_COUNT + 1] = { 0 };
+    size_t shortest                                 = sizeof(enigma.plugboard);
+    size_t longest                                  = 0;
 
-    TEST_ASSERT_TRUE_MESSAGE(enigma.rotor_count == 3 || enigma.rotor_count == 4,
-                             "Expected rotor count to be set to a valid numbre");
-    for (int i = 0; i < enigma.rotor_count; i++) {
-        TEST_ASSERT_TRUE_MESSAGE(enigma.rotor_indices[i] >= 0
-                                     && enigma.rotor_indices[i] < ENIGMA_ALPHA_SIZE,
-                                 "Expected rotor index to be set to a valid number");
+    // Enough draws from one seed to reach both rotor counts, an empty plugboard and a full one.
+    // Filling the plugboard almost always means drawing a letter that is already used.
+    srand(1);
+    for (int i = 0; i < 1000; i++) {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS, enigma_init_random_config(&enigma), success);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(ENIGMA_SUCCESS, enigma_validate_config(&enigma), success);
+
+        size_t length = strlen(enigma.plugboard);
+        shortest      = length < shortest ? length : shortest;
+        longest       = length > longest ? length : longest;
+        rotor_counts[enigma.rotor_count]++;
     }
-    for (size_t i = 0; i < strlen(enigma.plugboard); i++) {
-        TEST_ASSERT_TRUE_MESSAGE(enigma.plugboard[i] >= 'A' && enigma.plugboard[i] <= 'Z',
-                                 "Expected plugboard characters to be valid letter");
-    }
-    TEST_ASSERT_NOT_NULL_MESSAGE(enigma.reflector->name, "Expected reflector to be set");
+
+    TEST_ASSERT_GREATER_THAN_INT_MESSAGE(0, rotor_counts[3], "Expected a 3 rotor configuration");
+    TEST_ASSERT_GREATER_THAN_INT_MESSAGE(0, rotor_counts[4], "Expected a 4 rotor configuration");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(0, shortest, "Expected an empty plugboard");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(2 * ENIGMA_MAX_PLUGBOARD_SETTINGS,
+                                     longest,
+                                     "Expected a full plugboard");
+}
+
+void test_enigma_init_random_config_FollowsTheProgramsSeed(void) {
+    char first[128], again[128], other[128];
+
+    srand(1);
+    enigma_init_random_config(&enigma);
+    enigma_print_config(&enigma, first);
+    srand(1);
+    enigma_init_random_config(&enigma);
+    enigma_print_config(&enigma, again);
+    srand(2);
+    enigma_init_random_config(&enigma);
+    enigma_print_config(&enigma, other);
+
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(first, again, "Expected the same seed to repeat");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(first, other), "Expected another seed to differ");
 }
 
 void test_enigma_init_random_config_WithInvalidArguments(void) {

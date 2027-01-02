@@ -14,7 +14,6 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 #define ALPHA2IDX(c) ((c) - 'A')
 
@@ -124,7 +123,6 @@ EMSCRIPTEN_KEEPALIVE int enigma_init_random_config(Enigma* enigma) {
         return ENIGMA_FAILURE;
     }
     enigma_init_default_config(enigma);
-    srand(time(NULL));
     bool unique = false;
     char c      = '\0';
 

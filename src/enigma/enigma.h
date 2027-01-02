@@ -124,7 +124,12 @@ int enigma_init_default_config(Enigma* enigma);
 /**
  * @brief Load a random configuration for the Enigma machine.
  *
- * This function initializes the Enigma machine with a random configuration.
+ * Picks 3 or 4 different rotors from I to VIII, their positions, reflector A, B or C and up to 10
+ * plugboard pairs. Every ring is set to A.
+ *
+ * The choices are drawn from rand(), which the library never seeds. Call srand() first: without it
+ * every run of a program gets the same sequence of configurations. The same seed gives the same
+ * sequence again with the same C library. rand() is not suitable for cryptography.
  *
  * @param enigma Pointer to the `Enigma` to be initialized.
  * @return ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure.

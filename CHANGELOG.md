@@ -14,6 +14,9 @@ The first versioned release, after an audit of the whole repository.
   machine. Rotors and positions are written left to right, as on key sheets.
 - Settings, wiring and input are validated, and invalid ones are rejected with
   a message instead of producing wrong output.
+- `enigma_init_random_config()` no longer calls `srand()`, which reset the
+  program's `rand()` sequence and repeated a configuration within a second.
+  Programs that relied on it must seed `rand()` themselves.
 - `enigmacli` prints its settings to standard error, so standard output holds
   only the text.
 - `enigmacrack` reads the ciphertext from an argument, a file or standard input,
