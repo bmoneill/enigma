@@ -187,6 +187,7 @@ Building and Installing</h3>
 <div class="line"># install library and tools</div>
 <div class="line">cmake --install build</div>
 </div><!-- fragment --><p><span class="tt">-DLIBONLY=ON</span> builds only the library, and <span class="tt">-DENIGMA_WERROR=ON</span> treats compiler warnings as errors (CI uses it). The install has the shared and static libraries, the headers under <span class="tt">enigma/</span>, the tools and their man pages, a CMake package and a pkg-config file.</p>
+<p>The getters and setters for the library's structs, declared in <span class="tt">enigma/accessors.h</span>, are optional: <span class="tt">-DENIGMA_ACCESSORS=OFF</span> leaves them out. C programs can use the struct fields directly.</p>
 <h3 class="doxsection"><a class="anchor" id="using-the-library"></a>
 Using the Library</h3>
 <div class="fragment"><div class="line"><span class="preprocessor">#include &lt;<a class="code" href="io_8h.html">enigma/io.h</a>&gt;</span></div>

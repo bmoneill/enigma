@@ -103,14 +103,6 @@ $(function(){initNavTree('reflector_8c.html','',''); });
 Functions</h2></td></tr>
 <tr class="memitem:ae4b93635b0089cb46681fd0098032750" id="r_ae4b93635b0089cb46681fd0098032750"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae4b93635b0089cb46681fd0098032750">enigma_reflector_generate_indices</a> (<a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *reflector, const char *alphabet)</td></tr>
 <tr class="memdesc:ae4b93635b0089cb46681fd0098032750"><td class="mdescLeft">&#160;</td><td class="mdescRight">Generate the indices for the reflector.  <br /></td></tr>
-<tr class="memitem:a69f448d5d7a92fa9f1ba72f44926a39f" id="r_a69f448d5d7a92fa9f1ba72f44926a39f"><td class="memItemLeft" align="right" valign="top">const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a69f448d5d7a92fa9f1ba72f44926a39f">enigma_reflector_get_name</a> (const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *reflector)</td></tr>
-<tr class="memdesc:a69f448d5d7a92fa9f1ba72f44926a39f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the name of the reflector.  <br /></td></tr>
-<tr class="memitem:a919a6563871d95a1e33b0b9ec6fbeb91" id="r_a919a6563871d95a1e33b0b9ec6fbeb91"><td class="memItemLeft" align="right" valign="top">const int *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a919a6563871d95a1e33b0b9ec6fbeb91">enigma_reflector_get_indices</a> (const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *reflector)</td></tr>
-<tr class="memdesc:a919a6563871d95a1e33b0b9ec6fbeb91"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the indices of the reflector.  <br /></td></tr>
-<tr class="memitem:a2da648be0102f0812c7ef26df96e1e83" id="r_a2da648be0102f0812c7ef26df96e1e83"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2da648be0102f0812c7ef26df96e1e83">enigma_reflector_set_name</a> (<a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *reflector, const char *name)</td></tr>
-<tr class="memdesc:a2da648be0102f0812c7ef26df96e1e83"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the name of the reflector.  <br /></td></tr>
-<tr class="memitem:a0b41425cd3c31738863ab2122e7b3797" id="r_a0b41425cd3c31738863ab2122e7b3797"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0b41425cd3c31738863ab2122e7b3797">enigma_reflector_set_indices</a> (<a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *reflector, const int *indices)</td></tr>
-<tr class="memdesc:a0b41425cd3c31738863ab2122e7b3797"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the indices of the reflector.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>
@@ -130,7 +122,7 @@ Variables</h2></td></tr>
 <tr class="memdesc:a176a0f66aeb1587319759932ca0d8b9d"><td class="mdescLeft">&#160;</td><td class="mdescRight">The M4's thin reflectors, which need a Greek wheel.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>This file contains functions for reflector manipulation and getters/setters for WASM. </p>
+<div class="textblock"><p>This file contains functions for reflector manipulation. </p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
 <a id="ae4b93635b0089cb46681fd0098032750" name="ae4b93635b0089cb46681fd0098032750"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ae4b93635b0089cb46681fd0098032750">&#9670;&#160;</a></span>enigma_reflector_generate_indices()</h2>
@@ -161,121 +153,6 @@ Variables</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE (leaving the reflector unchanged) if the alphabet does not pair up the letters. </dd></dl>
-
-</div>
-</div>
-<a id="a919a6563871d95a1e33b0b9ec6fbeb91" name="a919a6563871d95a1e33b0b9ec6fbeb91"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a919a6563871d95a1e33b0b9ec6fbeb91">&#9670;&#160;</a></span>enigma_reflector_get_indices()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">const int * enigma_reflector_get_indices </td>
-          <td>(</td>
-          <td class="paramtype">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *</td>          <td class="paramname"><span class="paramname"><em>reflector</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Get the indices of the reflector. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">reflector</td><td>The reflector to get the indices of. </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>The indices of the reflector. </dd></dl>
-
-</div>
-</div>
-<a id="a69f448d5d7a92fa9f1ba72f44926a39f" name="a69f448d5d7a92fa9f1ba72f44926a39f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a69f448d5d7a92fa9f1ba72f44926a39f">&#9670;&#160;</a></span>enigma_reflector_get_name()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">const char * enigma_reflector_get_name </td>
-          <td>(</td>
-          <td class="paramtype">const <a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *</td>          <td class="paramname"><span class="paramname"><em>reflector</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Get the name of the reflector. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">reflector</td><td>The reflector to get the name of. </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>The name of the reflector. </dd></dl>
-
-</div>
-</div>
-<a id="a0b41425cd3c31738863ab2122e7b3797" name="a0b41425cd3c31738863ab2122e7b3797"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0b41425cd3c31738863ab2122e7b3797">&#9670;&#160;</a></span>enigma_reflector_set_indices()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">int enigma_reflector_set_indices </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *</td>          <td class="paramname"><span class="paramname"><em>reflector</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const int *</td>          <td class="paramname"><span class="paramname"><em>indices</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Set the indices of the reflector. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">reflector</td><td>The reflector to set the indices of. </td></tr>
-    <tr><td class="paramname">indices</td><td>The indices to set. </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure. </dd></dl>
-
-</div>
-</div>
-<a id="a2da648be0102f0812c7ef26df96e1e83" name="a2da648be0102f0812c7ef26df96e1e83"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a2da648be0102f0812c7ef26df96e1e83">&#9670;&#160;</a></span>enigma_reflector_set_name()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">int enigma_reflector_set_name </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="structEnigmaReflector.html">EnigmaReflector</a> *</td>          <td class="paramname"><span class="paramname"><em>reflector</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>name</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Set the name of the reflector. </p>
-<p>This function sets the name of the reflector (uses strdup, make sure to free this memory when done).</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">reflector</td><td>The reflector to set the name of. </td></tr>
-    <tr><td class="paramname">name</td><td>The name to set. </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>ENIGMA_SUCCESS on success, ENIGMA_FAILURE on failure. </dd></dl>
 
 </div>
 </div>
