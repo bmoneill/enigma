@@ -283,7 +283,8 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Load a random configuration for the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine. </p>
-<p>This function initializes the <a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a> machine with a random configuration.</p>
+<p>Picks 3 or 4 different rotors from I to VIII, their positions, reflector A, B or C and up to 10 plugboard pairs. Every ring is set to A.</p>
+<p>The choices are drawn from rand(), which the library never seeds. Call srand() first: without it every run of a program gets the same sequence of configurations. The same seed gives the same sequence again with the same C library. rand() is not suitable for cryptography.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">enigma</td><td>Pointer to the <span class="tt"><a class="el" href="structEnigma.html" title="Represents the state and configuration of an Enigma machine.">Enigma</a></span> to be initialized. </td></tr>
